@@ -5,6 +5,7 @@ import { OUT_DIR, type BrowserName, lastErrorNote, waitFor } from "./launch";
 import { type BuildEntry, type ExtensionInfo, TEST_PROJECT, appCommandScript } from "./runner";
 import { SAVES_SCENARIOS } from "./scenarios-saves";
 import { MULTI_SCENARIOS } from "./scenarios-multi";
+import { APP_SCENARIOS } from "./scenarios-app";
 
 // ============================
 // Config
@@ -475,6 +476,7 @@ export const SCENARIOS: Scenario[] = [
 	uiIsolated,
 	hostUntouched,
 	...MULTI_SCENARIOS,
+	...APP_SCENARIOS,
 ];
 
 // ============================
