@@ -461,6 +461,8 @@ export async function connectFirefox(
 				`a tab with ${urlPart}`,
 			);
 			context = entry.context;
+			// A background tab draws few or no frames. Firefox refuses to activate extension pages this way.
+			if (!entry.url.startsWith("moz-extension:")) await send("browsingContext.activate", { context });
 		},
 		async close() {
 			await send("session.end", {}).catch(() => {});
