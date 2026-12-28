@@ -51,6 +51,9 @@ export interface OpenedBrowser {
 	browserPort: number;
 }
 
+/** Thrown by a scenario that cannot run on this browser. The run reports it as skipped, not as passed. */
+export class ScenarioSkipped extends Error {}
+
 /**
  * One project a scenario loads. Without `id` or `name` the project folder is built in place. With either,
  * a copy outside the repo gets that change in its config, and the copy is built.

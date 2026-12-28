@@ -16,6 +16,7 @@ import {
 	buildEntries,
 	buildKey,
 	closeBrowser,
+	ScenarioSkipped,
 	makeBuildTempRoot,
 	openBrowser,
 	startPageServer,
@@ -40,6 +41,9 @@ const USAGE = `usage: bun .agents/browser/cli.ts <command> [--firefox] [--projec
 // ============================
 // Types
 // ============================
+
+/** A scenario result. A skipped scenario is ok, with the reason in `skipped`. */
+type RunResult = ScenarioResult & { skipped?: string };
 
 interface Options {
 	command: string;
@@ -155,7 +159,7 @@ async function runOneScenario(
 	browser: BrowserName,
 	pageUrl: string,
 	builds: BuiltProject[],
-): Promise<ScenarioResult> {
+): Promise<RunResult> {
 	const started = performance.now();
 	const buildDirs = builds.map((build) => path.join(build.dir, "out", browser));
 	const opened = await openBrowser(browser, buildDirs);
@@ -170,6 +174,9 @@ async function runOneScenario(
 		if (errors.length > 0) throw new Error(`Logged errors: ${errors.map((line) => line.text).join(" | ")}`);
 		return { name: scenario.name, browser, ok: true, ms: performance.now() - started };
 	} catch (error) {
+		if (error instanceof ScenarioSkipped) {
+			return { name: scenario.name, browser, ok: true, ms: performance.now() - started, skipped: error.message };
+		}
 		return {
 			name: scenario.name,
 			browser,
@@ -211,7 +218,7 @@ async function runOnEachBrowser(
 	selected: Scenario[],
 	browsers: BrowserName[],
 	built: Map<string, BuiltProject>,
-): Promise<ScenarioResult[]> {
+): Promise<RunResult[]> {
 	const page = startPageServer();
 	const state: RunState = { failed: false };
 	try {
@@ -225,7 +232,7 @@ async function runOnEachBrowser(
 				}
 			}),
 		);
-		const results: ScenarioResult[] = [];
+		const results: RunResult[] = [];
 		for (const outcome of outcomes) {
 			if (outcome.status === "rejected") throw outcome.reason;
 			results.push(...outcome.value);
@@ -243,7 +250,7 @@ async function runBrowserScenarios(
 	built: Map<string, BuiltProject>,
 	state: RunState,
 ) {
-	const results: ScenarioResult[] = [];
+	const results: RunResult[] = [];
 	for (const scenario of selected) {
 		if (state.failed) break;
 		results.push(await runOneScenario(scenario, browser, pageUrl, buildsOf(scenario, built)));
@@ -251,19 +258,22 @@ async function runBrowserScenarios(
 	return results;
 }
 
-function printResults(results: ScenarioResult[], totalMs: number): void {
+function printResults(results: RunResult[], totalMs: number): void {
 	for (const result of results) {
-		const status = result.ok ? "PASS" : "FAIL";
-		const detail = result.error ? `  ${result.error}` : "";
+		const status = result.skipped ? "SKIP" : result.ok ? "PASS" : "FAIL";
+		const detail = result.skipped ?? result.error ?? "";
+		const reason = detail ? `  ${detail}` : "";
 		console.log(
-			`${result.browser.padEnd(9)} ${result.name.padEnd(14)} ${status} ${(result.ms / 1000).toFixed(2)}s${detail}`,
+			`${result.browser.padEnd(9)} ${result.name.padEnd(14)} ${status} ${(result.ms / 1000).toFixed(2)}s${reason}`,
 		);
 	}
 	const slowest = [...results].sort((a, b) => b.ms - a.ms)[0];
 	console.log(
 		`total ${(totalMs / 1000).toFixed(2)}s, slowest ${slowest?.name ?? "-"} ${((slowest?.ms ?? 0) / 1000).toFixed(2)}s`,
 	);
-	console.log(`${results.filter((result) => result.ok).length}/${results.length} passed`);
+	const passed = results.filter((result) => result.ok && !result.skipped).length;
+	const skipped = results.filter((result) => result.skipped).length;
+	console.log(`${passed}/${results.length} passed, ${skipped} skipped`);
 }
 
 // ============================

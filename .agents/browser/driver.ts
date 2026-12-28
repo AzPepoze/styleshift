@@ -54,6 +54,8 @@ export interface Driver {
 	consoleLines(): ConsoleLine[];
 	/** Moves the driver to the tab whose address contains `urlPart`. Later calls run in that tab. */
 	switchToTab(urlPart: string): Promise<void>;
+	/** Stops the extension's background worker until something wakes it. Only where the harness can stop it (Chromium). */
+	stopBackground?(): Promise<void>;
 	close(): Promise<void>;
 }
 
@@ -150,6 +152,14 @@ async function findChromiumWorker(port: number, extensionName: string): Promise<
 		if (name === extensionName) return worker.webSocketDebuggerUrl!;
 	}
 	throw new Error(`No background worker for "${extensionName}" yet`);
+}
+
+/** True once the background worker of the extension with this manifest name is no longer running. */
+async function chromiumWorkerStopped(port: number, extensionName: string): Promise<boolean> {
+	return findChromiumWorker(port, extensionName).then(
+		() => false,
+		() => true,
+	);
 }
 
 /** Execution contexts by id, with the world name. The content script of an extension runs in a world named after it. */
@@ -300,6 +310,13 @@ export async function connectChromium(port: number, extensionName: string | null
 			// A hidden tab draws no frames, so windows and animations in it would never start.
 			await page.send("Page.bringToFront");
 			await waitLoaded();
+		},
+		async stopBackground() {
+			if (!extensionName) throw new Error("This browser has no extension loaded");
+			const name = extensionName;
+			await page.send("ServiceWorker.enable");
+			await page.send("ServiceWorker.stopAllWorkers");
+			await waitFor(() => chromiumWorkerStopped(port, name), `the background of ${name} to stop`);
 		},
 		async setFiles(open, files) {
 			await page.send("Page.setInterceptFileChooserDialog", { enabled: true });

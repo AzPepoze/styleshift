@@ -1,5 +1,5 @@
 /// <reference types="bun" />
-import { APP_PROJECT } from "./runner";
+import { APP_PROJECT, ScenarioSkipped } from "./runner";
 import {
 	type Scenario,
 	type ScenarioContext,
@@ -16,6 +16,7 @@ import {
 	STARTER_PROJECT,
 	buildPack,
 	installPack,
+	type PackObject,
 	openManagerPage,
 	packContext,
 	packForTestPage,
@@ -66,6 +67,15 @@ function placeWindowScript(selector: string, edge: "left" | "right"): string {
 	})()`;
 }
 
+/** Whether the storage snapshot holds the starter pack's checkbox under the pack's own key. */
+function savedCheckbox(storage: Record<string, unknown>, pack: PackObject): boolean {
+	const packArea = storage[`${PACK_KEY_PREFIX}${pack.id}`] as Record<
+		string,
+		{ currentSettings?: Record<string, unknown> }
+	>;
+	return packArea?.[pack.id]?.currentSettings?.EnableStarterCss === true;
+}
+
 /** Sets the pack's settings window to the left edge and StyleShift's to the right, so both are visible in one shot. */
 async function placeSideBySide(ctx: ScenarioContext, starter: ScenarioContext): Promise<void> {
 	await starter.act(placeWindowScript(SETTINGS_WINDOW, "left"));
@@ -110,15 +120,34 @@ const packRuns: Scenario = {
 			JSON.stringify(changed) === JSON.stringify([`${PACK_KEY_PREFIX}${pack.id}`]),
 			`only pack:${pack.id} may change, changed: ${changed.join(", ")}`,
 		);
-		const packArea = after[`${PACK_KEY_PREFIX}${pack.id}`] as Record<
-			string,
-			{ currentSettings?: Record<string, unknown> }
-		>;
-		expect(
-			packArea?.[pack.id]?.currentSettings?.EnableStarterCss === true,
-			"the pack saved its checkbox under its own key",
-		);
+		expect(savedCheckbox(after, pack), "the pack saved its checkbox under its own key");
 	},
 };
 
-export const PACK_SCENARIOS: Scenario[] = [packRuns];
+const packRestart: Scenario = {
+	name: "pack-restart",
+	description:
+		"with the extension background stopped, a pack setting changed in the page is saved, and sendPackCommand works after the pack reconnects",
+	builds: [{ project: APP_PROJECT }],
+	async run(ctx) {
+		if (!ctx.d.stopBackground) throw new ScenarioSkipped(`${ctx.browser} cannot stop the extension background here`);
+		const pack = packForTestPage(await buildPack(STARTER_PROJECT));
+		const starter = packContext(ctx, pack);
+
+		await openManagerPage(ctx);
+		await installPack(ctx, pack);
+		await ctx.d.reload();
+		await sendPackCommand(ctx, pack.id, "toggle_settings");
+		await starter.until(visibleScript(SETTINGS_WINDOW), "the pack's settings window");
+
+		await ctx.d.stopBackground();
+		await clickSettingCheckbox(starter, STARTER_CHECKBOX);
+		await starter.until(BODY_OUTLINE_SOLID, "the body outline from the pack's setting after the stop");
+		expect(savedCheckbox(await readAllStorage(ctx), pack), "the pack saved its checkbox after the stop");
+
+		await sendPackCommand(ctx, pack.id, "toggle_settings");
+		await starter.until(`!(${visibleScript(SETTINGS_WINDOW)})`, "the pack's settings window to close again");
+	},
+};
+
+export const PACK_SCENARIOS: Scenario[] = [packRuns, packRestart];
