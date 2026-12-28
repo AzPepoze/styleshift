@@ -1,432 +1,299 @@
 import { logger } from "#shared/logger";
-import { SvelteMap, SvelteSet } from "svelte/reactivity";
-import { enterPrompt } from "#runtime/helpers/dialogs";
-import { createNotification } from "#runtime/helpers/notifications";
-import { getRootValue, persistCachedDataToStorage } from "#runtime/storage/manager";
-import { exportThemeWithSelection } from "#runtime/theme/exporter";
-import { exportCurrentSettingsObject, importPresetToSettings, importThemeWorkflow } from "#runtime/theme/importer";
+import { SvelteSet } from "svelte/reactivity";
+import { chooseSelection, enterPrompt } from "#runtime/helpers/dialogs";
+import { createError, createNotification } from "#runtime/helpers/notifications";
+import { installStoreItem } from "#runtime/theme/manager";
 import {
-	applyTheme as applyThemeManager,
-	deleteTheme as deleteThemeManager,
-	recordThemeDownload,
-	saveTheme as saveThemeManager,
-	type Theme,
-} from "#runtime/theme/manager";
-import { storeApiUrl, storeOrigins, storeUrl } from "#runtime/theme/config";
-import {
-	extractListFromResponse,
-	extractPaginationFromResponse,
-	groupTagsByCategory,
-	normalizeStoreThemePayload,
-	type Tag,
-} from "#runtime/theme/parser";
+	createSave,
+	deleteSave,
+	duplicateSave,
+	exportSave,
+	getActiveSaveId,
+	hasUnsavedChanges,
+	importSave,
+	listAllSaves,
+	loadSave,
+	renameSave,
+	updateSave,
+	type Save,
+} from "#runtime/theme/saves";
+import { SAVE_FILE_EXTENSION } from "#runtime/theme/saveFile";
+import { getThemeSource } from "#runtime/theme/themeSource";
+import type { CreatorProfile, StoreItem } from "#api/types";
+import { groupTagsByCategory, type Tag } from "#runtime/theme/parser";
+import { showUserConfirmation } from "#ui/window/windowFactory";
 
-export type CreatorProfile = {
-	id: string;
-	displayName: string;
-	avatarUrl: string;
-	profileUrl: string;
-};
+// ============================
+// Config
+// ============================
 
-const CREATOR_PROFILE_CACHE_TTL = 5 * 60 * 1000;
-const creatorProfileCache = new SvelteMap<string, { profile: CreatorProfile; expiresAt: number }>();
-const creatorProfileRequests = new SvelteMap<string, Promise<CreatorProfile | null>>();
+const STORE_PAGE_SIZE = 24;
+const UNSAVED_CHOICES = { saveAsNew: "Save as new", discard: "Discard", cancel: "Cancel" };
 
-function asNonEmptyString(value: unknown): string {
-	if (typeof value !== "string") return "";
-	const trimmed = value.trim();
-	return trimmed ? trimmed : "";
+// ============================
+// Helpers
+// ============================
+
+function errorMessage(error: unknown): string {
+	return error instanceof Error ? error.message : String(error);
 }
 
-function isHttpUrl(value: unknown): value is string {
-	if (!asNonEmptyString(value)) return false;
-	try {
-		const url = new URL(value as string);
-		return url.protocol === "http:" || url.protocol === "https:";
-	} catch {
-		return false;
-	}
+function pickSaveFile(): Promise<File | null> {
+	return new Promise((resolve) => {
+		const input = document.createElement("input");
+		input.type = "file";
+		input.accept = `${SAVE_FILE_EXTENSION},application/json`;
+		input.onchange = () => resolve(input.files?.[0] ?? null);
+		input.oncancel = () => resolve(null);
+		input.click();
+	});
 }
 
-function unwrapStoreUser(data: unknown): Record<string, unknown> | null {
-	if (!data || typeof data !== "object" || Array.isArray(data)) return null;
-	const root = data as Record<string, unknown>;
-	if (root.user && typeof root.user === "object" && !Array.isArray(root.user)) {
-		return root.user as Record<string, unknown>;
-	}
-	return root;
-}
-
-function resolveStoreOrigin(): string {
-	const configured = asNonEmptyString(storeOrigins()[0]).replace(/\/$/, "");
-	if (configured) return configured;
-	try {
-		return new URL(storeUrl()).origin;
-	} catch {
-		return "";
-	}
-}
-
-function parseCreatorProfile(data: unknown, ownerId: string): CreatorProfile | null {
-	const user = unwrapStoreUser(data);
-	if (!user || user.id !== ownerId) return null;
-
-	const origin = resolveStoreOrigin();
-	if (!origin) return null;
-
-	return {
-		id: ownerId,
-		displayName: asNonEmptyString(user.name) || asNonEmptyString(user.displayName) || `@${ownerId.slice(0, 8)}`,
-		avatarUrl: isHttpUrl(user.avatarUrl) ? user.avatarUrl : "",
-		profileUrl: `${origin}/profile?userId=${encodeURIComponent(ownerId)}`,
-	};
-}
-
-async function fetchCreatorProfile(ownerId: string): Promise<CreatorProfile | null> {
-	const res = await fetch(`${storeApiUrl()}/users/profile?userId=${encodeURIComponent(ownerId)}`);
-	if (!res.ok) return null;
-	return parseCreatorProfile(await res.json(), ownerId);
-}
-
-async function getCreatorProfile(ownerId: string): Promise<CreatorProfile | null> {
-	const cached = creatorProfileCache.get(ownerId);
-	if (cached && cached.expiresAt > Date.now()) return cached.profile;
-
-	const inFlight = creatorProfileRequests.get(ownerId);
-	if (inFlight) return inFlight;
-
-	const request = fetchCreatorProfile(ownerId)
-		.then((profile) => {
-			if (profile) creatorProfileCache.set(ownerId, { profile, expiresAt: Date.now() + CREATOR_PROFILE_CACHE_TTL });
-			return profile;
-		})
-		.catch(() => null)
-		.finally(() => {
-			creatorProfileRequests.delete(ownerId);
-		});
-	creatorProfileRequests.set(ownerId, request);
-	return request;
-}
-
-function collectOwnerIds(themes: Theme[]): string[] {
-	const ownerIds = themes.map((theme) => theme.ownerId).filter((ownerId): ownerId is string => Boolean(ownerId));
-	return [...new SvelteSet(ownerIds)];
-}
-
-async function parseResponseError(res: Response): Promise<string> {
-	try {
-		const data = await res.json();
-		if (data && typeof data === "object") {
-			const msg = data.message || data.error || data.detail || data.msg;
-			if (typeof msg === "string" && msg.trim()) return msg;
-		}
-	} catch {}
-	if (res.statusText) {
-		return `Server error (${res.status}): ${res.statusText}`;
-	}
-	return `Server error (${res.status})`;
-}
+// ============================
+// Main logic
+// ============================
 
 export class ThemeManagerController {
-	themes = $state<Theme[]>([]);
-	storeThemes = $state<Theme[]>([]);
-	activeThemeId = $state<string | null>(null);
-	loadingThemeId = $state<string | null>(null);
-	isLoadingStore = $state(true);
-	isLoadingMoreStore = $state(false);
-	storeError = $state<string | null>(null);
-	storeOffset = $state(0);
-	storeLimit = $state(24);
-	storeTotal = $state(0);
-	hasMoreStore = $state(false);
-	wasThemeModified = $state(false);
+	saves = $state<Save[]>([]);
+	activeSaveId = $state<string | null>(null);
+	hasChanges = $state(false);
+	busySaveId = $state<string | null>(null);
 
+	storeItems = $state<StoreItem[]>([]);
+	storeTotal = $state(0);
+	storeOffset = $state(0);
+	storeError = $state<string | null>(null);
+	isLoadingStore = $state(true);
 	availableTags = $state<Tag[]>([]);
-	selectedTag = $state<string>("");
+	selectedTag = $state("");
 	creatorProfiles = $state<Record<string, CreatorProfile>>({});
 
-	private backupSettings: any = null;
-	private originalActiveTheme: string | null = null;
+	private readonly source = getThemeSource();
 	private closeWindow?: () => void;
+
+	readonly hasStore = this.source !== null;
+	groupedTags = $derived(groupTagsByCategory(this.availableTags));
+	installedStoreIds = $derived(new SvelteSet(this.saves.map((save) => save.storeId).filter(Boolean)));
+	currentPage = $derived(Math.floor(this.storeOffset / STORE_PAGE_SIZE) + 1);
+	totalPages = $derived(Math.max(1, Math.ceil(this.storeTotal / STORE_PAGE_SIZE)));
 
 	constructor(options: { closeWindow?: () => void }) {
 		this.closeWindow = options.closeWindow;
 	}
 
-	installedThemeIds = $derived(new SvelteSet(this.themes.map((t) => t.themeId)));
-	currentPage = $derived(Math.floor(this.storeOffset / this.storeLimit) + 1);
-	totalPages = $derived(Math.max(1, Math.ceil(this.storeTotal / this.storeLimit)));
-	groupedTags = $derived(groupTagsByCategory(this.availableTags));
-
-	async loadThemes() {
-		this.themes = (await getRootValue("themes")) || [];
-		void this.loadCreatorProfiles(this.themes);
-		this.backupSettings = JSON.parse(JSON.stringify(await getRootValue("currentSettings")));
-		this.originalActiveTheme = await getRootValue("activeTheme");
-		await this.refreshActiveTheme();
+	async refresh() {
+		this.saves = await listAllSaves();
+		this.activeSaveId = await getActiveSaveId();
+		this.hasChanges = await hasUnsavedChanges();
 	}
 
-	private async loadCreatorProfiles(themes: Theme[]) {
-		const ownerIds = collectOwnerIds(themes);
-		const profiles = await Promise.all(ownerIds.map((ownerId) => getCreatorProfile(ownerId)));
-		const next = { ...this.creatorProfiles };
-		for (const [index, ownerId] of ownerIds.entries()) {
-			const profile = profiles[index];
-			if (profile) next[ownerId] = profile;
+	async start() {
+		await this.refresh();
+		if (this.hasStore) void this.fetchTags();
+	}
+
+	// ----- Saves -----
+
+	/** Asks what to do with unsaved changes. Returns false when the user cancels. */
+	private async resolveUnsavedChanges(): Promise<boolean> {
+		if (!this.hasChanges) return true;
+		const choice = await chooseSelection({
+			title: "Unsaved changes",
+			message: "The current look has changes that are not in a save.",
+			buttons: [
+				{ label: UNSAVED_CHOICES.saveAsNew, color: "var(--styleshift-theme-0)" },
+				{ label: UNSAVED_CHOICES.discard, color: "var(--styleshift-theme-error)" },
+				{ label: UNSAVED_CHOICES.cancel, color: "var(--styleshift-fg-opacity-20)" },
+			],
+			vertical: true,
+		});
+		if (choice === UNSAVED_CHOICES.saveAsNew) return this.saveCurrentLookAsNew();
+		return choice === UNSAVED_CHOICES.discard;
+	}
+
+	/** Asks for a name and saves the current look under it. Returns false when the user cancels. */
+	private async saveCurrentLookAsNew(): Promise<boolean> {
+		const name = await enterPrompt({ title: "Save as new", placeholder: "Enter save name..." });
+		if (!name?.trim()) return false;
+		await createSave(name);
+		return true;
+	}
+
+	private async run(action: () => Promise<void>) {
+		try {
+			await action();
+		} catch (error) {
+			logger.error("themeManager", "Save action failed", error);
+			createError(errorMessage(error));
 		}
-		this.creatorProfiles = next;
+		await this.refresh();
 	}
 
-	async refreshActiveTheme() {
-		this.activeThemeId = await getRootValue("activeTheme");
+	async saveCurrentLook() {
+		await this.run(async () => {
+			await this.saveCurrentLookAsNew();
+		});
 	}
+
+	async load(save: Save) {
+		if (!(await this.resolveUnsavedChanges())) return;
+		this.busySaveId = save.id;
+		await this.run(async () => {
+			await loadSave(save.id);
+			createNotification({ icon: "palette", title: "Save Loaded", content: `"${save.name}" is applied.` });
+		});
+		this.busySaveId = null;
+	}
+
+	async rename(save: Save) {
+		const name = await enterPrompt({ title: "Rename save", value: save.name });
+		if (!name?.trim()) return;
+		await this.run(() => renameSave(save.id, name));
+	}
+
+	async duplicate(save: Save) {
+		await this.run(async () => {
+			const copy = await duplicateSave(save.id);
+			createNotification({ icon: "content_copy", title: "Save Duplicated", content: `"${copy.name}" created.` });
+		});
+	}
+
+	async update(save: Save) {
+		const confirmed = await showUserConfirmation(`Overwrite "${save.name}" with the current look?`, "Update save");
+		if (!confirmed) return;
+		await this.run(() => updateSave(save.id));
+	}
+
+	async saveAsNew() {
+		await this.run(async () => {
+			await this.saveCurrentLookAsNew();
+		});
+	}
+
+	async remove(save: Save) {
+		const confirmed = await showUserConfirmation(`Delete "${save.name}"?`, "Delete save");
+		if (!confirmed) return;
+		await this.run(() => deleteSave(save.id));
+	}
+
+	async exportSave(save: Save) {
+		await this.run(async () => {
+			const result = await exportSave(save.id);
+			createNotification({
+				icon: "ios_share",
+				title: "Save Exported",
+				content: this.removedMessage(result.fileName, result.removedScriptFields),
+			});
+		});
+	}
+
+	async importSave() {
+		const file = await pickSaveFile();
+		if (!file) return;
+		await this.run(async () => {
+			const result = await importSave(file);
+			createNotification({
+				icon: "publish",
+				title: "Save Imported",
+				content: this.removedMessage(result.save.name, result.removedScriptFields),
+			});
+		});
+	}
+
+	private removedMessage(name: string, removed: number): string {
+		if (removed === 0) return `"${name}" saved.`;
+		return `"${name}" saved. ${removed} script ${removed === 1 ? "field was" : "fields were"} left out.`;
+	}
+
+	// ----- Store -----
 
 	async fetchTags() {
-		if (this.availableTags.length > 0) return;
+		if (!this.source || this.availableTags.length > 0) return;
 		try {
-			const res = await fetch(`${storeApiUrl()}/tags`);
-			if (res.ok) {
-				this.availableTags = await res.json();
-			}
-		} catch (e) {
-			logger.error("store", "Failed to fetch store tags", e);
+			this.availableTags = await this.source.fetchTags();
+		} catch (error) {
+			logger.error("store", "Failed to fetch store tags", error);
 		}
 	}
 
 	async setSelectedTag(tag: string, query = "") {
 		this.selectedTag = tag;
-		await this.fetchStoreThemes(query, true);
-	}
-
-	async fetchStoreThemes(query = "", reset = true) {
-		if (reset) {
-			this.storeOffset = 0;
-			this.isLoadingStore = true;
-			this.storeError = null;
-		} else {
-			this.isLoadingMoreStore = true;
-		}
-
-		try {
-			const tagParam = this.selectedTag ? `&tag=${encodeURIComponent(this.selectedTag)}` : "";
-			const res = await fetch(
-				`${storeApiUrl()}/themes?q=${encodeURIComponent(query)}&sort=popular${tagParam}&limit=${this.storeLimit}&offset=${this.storeOffset}`,
-			);
-			if (res.ok) {
-				const data = await res.json();
-				if (data && typeof data === "object" && !Array.isArray(data) && (data.error || data.success === false)) {
-					this.storeError = (data.message || data.error || "Failed to load store themes") as string;
-				} else {
-					const items = extractListFromResponse(data);
-					const pagination = extractPaginationFromResponse(data, items.length);
-					const mappedItems = items.map((t) => normalizeStoreThemePayload(t));
-
-					if (reset) {
-						this.storeThemes = mappedItems;
-					} else {
-						this.storeThemes = [...this.storeThemes, ...mappedItems];
-					}
-
-					this.storeTotal = pagination.total;
-					void this.loadCreatorProfiles(mappedItems);
-					this.hasMoreStore = pagination.hasMore;
-					this.storeError = null;
-				}
-			} else {
-				this.storeError = await parseResponseError(res);
-			}
-		} catch (e) {
-			logger.error("store", "Store fetch failed", e);
-			this.storeError = e instanceof Error && e.message ? e.message : "Check your connection and try again.";
-		} finally {
-			this.isLoadingStore = false;
-			this.isLoadingMoreStore = false;
-		}
+		await this.goToPage(1, query);
 	}
 
 	async goToPage(page: number, query = "") {
+		if (!this.source) return;
 		const targetPage = Math.min(Math.max(1, page), this.totalPages);
-		const targetOffset = (targetPage - 1) * this.storeLimit;
-		this.storeOffset = targetOffset;
 		this.isLoadingStore = true;
 		this.storeError = null;
+		this.storeOffset = (targetPage - 1) * STORE_PAGE_SIZE;
 		try {
-			const tagParam = this.selectedTag ? `&tag=${encodeURIComponent(this.selectedTag)}` : "";
-			const res = await fetch(
-				`${storeApiUrl()}/themes?q=${encodeURIComponent(query)}&sort=popular${tagParam}&limit=${this.storeLimit}&offset=${targetOffset}`,
-			);
-			if (res.ok) {
-				const data = await res.json();
-				if (data && typeof data === "object" && !Array.isArray(data) && (data.error || data.success === false)) {
-					this.storeError = (data.message || data.error || "Failed to load store themes") as string;
-				} else {
-					const items = extractListFromResponse(data);
-					const pagination = extractPaginationFromResponse(data, items.length);
-					this.storeThemes = items.map((t) => normalizeStoreThemePayload(t));
-					void this.loadCreatorProfiles(this.storeThemes);
-					this.storeTotal = pagination.total;
-					this.hasMoreStore = pagination.hasMore;
-					this.storeError = null;
-				}
-			} else {
-				this.storeError = await parseResponseError(res);
-			}
-		} catch (e) {
-			logger.error("store", "Store page fetch failed", e);
-			this.storeError = e instanceof Error && e.message ? e.message : "Check your connection and try again.";
+			const result = await this.source.search({
+				query,
+				tag: this.selectedTag,
+				offset: this.storeOffset,
+				limit: STORE_PAGE_SIZE,
+			});
+			this.storeItems = result.items;
+			this.storeTotal = result.total;
+			void this.loadCreatorProfiles(result.items);
+		} catch (error) {
+			logger.error("store", "Store fetch failed", error);
+			this.storeError = errorMessage(error) || "Check your connection and try again.";
 		} finally {
 			this.isLoadingStore = false;
 		}
 	}
 
 	async nextPage(query = "") {
-		if (this.currentPage < this.totalPages) {
-			await this.goToPage(this.currentPage + 1, query);
-		}
+		if (this.currentPage < this.totalPages) await this.goToPage(this.currentPage + 1, query);
 	}
 
 	async prevPage(query = "") {
-		if (this.currentPage > 1) {
-			await this.goToPage(this.currentPage - 1, query);
+		if (this.currentPage > 1) await this.goToPage(this.currentPage - 1, query);
+	}
+
+	private async loadCreatorProfiles(items: StoreItem[]) {
+		if (!this.source) return;
+		const source = this.source;
+		const ownerIds = [...new SvelteSet(items.map((item) => item.ownerId).filter((id): id is string => Boolean(id)))];
+		for (const ownerId of ownerIds) {
+			if (this.creatorProfiles[ownerId]) continue;
+			const profile = await source.fetchCreator(ownerId).catch(() => null);
+			if (profile) this.creatorProfiles[ownerId] = profile;
 		}
 	}
 
-	async loadMoreStoreThemes(query = "") {
-		if (this.isLoadingStore || this.isLoadingMoreStore || !this.hasMoreStore) return;
-		this.storeOffset = this.storeThemes.length;
-		await this.fetchStoreThemes(query, false);
-	}
-
-	async saveCurrentAsTheme() {
-		const name = await enterPrompt({ title: "Save Current Theme", placeholder: "Enter theme name..." });
-		if (!name?.trim()) return;
-
-		const currentSettings = await exportCurrentSettingsObject();
-		if (await saveThemeManager(name, { currentSettings } as Theme)) {
-			await this.loadThemes();
-			this.wasThemeModified = true;
-		}
-	}
-
-	async applyTheme(id: string, currentView: "installed" | "store") {
-		const source = currentView === "installed" ? this.themes : this.storeThemes;
-		const theme = source.find((t) => t.themeId === id);
-		if (!theme) return;
-
-		const displayName = theme.themeName || id;
-		this.loadingThemeId = id;
-
-		if (currentView === "store") {
-			const saved = await saveThemeManager(displayName, $state.snapshot(theme), id);
-			if (!saved) {
-				this.loadingThemeId = null;
-				return false;
+	/** Stores a store item as a save, without loading it. */
+	async saveStoreItem(item: StoreItem) {
+		await this.run(async () => {
+			const result = await installStoreItem(item.id);
+			if (result) {
+				createNotification({ icon: "save", title: "Save Added", content: `"${result.save.name}" added.` });
 			}
-			await this.loadThemes();
-			createNotification({
-				icon: "download_done",
-				title: "Theme Installed",
-				content: `"${displayName}" added to collection.`,
-			});
-			await recordThemeDownload(id);
-		}
-
-		if (await applyThemeManager(id, displayName)) {
-			this.activeThemeId = id;
-			this.wasThemeModified = true;
-		}
-		this.loadingThemeId = null;
-		return true;
+		});
 	}
 
-	async saveStoreTheme(id: string) {
-		const theme = this.storeThemes.find((t) => t.themeId === id);
-		if (!theme) return;
-
-		this.loadingThemeId = id;
-		if (await saveThemeManager(theme.themeName || id, $state.snapshot(theme), id)) {
-			await this.loadThemes();
-			createNotification({ icon: "save", title: "Theme Saved", content: `"${theme.themeName}" added to collection.` });
-		}
-		this.loadingThemeId = null;
+	/** Stores a store item as a save and loads it. */
+	async installAndLoad(item: StoreItem) {
+		if (!(await this.resolveUnsavedChanges())) return;
+		await this.run(async () => {
+			const result = await installStoreItem(item.id);
+			if (result) await loadSave(result.save.id);
+		});
 	}
 
-	async deleteTheme(id: string) {
-		const theme = this.themes.find((t) => t.themeId === id);
-		if (!theme) return;
-
-		if (await deleteThemeManager(id, theme.themeName || id)) {
-			this.themes = this.themes.filter((t) => t.themeId !== id);
-			createNotification({ icon: "delete", title: "Theme Deleted", content: `"${theme.themeName}" removed.` });
-		}
-	}
-
-	async exportTheme(id: string) {
-		const theme = this.themes.find((t) => t.themeId === id);
-		if (theme) {
-			await exportThemeWithSelection(id, theme.themeName, $state.snapshot(theme));
-		}
-	}
-
-	async openStore() {
-		const { openThemeStore } = await import("#runtime/theme/storeIntegration");
-		openThemeStore();
+	openStore() {
+		this.source?.openStore();
 	}
 
 	submitTheme() {
-		void import("#runtime/theme/storeIntegration").then(({ openThemeSubmitPage }) => openThemeSubmitPage());
+		this.source?.openSubmit?.();
 	}
 
-	async importTheme() {
-		await importThemeWorkflow();
-		await this.loadThemes();
-	}
+	// ----- Window -----
 
-	async handleOk() {
-		await persistCachedDataToStorage();
+	async handleClose() {
 		this.closeWindow?.();
-	}
-
-	async handleCancel() {
-		if (this.wasThemeModified && this.backupSettings) {
-			await importPresetToSettings(
-				$state.snapshot(this.backupSettings),
-				false,
-				this.originalActiveTheme || "Previous Settings",
-			);
-		}
-		this.closeWindow?.();
-	}
-
-	async startLivePreview(theme: Theme) {
-		const targetSettings = theme.currentSettings || (theme as any).settings || {};
-		const displayName = theme.themeName || "Preview Theme";
-
-		if (!this.backupSettings) {
-			this.backupSettings = JSON.parse(JSON.stringify(await getRootValue("currentSettings")));
-			this.originalActiveTheme = await getRootValue("activeTheme");
-		}
-
-		await importPresetToSettings(targetSettings, false, displayName);
-		this.closeWindow?.();
-	}
-
-	async cancelLivePreview() {
-		if (this.backupSettings) {
-			await importPresetToSettings(
-				$state.snapshot(this.backupSettings),
-				false,
-				this.originalActiveTheme || "Previous Settings",
-			);
-		}
-	}
-
-	getThemePreview(theme: Theme) {
-		const settings = theme.currentSettings || {};
-		let bgColor = String(settings["MainThemeColor"] || settings["MainThemeColorC"] || "var(--styleshift-theme-0)");
-		if (bgColor.startsWith("#") && bgColor.length > 7) bgColor = bgColor.slice(0, 7);
-		const usesImage = settings["EnableBackground"] === true && settings["BackgroundMode"] === "Image";
-		const bgImg = usesImage ? String(settings["BackgroundImageUrl"] || "") : "";
-		return { bgColor, bgImg, themeId: theme.themeId };
 	}
 }

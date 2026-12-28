@@ -1,62 +1,94 @@
 <script lang="ts">
 	import { getProject } from "#runtime/project";
-	import { storeThemeUrl } from "#runtime/theme/config";
+	import type { SettingValue } from "#runtime/settings/types/styleshiftTypes";
 	import Icon from "../../settings/views/base/Icon.svelte";
 	import { fade } from "svelte/transition";
 	import { openThemePreviewOverlay } from "../themeManagerService";
+	import type { PreviewTheme, SwatchPreview } from "../themeModel";
+
+	type PreviewProps = { settings: Record<string, SettingValue>; backgroundImage?: string };
 
 	let {
-		id,
 		name,
 		preview,
-		themeId,
-		rawTheme,
+		previewTheme,
+		previewImage,
+		images = [],
+		downloads,
+		rating,
 		isActive,
+		isChanged = false,
 		isLoading = false,
+		isPreset = false,
 		isStoreItem = false,
 		isInstalled = false,
 		creator,
 		animationDelay = 0,
-		onApply,
-		onApplyLivePreview,
-		onSave,
+		onLoad,
+		onRename,
+		onDuplicate,
+		onUpdate,
+		onSaveAsNew,
 		onExport,
 		onDelete,
+		onInstallAndLoad,
+		onSave,
 	}: {
-		id: string;
 		name: string;
-		preview: { bgImg: string; bgColor: string };
-		themeId?: string;
-		rawTheme?: any;
+		preview: SwatchPreview;
+		previewTheme: PreviewTheme;
+		previewImage?: string;
+		images?: string[];
+		downloads?: number;
+		rating?: number | null;
 		isActive: boolean;
+		isChanged?: boolean;
 		isLoading?: boolean;
+		isPreset?: boolean;
 		isStoreItem?: boolean;
 		isInstalled?: boolean;
 		creator?: { displayName: string; avatarUrl: string; profileUrl: string };
 		animationDelay?: number;
-		onApply: (id: string) => void;
-		onApplyLivePreview?: (theme: any) => void;
-		onSave?: (id: string) => void;
-		onExport?: (id: string) => void;
-		onDelete?: (id: string) => void;
+		onLoad?: () => void;
+		onRename?: () => void;
+		onDuplicate?: () => void;
+		onUpdate?: () => void;
+		onSaveAsNew?: () => void;
+		onExport?: () => void;
+		onDelete?: () => void;
+		onInstallAndLoad?: () => void;
+		onSave?: () => void;
 	} = $props();
 
 	let isHovered = $state(false);
 	let slideIndex = $state(0);
-	let slideInterval: any = null;
+	let slideInterval: ReturnType<typeof setInterval> | null = null;
+
+	const themePreview = getProject().themePreview;
 
 	let imageList = $derived.by(() => {
 		const list: string[] = [];
-		if (rawTheme?.coverImage) list.push(rawTheme.coverImage);
-		if (Array.isArray(rawTheme?.images)) {
-			for (const img of rawTheme.images) {
-				if (typeof img === "string" && img && !list.includes(img)) list.push(img);
-			}
+		if (previewImage) list.push(previewImage);
+		for (const img of images) {
+			if (img && !list.includes(img)) list.push(img);
 		}
 		return list;
 	});
 
-	const themePreview = getProject().themePreview;
+	const displayName = $derived(isChanged ? `${name} (changed)` : name);
+
+	function mountPreview(node: HTMLElement, props: PreviewProps) {
+		let cleanup = themePreview?.(node, props);
+		return {
+			update(next: PreviewProps) {
+				cleanup?.();
+				cleanup = themePreview?.(node, next);
+			},
+			destroy() {
+				cleanup?.();
+			},
+		};
+	}
 
 	function handleMouseEnter() {
 		isHovered = true;
@@ -76,30 +108,24 @@
 		}
 	}
 
-	let currentThemeObject = $derived(
-		rawTheme || {
-			themeId: themeId || id,
-			themeName: name,
-			currentSettings: {
-				MainThemeColor: preview.bgColor,
-				BackgroundImageUrl: preview.bgImg,
-			},
-		},
-	);
+	function openPreview() {
+		openThemePreviewOverlay({
+			theme: previewTheme,
+			isStoreItem,
+			isInstalled,
+			onApply: () => (isStoreItem ? onInstallAndLoad?.() : onLoad?.()),
+			onSave: isStoreItem ? () => onSave?.() : undefined,
+		});
+	}
 
 	function handleCardClick() {
 		if (isLoading) return;
 		if (isStoreItem && !isInstalled) {
-			openThemePreviewOverlay({
-				theme: currentThemeObject,
-				isStoreItem,
-				isInstalled,
-				onApply: () => onApply(id),
-				onApplyLivePreview: (t) => onApplyLivePreview?.(t),
-				onSave: () => onSave?.(id),
-			});
+			openPreview();
+		} else if (isStoreItem) {
+			onInstallAndLoad?.();
 		} else {
-			onApply(id);
+			onLoad?.();
 		}
 	}
 
@@ -186,11 +212,12 @@
 				{:else}
 					<div class="slideshow-track">
 						<div class="slide-item default-mockup">
-							{#if themePreview}<svelte:component
-									this={themePreview}
-									settings={rawTheme?.currentSettings}
-									backgroundImage={preview.bgImg}
-								/>{/if}
+							{#if themePreview}
+								<div
+									class="preview-host"
+									use:mountPreview={{ settings: previewTheme.currentSettings ?? {}, backgroundImage: preview.bgImg }}
+								></div>
+							{/if}
 						</div>
 					</div>
 				{/if}
@@ -200,12 +227,12 @@
 				<button
 					type="button"
 					class="apply-chip"
-					title="Apply theme"
-					aria-label="Apply theme"
+					title={isStoreItem ? "Install and apply" : "Load save"}
+					aria-label={isStoreItem ? "Install and apply" : "Load save"}
 					onclick={handleApplyChipClick}
 				>
 					<Icon name="check" size={16} />
-					<span>Apply</span>
+					<span>{isStoreItem ? "Install" : "Load"}</span>
 				</button>
 			{/if}
 
@@ -218,7 +245,7 @@
 			{/if}
 
 			<div class="title-overlay">
-				<div class="title-container" title={name}>
+				<div class="title-container" title={displayName}>
 					{#if creator}
 						<a
 							class="creator-avatar"
@@ -237,7 +264,7 @@
 						</a>
 					{/if}
 					<div class="title-text">
-						<span class="theme-name">{name}</span>
+						<span class="theme-name">{displayName}</span>
 						{#if creator}
 							<a
 								class="creator-name"
@@ -252,20 +279,18 @@
 						{/if}
 					</div>
 				</div>
-				{#if isStoreItem && (rawTheme?.downloads != null || rawTheme?.rating != null)}
+				{#if isStoreItem && (downloads != null || rating != null)}
 					<div class="stats-container">
-						{#if rawTheme?.downloads != null}
-							<span class="stat-badge downloads" title="{(rawTheme.downloads || 0).toLocaleString()} downloads">
+						{#if downloads != null}
+							<span class="stat-badge downloads" title="{downloads.toLocaleString()} downloads">
 								<Icon name="download" size={13} />
-								<span>
-									{rawTheme.downloads >= 1000 ? (rawTheme.downloads / 1000).toFixed(1) + "k" : rawTheme.downloads}
-								</span>
+								<span>{downloads >= 1000 ? (downloads / 1000).toFixed(1) + "k" : downloads}</span>
 							</span>
 						{/if}
-						{#if rawTheme?.rating != null}
-							<span class="stat-badge rating" title="{rawTheme.rating.toFixed(1)} rating">
+						{#if rating != null}
+							<span class="stat-badge rating" title="{rating.toFixed(1)} rating">
 								<Icon name="star" size={13} />
-								<span>{rawTheme.rating.toFixed(1)}</span>
+								<span>{rating.toFixed(1)}</span>
 							</span>
 						{/if}
 					</div>
@@ -276,59 +301,64 @@
 
 	<div class="card-actions-drawer">
 		<div class="card-actions">
-			{#if !isStoreItem || isInstalled}
+			{#if isStoreItem}
+				{@render actionButton("visibility", "Preview theme", "preview-btn", (event) => {
+					event.stopPropagation();
+					openPreview();
+				})}
+				{#if !isInstalled}
+					{@render actionButton("save", "Save to collection", "save-btn", (event) => {
+						event.stopPropagation();
+						onSave?.();
+					})}
+				{/if}
+				{@render actionButton("download", "Install and apply", "apply-btn", (event) => {
+					event.stopPropagation();
+					onInstallAndLoad?.();
+				})}
+			{:else}
 				{@render actionButton(
 					"check",
-					isActive ? "Active theme" : "Apply theme",
+					isActive ? "Active save" : "Load save",
 					"apply-action-btn",
 					(event) => {
 						event.stopPropagation();
-						if (!isLoading) onApply(id);
+						if (!isLoading) onLoad?.();
 					},
 					isActive,
 				)}
-			{/if}
-			{#if onApplyLivePreview}
-				{@render actionButton("web_asset", "Live preview", "live-preview-btn", (event) => {
-					event.stopPropagation();
-					onApplyLivePreview?.(currentThemeObject);
-				})}
-			{/if}
-			{@render actionButton("visibility", "Preview theme", "preview-btn", (event) => {
-				event.stopPropagation();
-				openThemePreviewOverlay({
-					theme: currentThemeObject,
-					isStoreItem,
-					isInstalled,
-					onApply: () => onApply(id),
-					onApplyLivePreview: (t) => onApplyLivePreview?.(t),
-					onSave: () => onSave?.(id),
-				});
-			})}
-			{#if !isStoreItem}
-				{#if themeId}
-					{@render actionButton("open_in_new", "Open in store", "link-btn", (event) => {
+				{#if isChanged}
+					{@render actionButton("save", "Update save", "update-btn", (event) => {
 						event.stopPropagation();
-						window.open(storeThemeUrl(themeId), "_blank");
+						onUpdate?.();
+					})}
+					{@render actionButton("add", "Save as new", "save-new-btn", (event) => {
+						event.stopPropagation();
+						onSaveAsNew?.();
 					})}
 				{/if}
-				{@render actionButton("ios_share", "Export theme", "export-btn", (event) => {
+				{@render actionButton("visibility", "Preview theme", "preview-btn", (event) => {
 					event.stopPropagation();
-					onExport?.(id);
+					openPreview();
 				})}
-				{@render actionButton("delete", "Delete theme", "delete-btn", (event) => {
+				{@render actionButton("content_copy", "Duplicate save", "duplicate-btn", (event) => {
 					event.stopPropagation();
-					onDelete?.(id);
+					onDuplicate?.();
 				})}
-			{:else if !isInstalled}
-				{@render actionButton("save", "Save to collection", "save-btn", (event) => {
-					event.stopPropagation();
-					onSave?.(id);
-				})}
-				{@render actionButton("download", "Install and apply", "apply-btn", (event) => {
-					event.stopPropagation();
-					onApply(id);
-				})}
+				{#if !isPreset}
+					{@render actionButton("edit", "Rename save", "rename-btn", (event) => {
+						event.stopPropagation();
+						onRename?.();
+					})}
+					{@render actionButton("ios_share", "Export save", "export-btn", (event) => {
+						event.stopPropagation();
+						onExport?.();
+					})}
+					{@render actionButton("delete", "Delete save", "delete-btn", (event) => {
+						event.stopPropagation();
+						onDelete?.();
+					})}
+				{/if}
 			{/if}
 		</div>
 	</div>

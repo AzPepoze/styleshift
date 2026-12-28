@@ -5,11 +5,9 @@ import {
 	persistCachedDataToStorage,
 	saveRootValue,
 	saveToStorage,
-	saveUserSetting,
 } from "./manager";
 import { getProject } from "../project";
 import { getSettingsList } from "../settings/registry/items";
-import { getPresetThemes, mergeBundledPresets, refreshBundledPresetList } from "../theme/presets";
 import { logger } from "#shared/logger";
 
 /**
@@ -106,50 +104,6 @@ export async function performStorageGarbageCollection(): Promise<void> {
 }
 
 /**
- * Adds the bundled presets once, so a preset the user deletes does not come back.
- */
-export async function seedBundledPresets(): Promise<boolean> {
-	if (await getRootValue("presetsSeeded")) return false;
-
-	await saveRootValue("themes", mergeBundledPresets(await getRootValue("themes")), true);
-	await saveRootValue("presetsSeeded", true, true);
-	return true;
-}
-
-/** Writes a preset's settings into the live settings without touching the UI. */
-async function applyPresetSettings(settings: Record<string, unknown>): Promise<void> {
-	for (const [key, value] of Object.entries(settings)) {
-		await saveUserSetting(key, value, true);
-	}
-}
-
-/**
- * Refreshes the saved bundled presets after an extension update.
- * If the user still has a bundled preset applied, its new values are applied too.
- */
-export async function refreshBundledPresets(): Promise<void> {
-	const savedThemes = await getRootValue("themes");
-	if (Array.isArray(savedThemes)) {
-		await saveRootValue("themes", refreshBundledPresetList(savedThemes), true);
-	}
-
-	const activeTheme = await getRootValue("activeTheme");
-	const activePreset = getPresetThemes().find(
-		(preset) => preset.themeId === activeTheme || preset.themeName === activeTheme,
-	);
-
-	if (activePreset?.currentSettings) {
-		// Still on a bundled preset, so the refreshed look replaces the saved one.
-		await applyPresetSettings(activePreset.currentSettings);
-		await saveRootValue("activeTheme", activePreset.themeName, true);
-	} else if (!activeTheme) {
-		// Never applied or tweaked a theme, so the live settings are the default look.
-		await applyPresetSettings(getProject().defaults || {});
-		await saveRootValue("activeTheme", "", true);
-	}
-}
-
-/**
  * Initializes critical storage keys if they are missing.
  */
 export async function initializeRequiredStorageStructures(): Promise<void> {
@@ -157,10 +111,6 @@ export async function initializeRequiredStorageStructures(): Promise<void> {
 
 	if ((await getRootValue("currentSettings")) == null) {
 		await saveRootValue("currentSettings", { ...(getProject().defaults || {}) }, true);
-		structuralChangesMade = true;
-	}
-
-	if (await seedBundledPresets()) {
 		structuralChangesMade = true;
 	}
 

@@ -1,4 +1,5 @@
 import { getRootValue } from "../../storage/manager";
+import { getActiveSave } from "../../theme/saves";
 import { exportThemeWithSelection } from "../../theme/exporter";
 import { importThemeZipWithWorkflow } from "../../theme/importer";
 import { createError, createNotification, createSuccess, createWarning } from "../../helpers/notifications";
@@ -19,11 +20,12 @@ const devOnlyItems: DevCategory[] = [
 				color: "#1a34ffff",
 				fontSize: 15,
 				clickFunction: async function () {
-					const activeThemeId = await getRootValue("activeTheme");
-					const themes = (await getRootValue("themes")) || [];
-					const theme = themes.find((t: any) => t.themeId === activeThemeId);
-					if (theme) {
-						await exportThemeWithSelection(activeThemeId, theme.themeName, theme);
+					const save = await getActiveSave();
+					if (save) {
+						await exportThemeWithSelection(save.id, save.name, {
+							currentSettings: save.settings,
+							addOnItems: save.items,
+						});
 					} else {
 						const currentSettings = await getRootValue("currentSettings");
 						const addOnItems = await getRootValue("addOnItems");

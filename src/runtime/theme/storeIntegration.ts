@@ -1,17 +1,23 @@
 import { sleep } from "../helpers/utilities";
 import { createNotification } from "../helpers/notifications";
-import {
-	fetchThemeFromApi,
-	installTheme,
-	isThemeInstalled,
-	saveTheme,
-	checkAndUpdateTheme as themeManagerCheckAndUpdate,
-	validateOrigin,
-} from "./manager";
+import { installStoreItem, isStoreItemInstalled, validateOrigin } from "./manager";
 import { storeEvents } from "./events";
 import { postReplyToStore } from "./storeProtocol";
 import { logger } from "#shared/logger";
-import { storeSubmitUrl } from "./config";
+import { showUserConfirmation } from "#ui/window/windowFactory";
+import { showThemeManager } from "#ui/themes/themeManagerService";
+
+// ============================
+// Helpers
+// ============================
+
+function themeNameOf(detail: { themeId: string; themeName?: string }): string {
+	return detail.themeName || detail.themeId;
+}
+
+// ============================
+// Main logic
+// ============================
 
 async function handleInstallRequest(e: Event): Promise<void> {
 	const detail = (e as CustomEvent).detail;
@@ -21,17 +27,14 @@ async function handleInstallRequest(e: Event): Promise<void> {
 	}
 
 	logger.info("themeStore", `Install event received: ${detail.themeId}`);
-	const success = await installTheme(detail.themeId, detail.themeName || detail.themeId);
+	const name = themeNameOf(detail);
+	const confirmed = await showUserConfirmation(`Install "${name}"?`, "Install Theme");
+	const result = confirmed ? await installStoreItem(detail.themeId) : null;
 
-	if (success) {
-		createNotification({
-			icon: "check_circle",
-			title: "Theme Installed",
-			content: `${detail.themeName || "Theme"} installed.`,
-		});
+	if (result) {
+		createNotification({ icon: "check_circle", title: "Theme Installed", content: `${name} installed.` });
 	}
-
-	postReplyToStore(storeEvents.installStatus, { themeId: detail.themeId, isInstalled: success });
+	postReplyToStore(storeEvents.installStatus, { themeId: detail.themeId, isInstalled: result !== null });
 }
 
 async function handleSaveRequest(e: Event): Promise<void> {
@@ -41,22 +44,14 @@ async function handleSaveRequest(e: Event): Promise<void> {
 		return;
 	}
 
-	logger.info("themeStore", `Save event received for theme: ${detail.themeId}`);
+	logger.info("themeStore", `Save event received for store item: ${detail.themeId}`);
+	const name = themeNameOf(detail);
+	const confirmed = await showUserConfirmation(`Save as "${name}"?`, "Save theme");
+	if (!confirmed) return;
 
-	const themeData = await fetchThemeFromApi(detail.themeId);
-	if (!themeData) {
-		logger.error("themeStore", `Failed to fetch theme data for save: ${detail.themeId}`);
-		return;
-	}
-
-	const success = await saveTheme(detail.themeName || themeData.themeName, themeData);
-
-	if (success) {
-		createNotification({
-			icon: "save",
-			title: "Theme Saved",
-			content: `"${detail.themeName || themeData.themeName}" saved to collection.`,
-		});
+	const result = await installStoreItem(detail.themeId);
+	if (result) {
+		createNotification({ icon: "save", title: "Theme Saved", content: `"${result.save.name}" saved to collection.` });
 	}
 }
 
@@ -68,8 +63,7 @@ async function handleCheckInstallRequest(e: Event): Promise<void> {
 	}
 
 	logger.info("themeStore", `Check install event: ${detail.themeId}`);
-	const isInstalled = await isThemeInstalled(detail.themeId);
-
+	const isInstalled = await isStoreItemInstalled(detail.themeId);
 	postReplyToStore(storeEvents.installStatus, { themeId: detail.themeId, isInstalled });
 }
 
@@ -97,18 +91,8 @@ export async function initWebsiteIntegration(): Promise<void> {
 	logger.info("themeStore", "Website integration ready");
 }
 
-export async function checkAndUpdateTheme(manual: boolean = false): Promise<void> {
-	await themeManagerCheckAndUpdate(manual);
-}
-
-import { showThemeManager } from "#ui/themes/themeManagerService";
+export { checkAndUpdateTheme } from "./manager";
 
 export function openThemeStore() {
 	showThemeManager("store");
-}
-
-export function openThemeSubmitPage() {
-	const url = storeSubmitUrl();
-	if (!url) return;
-	window.open(url, "_blank", "noopener");
 }

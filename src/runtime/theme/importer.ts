@@ -12,7 +12,8 @@ import {
 	saveUserSetting,
 	suppressStoragePersistence,
 } from "../storage/manager";
-import { applyTheme, saveTheme, type Theme } from "./manager";
+import { addSaveFromData, loadSave, type SaveSettings } from "./saves";
+import type { Category } from "../settings/types/styleshiftTypes";
 import { triggerSettingsUpdateBatch } from "../settings/engine/functions";
 import { applySettingMoves } from "../settings/migrations";
 import { styleshiftCategoryList } from "../settings/registry/defaultItems";
@@ -121,7 +122,6 @@ export async function importPresetToSettings(
 	}
 
 	if (changedKeys.length > 0) {
-		if (themeName) await saveRootValue("activeTheme", themeName, !persist);
 		if (loaderUi) loaderUi.setContent("Applying visual changes...");
 		if (persist) await persistCachedDataToStorage();
 		await triggerSettingsUpdateBatch(changedKeys);
@@ -254,8 +254,15 @@ export async function exportStyleShiftZip(styleshiftData: any[], zipFileName: st
 }
 
 type ThemeCandidate = { data: unknown; source: string; suggestedName?: string };
+export type ImportedSaveSummary = {
+	themeId: string;
+	themeName: string;
+	currentSettings: Record<string, unknown>;
+	addOnItems?: unknown[];
+};
+
 export type ThemeBatchImportResult = {
-	successful: Theme[];
+	successful: ImportedSaveSummary[];
 	failures: { source: string; reason: string }[];
 };
 
@@ -299,17 +306,16 @@ async function importThemeCandidates(candidates: ThemeCandidate[]): Promise<Them
 				}
 			}
 
-			const themeId = typeof data.themeId === "string" && data.themeId.trim() ? data.themeId.trim() : themeName;
-			const success = await saveTheme(themeName, data as Theme, themeId, false);
-			if (!success) {
-				result.failures.push({ source: candidate.source, reason: "Save failed or was canceled" });
-				continue;
-			}
+			const save = await addSaveFromData({
+				name: themeName,
+				settings: (data.currentSettings ?? {}) as SaveSettings,
+				items: data.addOnItems as Category[] | undefined,
+			});
 			result.successful.push({
-				themeId,
-				themeName,
-				currentSettings: data.currentSettings as Theme["currentSettings"],
-				addOnItems: data.addOnItems as Theme["addOnItems"],
+				themeId: save.id,
+				themeName: save.name,
+				currentSettings: save.settings,
+				addOnItems: save.items,
 			});
 		} catch (error) {
 			const reason = error instanceof Error ? error.message : String(error);
@@ -350,7 +356,7 @@ async function finishThemeBatchImport(result: ThemeBatchImportResult) {
 	if (choice !== null && choice !== "Keep current") {
 		const theme = applyChoices.find(({ label }) => label === choice)?.theme;
 		if (!theme) return;
-		await applyTheme(theme.themeId, theme.themeName);
+		await loadSave(theme.themeId);
 	}
 }
 

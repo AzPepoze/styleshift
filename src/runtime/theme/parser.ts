@@ -1,4 +1,4 @@
-import type { Theme } from "./manager";
+import type { StoreItem } from "../../api/types";
 
 export type Tag = {
 	id: string;
@@ -57,60 +57,51 @@ export function extractPaginationFromResponse(data: unknown, itemCount = 0): Pag
 	return { total, limit, offset, hasMore };
 }
 
-/**
- * Normalizes raw store API theme objects into a structured Theme model.
- */
-export function normalizeStoreThemePayload(data: any, fallbackId = ""): Theme {
-	const themeId = (data?.themeId as string | undefined) ?? (data?.id as string | undefined) ?? fallbackId;
-	const themeName = (data?.themeName as string | undefined) ?? (data?.name as string | undefined) ?? themeId;
-
-	const rawSettings = data?.settings;
-	let currentSettings: Record<string, unknown> | undefined;
-	let addOnItems: Theme["addOnItems"] = Array.isArray(data?.addOnItems) ? data.addOnItems : undefined;
-
-	if (rawSettings && typeof rawSettings === "object" && !Array.isArray(rawSettings)) {
-		if (
-			"currentSettings" in rawSettings &&
-			rawSettings.currentSettings &&
-			typeof rawSettings.currentSettings === "object" &&
-			!Array.isArray(rawSettings.currentSettings)
-		) {
-			currentSettings = rawSettings.currentSettings as Record<string, unknown>;
-			if (Array.isArray(rawSettings.addOnItems)) {
-				addOnItems = rawSettings.addOnItems;
-			}
-		} else {
-			currentSettings = rawSettings as Record<string, unknown>;
-		}
+function settingsFromPayload(rawSettings: unknown): {
+	settings?: StoreItem["settings"];
+	addOnItems?: StoreItem["items"];
+} {
+	if (!rawSettings || typeof rawSettings !== "object" || Array.isArray(rawSettings)) return {};
+	const raw = rawSettings as Record<string, unknown>;
+	const nested = raw.currentSettings;
+	if (nested && typeof nested === "object" && !Array.isArray(nested)) {
+		const addOnItems = Array.isArray(raw.addOnItems) ? (raw.addOnItems as StoreItem["items"]) : undefined;
+		return { settings: nested as StoreItem["settings"], addOnItems };
 	}
+	return { settings: raw as StoreItem["settings"] };
+}
 
+/**
+ * Normalizes a raw store API item into a StoreItem.
+ */
+export function normalizeStoreItem(data: any, fallbackId = ""): StoreItem {
+	const id = (data?.themeId as string | undefined) ?? (data?.id as string | undefined) ?? fallbackId;
+	const name = (data?.themeName as string | undefined) ?? (data?.name as string | undefined) ?? id;
+	const parsed = settingsFromPayload(data?.settings);
+	const items = Array.isArray(data?.addOnItems) ? data.addOnItems : parsed.addOnItems;
 	const images = Array.isArray(data?.images)
 		? data.images
 		: Array.isArray(data?.screenshots)
 			? data.screenshots
 			: undefined;
-	const coverImage =
+	const previewImage =
 		typeof data?.coverImage === "string"
 			? data.coverImage
 			: typeof data?.previewImage === "string"
 				? data.previewImage
 				: undefined;
-
-	const downloads = typeof data?.downloads === "number" ? data.downloads : undefined;
 	const rating = typeof data?.rating === "number" || data?.rating === null ? data.rating : undefined;
-	const ratingCount = typeof data?.ratingCount === "number" ? data.ratingCount : undefined;
-	const ownerId = typeof data?.ownerId === "string" && data.ownerId.trim() ? data.ownerId : undefined;
 
 	return {
-		themeId,
-		themeName,
-		currentSettings: currentSettings as Theme["currentSettings"],
-		addOnItems,
+		id,
+		name,
+		settings: parsed.settings ?? {},
+		items,
 		images,
-		coverImage,
-		ownerId,
-		downloads,
+		previewImage,
+		ownerId: typeof data?.ownerId === "string" && data.ownerId.trim() ? data.ownerId : undefined,
+		downloads: typeof data?.downloads === "number" ? data.downloads : undefined,
 		rating,
-		ratingCount,
+		ratingCount: typeof data?.ratingCount === "number" ? data.ratingCount : undefined,
 	};
 }
