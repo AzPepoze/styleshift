@@ -1,3 +1,4 @@
+import { getDocumentHead } from "#runtime/helpers/domHelpers";
 import type { AppCommand, BackgroundCommand } from "./commands";
 import type { Platform, RunUserCodeResult, StorageArea } from "./platform";
 import { setPlatform } from "./platform";
@@ -71,7 +72,15 @@ export function createUserScriptPlatform(config: PackRuntimeConfig, token: strin
 	};
 }
 
+/** The browser loads the engine's base styles only under StyleShift's own names, so each pack adds its copy. */
+async function addEngineStyles(css: string): Promise<void> {
+	const style = document.createElement("style");
+	style.textContent = css;
+	(await getDocumentHead()).prepend(style);
+}
+
 /** Installs the user script platform for this pack. Call once, before the engine starts. */
 export function installUserScriptPlatform(config: PackRuntimeConfig, token: string): void {
 	setPlatform(createUserScriptPlatform(config, token));
+	void addEngineStyles(config.engineCss);
 }

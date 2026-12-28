@@ -3,12 +3,14 @@ import type { InstalledPack } from "../../manager/types";
 import { errorText, extensionApi } from "./api";
 import { packScript } from "./packScript";
 import type { PackStore } from "./store";
+import type { EngineFiles } from "./types";
 
 // ============================
 // Config
 // ============================
 
 const RUNTIME_PATH = "runtime/pack-runtime.js";
+const CSS_PATH = "style.css";
 
 // ============================
 // Types
@@ -43,17 +45,22 @@ function userScripts(): UserScriptsApi | null {
 	return (extensionApi() as unknown as { userScripts?: UserScriptsApi }).userScripts ?? null;
 }
 
-async function readRuntimeText(): Promise<string> {
-	const response = await fetch(extensionApi().runtime.getURL(RUNTIME_PATH));
+async function readExtensionFile(path: string): Promise<string> {
+	const response = await fetch(extensionApi().runtime.getURL(path));
 	return response.text();
+}
+
+async function readEngineFiles(): Promise<EngineFiles> {
+	const [runtimeText, css] = await Promise.all([readExtensionFile(RUNTIME_PATH), readExtensionFile(CSS_PATH)]);
+	return { runtimeText, css, base: extensionApi().runtime.getURL("") };
 }
 
 async function registeredIds(scripts: UserScriptsApi): Promise<string[]> {
 	return (await scripts.getScripts()).map((script) => script.id);
 }
 
-function packJs(installed: InstalledPack, runtimeText: string): { code: string }[] {
-	const js = [{ code: packScript(runtimeText, installed, extensionApi().runtime.getURL("")) }];
+function packJs(installed: InstalledPack, engine: EngineFiles): { code: string }[] {
+	const js = [{ code: packScript(engine, installed) }];
 	if (installed.pack.code !== undefined) js.push({ code: installed.pack.code });
 	return js;
 }
@@ -64,7 +71,7 @@ async function unregisterOne(scripts: UserScriptsApi, id: string): Promise<void>
 }
 
 /** Registers one pack in its own world, replacing an older registration. The caller holds the queue. */
-async function registerOne(scripts: UserScriptsApi, installed: InstalledPack, runtimeText: string): Promise<void> {
+async function registerOne(scripts: UserScriptsApi, installed: InstalledPack, engine: EngineFiles): Promise<void> {
 	await unregisterOne(scripts, installed.id);
 	await scripts.configureWorld?.({ worldId: installed.id, messaging: true });
 	await scripts.register([
@@ -74,15 +81,15 @@ async function registerOne(scripts: UserScriptsApi, installed: InstalledPack, ru
 			matches: installed.pack.matches,
 			runAt: installed.pack.runAt,
 			allFrames: installed.pack.allFrames,
-			js: packJs(installed, runtimeText),
+			js: packJs(installed, engine),
 		},
 	]);
 }
 
 /** Registers one pack, and logs and skips it when it fails, so the other packs still register. */
-async function registerEach(scripts: UserScriptsApi, installed: InstalledPack, runtimeText: string): Promise<void> {
+async function registerEach(scripts: UserScriptsApi, installed: InstalledPack, engine: EngineFiles): Promise<void> {
 	try {
-		await registerOne(scripts, installed, runtimeText);
+		await registerOne(scripts, installed, engine);
 	} catch (error) {
 		logger.error("packs", `Could not register the pack "${installed.id}":`, errorText(error));
 	}
@@ -105,8 +112,8 @@ export function registerPack(installed: InstalledPack): Promise<void> {
 	return enqueue(async () => {
 		const scripts = userScripts();
 		if (!scripts) return;
-		const runtimeText = await readRuntimeText();
-		await registerOne(scripts, installed, runtimeText);
+		const engine = await readEngineFiles();
+		await registerOne(scripts, installed, engine);
 	});
 }
 
@@ -117,9 +124,9 @@ export function registerAllPacks(store: PackStore): Promise<void> {
 		if (!scripts) return;
 		const existing = await registeredIds(scripts);
 		if (existing.length > 0) await scripts.unregister({ ids: existing });
-		const runtimeText = await readRuntimeText();
+		const engine = await readEngineFiles();
 		for (const installed of await store.list()) {
-			if (installed.enabled) await registerEach(scripts, installed, runtimeText);
+			if (installed.enabled) await registerEach(scripts, installed, engine);
 		}
 	});
 }

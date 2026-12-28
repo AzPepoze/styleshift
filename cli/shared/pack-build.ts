@@ -57,7 +57,7 @@ async function bundleCode(project: Project): Promise<string> {
 		platform: "browser",
 		minify: false,
 		logLevel: "silent",
-		plugins: [packRuntimePlugin(), esbuildSvelte({ compilerOptions: createSvelteCompilerOptions() })],
+		plugins: [packRuntimePlugin(), esbuildSvelte({ compilerOptions: createSvelteCompilerOptions(project.config.id) })],
 	});
 	return result.outputFiles[0].text;
 }

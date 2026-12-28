@@ -22,8 +22,13 @@ export type PackRuntimeConfig = {
 	version: string;
 	storageKey: string;
 	engineBase: string;
+	/** The engine's base styles with the pack's names. */
+	engineCss: string;
 	assets: Record<string, string>;
 };
+
+/** What every pack gets from the extension: the runtime, the base styles, and the extension URL its files are read from. */
+export type EngineFiles = { runtimeText: string; css: string; base: string };
 
 /** The shape a pack's runtime request answers with. */
 export type PackReply = { ok: true; result: unknown } | { ok: false; error: string };

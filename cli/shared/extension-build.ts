@@ -110,7 +110,7 @@ function frameworkPlugins(id: string) {
 	return [
 		scopeNamesPlugin(id),
 		esbuildSvelte({
-			compilerOptions: createSvelteCompilerOptions(),
+			compilerOptions: createSvelteCompilerOptions(id),
 			preprocess: scopeNamesPreprocessor(id),
 		}),
 	];
