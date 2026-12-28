@@ -9,7 +9,7 @@ import {
 	type ManagerCommand,
 } from "./packs/managerCommands";
 import { registerAllPacks } from "./packs/registry";
-import { createStoragePackStore } from "./packs/store";
+import { createIndexedDbPackStore } from "./packs/store";
 
 // ============================
 // Config
@@ -22,7 +22,7 @@ const NOT_ALLOWED_ERROR = "Only the extension's own pages can manage packs.";
 // State
 // ============================
 
-const packStore = createStoragePackStore();
+const packStore = createIndexedDbPackStore();
 const packBroker = createPackBroker(packStore);
 
 // ============================

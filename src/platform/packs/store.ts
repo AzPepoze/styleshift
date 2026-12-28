@@ -1,17 +1,18 @@
 import type { InstalledPack } from "../../manager/types";
-import { extensionApi } from "./api";
 
 // ============================
 // Config
 // ============================
 
-const STORE_KEY = "packs";
+const DB_NAME = "styleshift-packs";
+const DB_VERSION = 1;
+const STORE_NAME = "packs";
 
 // ============================
 // Types
 // ============================
 
-/** Installed packs by id. The manager's IndexedDB store replaces the storage-backed one when it is merged. */
+/** Installed packs by id. Tokens are kept here: content scripts can read chrome.storage, never this database. */
 export interface PackStore {
 	get(id: string): Promise<InstalledPack | undefined>;
 	list(): Promise<InstalledPack[]>;
@@ -19,35 +20,57 @@ export interface PackStore {
 	remove(id: string): Promise<void>;
 }
 
-type PackMap = Record<string, InstalledPack>;
+// ============================
+// State
+// ============================
+
+let databasePromise: Promise<IDBDatabase> | undefined;
+
+// ============================
+// Helpers
+// ============================
+
+function openDatabase(): Promise<IDBDatabase> {
+	if (!databasePromise) {
+		databasePromise = new Promise((resolve, reject) => {
+			const request = indexedDB.open(DB_NAME, DB_VERSION);
+			request.onupgradeneeded = () => request.result.createObjectStore(STORE_NAME, { keyPath: "id" });
+			request.onsuccess = () => resolve(request.result);
+			request.onerror = () => {
+				databasePromise = undefined;
+				reject(request.error);
+			};
+		});
+	}
+	return databasePromise;
+}
+
+/** Runs one request in its own transaction and resolves when the transaction has committed. */
+async function runOnStore<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+	const db = await openDatabase();
+	return new Promise((resolve, reject) => {
+		const transaction = db.transaction(STORE_NAME, mode);
+		const request = action(transaction.objectStore(STORE_NAME));
+		transaction.oncomplete = () => resolve(request.result);
+		transaction.onerror = () => reject(transaction.error);
+		transaction.onabort = () => reject(transaction.error);
+	});
+}
 
 // ============================
 // Main logic
 // ============================
 
-/** A store kept in extension storage (readable by extension pages only, never by pages or packs). */
-export function createStoragePackStore(): PackStore {
-	async function readAll(): Promise<PackMap> {
-		const result = await extensionApi().storage.local.get(STORE_KEY);
-		return (result[STORE_KEY] as PackMap | undefined) ?? {};
-	}
-	async function writeAll(packs: PackMap): Promise<void> {
-		await extensionApi().storage.local.set({ [STORE_KEY]: packs });
-	}
+/** The packs store in the extension's own IndexedDB: only extension pages, never pages, content scripts or packs can read it. */
+export function createIndexedDbPackStore(): PackStore {
 	return {
-		async get(id) {
-			return (await readAll())[id];
+		get: (id) => runOnStore("readonly", (store) => store.get(id)),
+		list: () => runOnStore("readonly", (store) => store.getAll()),
+		put: async (pack) => {
+			await runOnStore("readwrite", (store) => store.put(pack));
 		},
-		async list() {
-			return Object.values(await readAll());
-		},
-		async put(pack) {
-			await writeAll({ ...(await readAll()), [pack.id]: pack });
-		},
-		async remove(id) {
-			const packs = await readAll();
-			delete packs[id];
-			await writeAll(packs);
+		remove: async (id) => {
+			await runOnStore("readwrite", (store) => store.delete(id));
 		},
 	};
 }
