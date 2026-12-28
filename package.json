@@ -50,8 +50,7 @@
 		"material-icons": "^1.13.14",
 		"sass": "^1.106.1",
 		"svelte": "^5.57.2",
-		"typescript": "6.0.3",
-		"web-ext": "^10.8.0"
+		"typescript": "6.0.3"
 	},
 	"workspaces": [
 		"dev"
