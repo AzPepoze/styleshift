@@ -1,36 +1,41 @@
 import { defineExtension, type Category } from "#index";
 
-const lookCategory: Category = {
-	category: { icon: "palette", label: "Look" },
+const pageCategory: Category = {
+	category: { icon: "web", label: "Page" },
 	settings: [
 		{
+			type: "numberSlide",
+			id: "PageZoom",
+			name: "Page zoom",
+			description: "Zooms the whole page. 100 leaves it unchanged.",
+			value: 100,
+			min: 50,
+			max: 200,
+			step: 5,
+			unit: "%",
+			updateFunction: (value) => {
+				document.documentElement.style.zoom = String(Number(value) / 100);
+			},
+		},
+		{
+			type: "textInput",
+			id: "PageFont",
+			name: "Custom page font",
+			description: "Font family for the page text. Leave empty to keep the page font.",
+			value: "",
+			updateFunction: (value) => {
+				document.documentElement.style.fontFamily = String(value);
+			},
+		},
+		{
 			type: "checkbox",
-			id: "EnableDemoCss",
-			name: "Enable demo CSS",
-			description: "Outlines the page body while on.",
+			id: "HideScrollbars",
+			name: "Hide scrollbars",
+			description: "Hides the page scrollbars while the page still scrolls.",
 			value: false,
-			enableCss: "body { outline: 2px solid #ff0000; }",
-		},
-		{
-			type: "color",
-			id: "DemoColor",
-			name: "Demo color",
-			description: "Sets the --demo-color variable.",
-			value: "#ff0000",
-			varCss: "--demo-color",
-		},
-		{
-			type: "dropdown",
-			id: "DemoMode",
-			name: "Demo mode",
-			description: "Picks one of two demo modes.",
-			value: "first",
-			options: [
-				{ label: "First", value: "first" },
-				{ label: "Second", value: "second" },
-			],
+			enableCss: "html { scrollbar-width: none; } ::-webkit-scrollbar { display: none; }",
 		},
 	],
 };
 
-defineExtension({ items: [lookCategory] });
+defineExtension({ items: [pageCategory] });
