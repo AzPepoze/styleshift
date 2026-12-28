@@ -172,3 +172,12 @@ test("parsePackData rejects an inherited setting type name", () => {
 		);
 	}
 });
+
+test("parsePack accepts keepVariables made of CSS variable names", () => {
+	expect(parsePack({ ...CODE_PACK, keepVariables: ["--accent"] }).keepVariables).toEqual(["--accent"]);
+});
+
+test("parsePack rejects keepVariables entries that are not CSS variable names", () => {
+	rejects({ ...CODE_PACK, keepVariables: ["accent"] }, "keepVariables[0] must be a CSS variable name");
+	rejects({ ...CODE_PACK, keepVariables: "--accent" }, "keepVariables must be an array");
+});

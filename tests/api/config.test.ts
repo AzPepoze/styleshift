@@ -13,3 +13,13 @@ test("defineConfig rejects ids that break the id pattern", () => {
 		expect(() => defineConfig({ ...BASE, id })).toThrow("Invalid project id");
 	}
 });
+
+test("defineConfig accepts keepVariables made of CSS variable names", () => {
+	expect(defineConfig({ ...BASE, id: "newtube", keepVariables: ["--accent"] }).keepVariables).toEqual(["--accent"]);
+});
+
+test("defineConfig rejects keepVariables that are not CSS variable names", () => {
+	for (const keepVariables of [["accent"], ["--has space"], "--accent"]) {
+		expect(() => defineConfig({ ...BASE, id: "newtube", keepVariables })).toThrow("keepVariables must list");
+	}
+});

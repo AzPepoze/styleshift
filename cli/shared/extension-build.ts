@@ -84,7 +84,12 @@ function commonBuildOptions(options: BuildOptions) {
 		platform: "browser" as const,
 		minify: options.isProduction,
 		define: {
-			STYLESHIFT_CONFIG: JSON.stringify({ id: config.id, name: config.name, store: config.store }),
+			STYLESHIFT_CONFIG: JSON.stringify({
+				id: config.id,
+				name: config.name,
+				store: config.store,
+				keepVariables: config.keepVariables,
+			}),
 		},
 	};
 }

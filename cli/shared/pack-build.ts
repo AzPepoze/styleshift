@@ -6,6 +6,7 @@ import type { Plugin } from "esbuild";
 import { PACK_FORMAT, PACK_RUNTIME_GLOBAL, parsePack, type StyleShiftPack } from "../../src/api/pack";
 import { listValueExports } from "./exports";
 import { INDEX_FILE, ROOT, ensureDir, readPackageJson } from "./paths";
+import type { StyleShiftConfig } from "../../src/api/types";
 import type { Project } from "./project";
 import { createSvelteCompilerOptions } from "./svelte";
 
@@ -86,6 +87,10 @@ export function readAssets(assetsDir: string): Record<string, string> {
 	return assets;
 }
 
+function keepVariablesField(config: StyleShiftConfig): Record<string, string[]> {
+	return config.keepVariables === undefined ? {} : { keepVariables: config.keepVariables };
+}
+
 function packHeader(project: Project) {
 	const { config } = project;
 	return {
@@ -98,6 +103,7 @@ function packHeader(project: Project) {
 		runAt: config.runAt ?? "document_start",
 		allFrames: config.allFrames ?? false,
 		...descriptionField(config.description),
+		...keepVariablesField(config),
 	};
 }
 

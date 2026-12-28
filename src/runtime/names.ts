@@ -1,6 +1,8 @@
 // The only place that builds names from the project id. Every class, id, event, global and storage key
 // that another file or another extension could see comes from here.
 
+import { projectVariablePrefix } from "../api/config";
+
 export type StoreEvents = {
 	install: string;
 	save: string;
@@ -71,7 +73,7 @@ export function buildNames(id: string, store: StoreNameOverrides = {}): StyleShi
 export function buildDefaultVarName(id: string, settingId: string, keepVariables: string[] = []): string {
 	const keptName = `--${settingId}`;
 	if (keepVariables.includes(keptName)) return keptName;
-	return `--${id}-${settingId}`;
+	return `${projectVariablePrefix(id)}${settingId}`;
 }
 
 declare global {

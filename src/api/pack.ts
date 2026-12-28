@@ -1,4 +1,4 @@
-import { ID_PATTERN } from "./config";
+import { CSS_VARIABLE_PATTERN, ID_PATTERN } from "./config";
 import type { Category, SeparateCategory, SettingValue } from "../runtime/settings/types/styleshiftTypes";
 import type { SavePreset } from "../runtime/theme/saves";
 import { isScriptField } from "../runtime/theme/scriptFields";
@@ -41,6 +41,7 @@ export type StyleShiftPack = {
 	runAt: (typeof RUN_AT_VALUES)[number];
 	allFrames: boolean;
 	description?: string;
+	keepVariables?: string[];
 	code?: string;
 	css?: string;
 	data?: PackData;
@@ -162,6 +163,11 @@ function idRule(value: unknown, path: string) {
 	typedRule("string")(value, path);
 	if (!ID_PATTERN.test(value as string))
 		fail(path, "must be a valid project id (lowercase letters, digits and dashes)");
+}
+
+function variableNameRule(value: unknown, path: string) {
+	typedRule("string")(value, path);
+	if (!CSS_VARIABLE_PATTERN.test(value as string)) fail(path, 'must be a CSS variable name like "--accent"');
 }
 
 function semverRule(value: unknown, path: string) {
@@ -408,6 +414,7 @@ const PACK_RULE = objectRule(
 		runAt: literalRule(RUN_AT_VALUES),
 		allFrames: typedRule("boolean"),
 		description: typedRule("string"),
+		keepVariables: arrayRule(variableNameRule),
 		code: fileSizeRule,
 		css: fileSizeRule,
 		data: DATA_RULE,

@@ -43,6 +43,8 @@ export type StyleShiftConfig = {
 	assets?: string;
 	store?: StoreConfig;
 	manifest?: Record<string, unknown>;
+	/** CSS variable names the project keeps, such as "--accent". A setting whose id matches a kept name also keeps it as its default name. */
+	keepVariables?: string[];
 };
 
 // ============================

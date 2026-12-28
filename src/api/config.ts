@@ -5,6 +5,12 @@ import type { StyleShiftConfig } from "./types";
 // ============================
 
 export const ID_PATTERN = /^[a-z][a-z0-9-]*$/;
+export const CSS_VARIABLE_PATTERN = /^--[A-Za-z0-9_-]+$/;
+
+/** The start of every default and explicit CSS variable name of a project: `--<project id>-`. */
+export function projectVariablePrefix(id: string): string {
+	return `--${id}-`;
+}
 
 // ============================
 // Main logic
@@ -13,6 +19,15 @@ export const ID_PATTERN = /^[a-z][a-z0-9-]*$/;
 function assertValidId(id: string): void {
 	if (!ID_PATTERN.test(id)) {
 		throw new Error(`Invalid project id "${id}". Use lowercase letters, digits and dashes, starting with a letter.`);
+	}
+}
+
+function assertKeepVariables(config: StyleShiftConfig): void {
+	const keep = config.keepVariables;
+	if (keep === undefined) return;
+	const valid = Array.isArray(keep) && keep.every((name) => CSS_VARIABLE_PATTERN.test(name));
+	if (!valid) {
+		throw new Error(`Config "${config.id}" keepVariables must list CSS variable names like "--accent".`);
 	}
 }
 
@@ -27,5 +42,6 @@ function assertOneSource(config: StyleShiftConfig): void {
 export function defineConfig(config: StyleShiftConfig): StyleShiftConfig {
 	assertValidId(config.id);
 	assertOneSource(config);
+	assertKeepVariables(config);
 	return config;
 }

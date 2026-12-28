@@ -633,6 +633,8 @@ export type StyleShiftConfig = {
 	assets?: string;
 	store?: StoreConfig;
 	manifest?: Record<string, unknown>;
+	/** CSS variable names the project keeps, such as "--accent". A setting whose id matches a kept name also keeps it as its default name. */
+	keepVariables?: string[];
 };
 export type StyleShiftPack = {
 	format: typeof PACK_FORMAT;
@@ -644,6 +646,7 @@ export type StyleShiftPack = {
 	runAt: (typeof RUN_AT_VALUES)[number];
 	allFrames: boolean;
 	description?: string;
+	keepVariables?: string[];
 	code?: string;
 	css?: string;
 	data?: PackData;
