@@ -261,7 +261,8 @@ export async function createSave(name: string): Promise<Save> {
 
 /** Writes a look's custom items and settings to memory. Returns the setting ids it covers. */
 async function writeLookToMemory(look: { settings: SaveSettings; items?: Category[] }): Promise<string[]> {
-	await saveRootValue("addOnItems", look.items ?? getProject().addOnItems ?? [], true);
+	// Copied: the settings UI edits these items in place, which must not change the save or the project.
+	await saveRootValue("addOnItems", cloneJson(look.items ?? getProject().addOnItems ?? []), true);
 	await updateStyleShiftItems();
 	const builtIn = builtInSettingValues();
 	const settings = resolveSettingsForLoad(look, getProject().defaults ?? {}, builtIn.values, builtIn.ids);

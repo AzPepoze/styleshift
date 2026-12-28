@@ -13,6 +13,7 @@ export { EXTERNAL_STORAGE_KEYS };
 export let cachedStorageData: any = {};
 let isStorageInitialized = false;
 let isPersistenceSuppressed = false;
+let hasMigrationFailed = false;
 
 export function suppressStoragePersistence(suppress: boolean) {
 	isPersistenceSuppressed = suppress;
@@ -42,10 +43,22 @@ export async function initializeStorageConnection(): Promise<void> {
 
 /** Runs the project's migrateStorage once, before the first read, until the storage has the current version. */
 async function migrateStorageOnce(): Promise<void> {
-	cachedStorageData = await migrateStorageIfNeeded(cachedStorageData, getProject().migrateStorage, async (next) => {
+	const persist = async (next: Record<string, unknown>) => {
 		cachedStorageData = next;
 		await persistCachedDataToStorage();
-	});
+	};
+	cachedStorageData = await migrateStorageIfNeeded(
+		cachedStorageData,
+		getProject().migrateStorage,
+		persist,
+		stopWritingAfterFailedMigration,
+	);
+}
+
+/** Storage cleanup removes keys it does not know, which would delete the data that could not be migrated. */
+function stopWritingAfterFailedMigration(): void {
+	hasMigrationFailed = true;
+	createError("Your saved settings could not be updated. They are kept as they were, and changes are not saved.");
 }
 
 async function migrateStoredSettings(): Promise<void> {
@@ -98,7 +111,8 @@ export async function saveToStorage(key: string, value: any, delayPersistence = 
 }
 
 export async function persistCachedDataToStorage(): Promise<boolean> {
-	if (!isStorageInitialized || isPersistenceSuppressed) return false;
+	const canPersist = isStorageInitialized && !isPersistenceSuppressed && !hasMigrationFailed;
+	if (!canPersist) return false;
 	logger.info("STORAGE", "Persisting data to disk:", getStorageKey());
 	try {
 		await getPlatform().storage.set(getStorageKey(), cachedStorageData);

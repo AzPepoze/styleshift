@@ -165,6 +165,15 @@ test("loadSave writes storage once, restores defaults and ignores unknown settin
 	expect(await saves.getActiveSaveId()).toBe("s1");
 });
 
+test("editing custom items after a load does not change the save", async () => {
+	const items = [{ category: "Mine", settings: [] }];
+	await storage.saveRootValue("saves", [record("s1", "Ocean", {}, { items })]);
+	await saves.loadSave("s1");
+
+	(await storage.getRootValue("addOnItems")).push({ category: "Added later", settings: [] });
+	expect((await savedList())[0].items).toEqual([{ category: "Mine", settings: [] }]);
+});
+
 test("updateSave overwrites the stored save and clears the changed flag", async () => {
 	await storage.saveRootValue("saves", [record("s1", "Ocean", { ControlPanelTextColor: "#444444" })]);
 	await saves.loadSave("s1");
