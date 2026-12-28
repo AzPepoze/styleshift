@@ -13,7 +13,7 @@ import type { PackStore } from "./store";
 
 const LOCAL_REPO = "local";
 const NO_ID = 0;
-const MANAGER_COMMANDS = ["installPack", "removePack", "listPacks", "sendPackCommand"] as const;
+export const MANAGER_COMMANDS = ["installPack", "removePack", "listPacks", "sendPackCommand"] as const;
 
 // ============================
 // Types

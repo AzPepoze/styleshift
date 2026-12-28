@@ -25,6 +25,8 @@ const CSS_NAME = "style.css";
 const BUILD_DIR_NAME = "build";
 const TEMP_DIR_NAME = "temp";
 const PACK_RUNTIME_ENTRY = path.join(ENTRYPOINTS, "pack-runtime.ts");
+const BACKGROUND_ENTRY = "background.ts";
+const PACK_BACKGROUND_ENTRY = "background-packs.ts";
 const PACK_RUNTIME_DIR_NAME = "runtime";
 const PACK_RUNTIME_NAME = "pack-runtime.js";
 const USER_SCRIPTS_PERMISSION = "userScripts";
@@ -85,6 +87,12 @@ function writeContentEntry(options: BuildOptions, tempDir: string): string {
 	return entryPath;
 }
 
+/** A project with packs gets the background that answers packs; every other project gets the plain one. */
+function backgroundEntryPath(project: Project): string {
+	const name = project.config.packs === true ? PACK_BACKGROUND_ENTRY : BACKGROUND_ENTRY;
+	return path.join(ENTRYPOINTS, name);
+}
+
 function commonBuildOptions(options: BuildOptions) {
 	const { config } = options.project;
 	return {
@@ -124,7 +132,7 @@ async function bundleContentScript(options: BuildOptions, tempDir: string, build
 async function bundleBackground(options: BuildOptions, buildDir: string) {
 	await esbuild.build({
 		...commonBuildOptions(options),
-		entryPoints: [path.join(ENTRYPOINTS, "background.ts")],
+		entryPoints: [backgroundEntryPath(options.project)],
 		plugins: frameworkPlugins(options.project.config.id),
 		outfile: path.join(buildDir, "background.js"),
 	});

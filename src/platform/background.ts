@@ -1,28 +1,29 @@
 import { logger } from "#shared/logger";
 import { APP_COMMANDS, type AppCommand, type BackgroundCommand } from "./commands";
-import { userScriptRuntime } from "./packs/api";
-import { createPackBroker } from "./packs/broker";
-import {
-	isExtensionPageSender,
-	isManagerCommand,
-	runManagerCommand,
-	type ManagerCommand,
-} from "./packs/managerCommands";
-import { registerAllPacks } from "./packs/registry";
-import { createIndexedDbPackStore } from "./packs/store";
 
 // ============================
 // Config
 // ============================
 
 const SETTINGS_PAGE_PATH = "setting/styleshift.html";
-const NOT_ALLOWED_ERROR = "Only the extension's own pages can manage packs.";
 
 // ============================
-// State
+// Types
 // ============================
 
-const packBroker = createPackBroker(createIndexedDbPackStore());
+export type BackgroundHandler = (command: BackgroundCommand) => Promise<unknown>;
+
+/** What a packs project's background adds. A project without packs passes none, so its background has no pack code. */
+export type PackParts = {
+	/** Answers a manager command from an extension page. Returns true when the message was one. */
+	answerManagerMessage(
+		message: unknown,
+		sender: chrome.runtime.MessageSender,
+		sendResponse: (response: unknown) => void,
+	): boolean;
+	/** Starts the pack listeners. The background hands in its own command handler for the packs' requests. */
+	listen(background: BackgroundHandler): void;
+};
 
 // ============================
 // Helpers
@@ -57,12 +58,13 @@ function openShortcutsPage(): boolean {
 	return true;
 }
 
-function errorText(error: unknown): string {
-	return error instanceof Error ? error.message : String(error);
-}
-
 function isBackgroundCommand(value: unknown): value is BackgroundCommand {
 	return value === "openSettingPage" || value === "getCommands" || value === "editCommands";
+}
+
+/** Logs the command name only: a message can carry a whole pack or a token. */
+function commandName(message: { Command?: unknown } | undefined): string {
+	return typeof message?.Command === "string" ? message.Command : "unknown";
 }
 
 // ============================
@@ -80,23 +82,6 @@ async function handleBackgroundCommand(command: BackgroundCommand): Promise<unkn
 	}
 }
 
-/** Manager commands answer { ok, result } or { ok: false, error }. Only extension pages may send them. */
-function answerManagerCommand(
-	command: ManagerCommand,
-	data: unknown,
-	sender: chrome.runtime.MessageSender,
-	sendResponse: (response: unknown) => void,
-): void {
-	if (!isExtensionPageSender(sender)) {
-		logger.error("packs", "Refused a manager command from a page");
-		sendResponse({ ok: false, error: NOT_ALLOWED_ERROR });
-		return;
-	}
-	runManagerCommand(packBroker, command, data)
-		.then((result) => sendResponse({ ok: true, result }))
-		.catch((error) => sendResponse({ ok: false, error: errorText(error) }));
-}
-
 function listenForCommands(): void {
 	chrome.commands.onCommand.addListener((command: string) => {
 		logger.info("command", `Command "${command}" triggered`);
@@ -106,15 +91,12 @@ function listenForCommands(): void {
 	});
 }
 
-function listenForPageMessages(): void {
+function listenForPageMessages(packs: PackParts | null): void {
 	chrome.runtime.onMessage.addListener((message: { Command?: unknown; error?: string }, sender, sendResponse) => {
 		const isError = message?.Command === "workerError" || Boolean(message?.error);
-		logger[isError ? "error" : "info"]("message", "Incoming message:", message);
+		logger[isError ? "error" : "info"]("message", "Incoming message:", commandName(message));
 
-		if (isManagerCommand(message?.Command)) {
-			answerManagerCommand(message.Command, (message as { data?: unknown }).data, sender, sendResponse);
-			return true;
-		}
+		if (packs?.answerManagerMessage(message, sender, sendResponse)) return true;
 		if (!isBackgroundCommand(message?.Command)) return false;
 
 		handleBackgroundCommand(message.Command)
@@ -127,30 +109,9 @@ function listenForPageMessages(): void {
 	});
 }
 
-function listenForPacks(): void {
-	const runtime = userScriptRuntime();
-	runtime.onUserScriptMessage?.addListener((message, _sender, reply) => {
-		void packBroker.handleRequest(message, handleBackgroundCommand).then(reply);
-		return true;
-	});
-	const acceptPort = (port: chrome.runtime.Port) => packBroker.acceptPort(port);
-	chrome.runtime.onConnect.addListener(acceptPort);
-	runtime.onUserScriptConnect?.addListener(acceptPort);
-	chrome.storage.onChanged.addListener((changes, area) => {
-		if (area === "local") packBroker.pushStorageChanges(changes);
-	});
-	const startPacks = () => {
-		registerAllPacks(packBroker.store).catch((error) =>
-			logger.error("packs", "Registering packs failed:", errorText(error)),
-		);
-	};
-	chrome.runtime.onInstalled.addListener(startPacks);
-	chrome.runtime.onStartup.addListener(startPacks);
-}
-
-/** Starts the background service worker listeners. */
-export function startBackground(): void {
+/** Starts the background service worker listeners. Pass the pack parts only in a project with packs. */
+export function startBackground(packs: PackParts | null = null): void {
 	listenForCommands();
-	listenForPageMessages();
-	listenForPacks();
+	listenForPageMessages(packs);
+	packs?.listen(handleBackgroundCommand);
 }
