@@ -1,11 +1,14 @@
-import { statSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
+import { readGitdir, shouldInstallHusky } from "./install-decision.mjs";
 
-function isStandaloneClone() {
-	return statSync(".git", { throwIfNoEntry: false })?.isDirectory() ?? false;
+function dotGitState() {
+	const stat = statSync(".git", { throwIfNoEntry: false });
+	if (!stat) return { isDirectory: false, gitdir: "" };
+	if (stat.isDirectory()) return { isDirectory: true, gitdir: "" };
+	return { isDirectory: false, gitdir: readGitdir(readFileSync(".git", "utf8")) };
 }
 
-// In a submodule .git is a file: the consumer's install must not change its git config.
-if (isStandaloneClone()) {
+if (shouldInstallHusky(dotGitState())) {
 	const { default: husky } = await import("husky");
 	husky();
 }
