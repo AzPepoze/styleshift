@@ -15,6 +15,8 @@ const WEB_EXT = path.join(REPO, "node_modules/.bin/web-ext");
 const WINDOW_SIZE = "--window-size=1920,1080";
 const PROCESS_TIMEOUT_MS = 60000;
 const POLL_MS = 50;
+/** Lets BiDi evaluate, activate and capture on extension pages (test profiles only). */
+const FIREFOX_SYSTEM_ACCESS = { MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: "1" };
 
 export type BrowserName = "chromium" | "firefox";
 
@@ -130,7 +132,7 @@ export function startFirefox(port: number, profile: string, extensionDir: string
 				`--arg=--remote-debugging-port=${port}`,
 				`--arg=${WINDOW_SIZE}`,
 			],
-			{ cwd: REPO, stdout: "ignore", stderr: "ignore" },
+			{ cwd: REPO, stdout: "ignore", stderr: "ignore", env: { ...process.env, ...FIREFOX_SYSTEM_ACCESS } },
 		);
 	}
 	return Bun.spawn(
@@ -144,7 +146,7 @@ export function startFirefox(port: number, profile: string, extensionDir: string
 			WINDOW_SIZE,
 			"about:blank",
 		],
-		{ stdout: "ignore", stderr: "ignore" },
+		{ stdout: "ignore", stderr: "ignore", env: { ...process.env, ...FIREFOX_SYSTEM_ACCESS } },
 	);
 }
 

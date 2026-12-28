@@ -1,6 +1,6 @@
 /// <reference types="bun" />
 import { readFileSync } from "fs";
-import { type RdpPacket, captureTabPng, evaluateInExtension, openTabConsole, type TabConsole } from "./firefox-rdp";
+import { evaluateInExtension } from "./firefox-rdp";
 import { portProcessIds, waitFor } from "./launch";
 
 // ============================
@@ -9,7 +9,6 @@ import { portProcessIds, waitFor } from "./launch";
 
 const CALL_TIMEOUT_MS = 15000;
 const CHROMIUM_EXTENSION_PREFIX = "chrome-extension://";
-const FIREFOX_EXTENSION_PREFIX = "moz-extension://";
 const CHROME_KEYS: Record<string, { key: string; code: string; keyCode: number }> = {
 	Escape: { key: "Escape", code: "Escape", keyCode: 27 },
 	Enter: { key: "Enter", code: "Enter", keyCode: 13 },
@@ -44,6 +43,8 @@ export interface Driver {
 	goto(url: string): Promise<void>;
 	reload(): Promise<void>;
 	evaluate<T>(expression: string): Promise<T>;
+	/** Types text into the focused element as real input (a CodeMirror editor takes it). */
+	type(text: string): Promise<void>;
 	key(name: string): Promise<void>;
 	screenshot(file: string): Promise<void>;
 	/** Runs an expression in the background page of the extension with this manifest name. */
@@ -111,8 +112,8 @@ async function evaluateInTarget<T>(wsUrl: string, expression: string): Promise<T
 			}),
 		);
 		const message = await callWithTimeout(reply, "extension evaluate");
-		if (message.result?.exceptionDetails)
-			throw new Error(`Extension script failed: ${message.result.exceptionDetails.text}`);
+		const failure = message.result?.exceptionDetails;
+		if (failure) throw new Error(`Extension script failed: ${failure.exception?.description ?? failure.text}`);
 		return message.result?.result?.value as T;
 	} finally {
 		ws.close();
@@ -240,6 +241,9 @@ export async function connectChromium(port: number, extensionName: string | null
 			if (result.exceptionDetails) throw new Error(`Page script failed: ${result.exceptionDetails.text}`);
 			return result.result?.value as T;
 		},
+		async type(text) {
+			await page.send("Input.insertText", { text });
+		},
 		async key(name) {
 			const keyInfo = CHROME_KEYS[name] ?? { key: name, code: name, keyCode: name.charCodeAt(0) };
 			await page.send("Input.dispatchKeyEvent", {
@@ -310,22 +314,6 @@ function findDebuggerPort(browserPort: number): number {
 	throw new Error(`Could not find the Firefox debugger port of the browser on port ${browserPort}`);
 }
 
-/** The console line of one packet from a tab's console. Returns null for other packets. */
-function consoleLineFromRdp(packet: RdpPacket): ConsoleLine | null {
-	if (packet.type === "consoleAPICall") {
-		const message = packet.message;
-		const args: any[] = message.arguments ?? [];
-		const text = args
-			.map((arg) => (typeof arg === "object" && arg !== null ? JSON.stringify(arg) : String(arg)))
-			.join(" ");
-		return { time: message.timeStamp, target: "tab", level: message.level, text };
-	}
-	if (packet.type === "pageError") {
-		return { time: packet.pageError.timeStamp, target: "tab", level: "exception", text: packet.pageError.errorMessage };
-	}
-	return null;
-}
-
 /** The BiDi tab entry whose address contains `urlPart`, or null. */
 function findContext(tree: any, urlPart: string): any {
 	return tree.contexts.find((entry: any) => entry.url.includes(urlPart)) ?? null;
@@ -337,7 +325,6 @@ export async function connectFirefox(port: number, extensionName: string | null)
 	const pending = new Map<number, Pending>();
 	let nextId = 0;
 	let context = "";
-	let tab: TabConsole | null = null;
 	ws.onmessage = (event) => {
 		const message = JSON.parse(String(event.data));
 		if (message.id && pending.has(message.id)) pending.get(message.id)!(message);
@@ -350,10 +337,6 @@ export async function connectFirefox(port: number, extensionName: string | null)
 				text: params.text ?? "",
 			});
 		}
-	};
-	const onTabPacket = (packet: RdpPacket) => {
-		const line = consoleLineFromRdp(packet);
-		if (line) lines.push(line);
 	};
 	const send = (method: string, params: Record<string, unknown> = {}) => {
 		const id = ++nextId;
@@ -382,7 +365,6 @@ export async function connectFirefox(port: number, extensionName: string | null)
 			await send("browsingContext.reload", { context, wait: "complete" });
 		},
 		async evaluate<T>(expression: string) {
-			if (tab) return (await tab.evaluate(expression)) as T;
 			const result = await send("script.evaluate", {
 				expression,
 				target: { context },
@@ -392,6 +374,13 @@ export async function connectFirefox(port: number, extensionName: string | null)
 			});
 			if (result.type === "exception") throw new Error(`Page script failed: ${result.exceptionDetails?.text}`);
 			return unwrapValue(result.result) as T;
+		},
+		async type(text) {
+			const actions = [...text].flatMap((char) => [
+				{ type: "keyDown", value: char },
+				{ type: "keyUp", value: char },
+			]);
+			await send("input.performActions", { context, actions: [{ type: "key", id: "keyboard", actions }] });
 		},
 		async key(name) {
 			const value = BIDI_KEYS[name] ?? name;
@@ -408,10 +397,6 @@ export async function connectFirefox(port: number, extensionName: string | null)
 			await send("input.performActions", { context, actions });
 		},
 		async screenshot(file) {
-			if (tab) {
-				await Bun.write(file, await captureTabPng(findDebuggerPort(port), tab.browsingContextID));
-				return;
-			}
 			const shot = await send("browsingContext.captureScreenshot", { context });
 			await Bun.write(file, Buffer.from(shot.data, "base64"));
 		},
@@ -428,13 +413,8 @@ export async function connectFirefox(port: number, extensionName: string | null)
 				`a tab with ${urlPart}`,
 			);
 			context = entry.context;
-			tab?.close();
-			tab = entry.url.startsWith(FIREFOX_EXTENSION_PREFIX)
-				? await openTabConsole(findDebuggerPort(port), urlPart, onTabPacket)
-				: null;
 		},
 		async close() {
-			tab?.close();
 			await send("session.end", {}).catch(() => {});
 			ws.close();
 		},

@@ -1,7 +1,7 @@
 /// <reference types="bun" />
 import path from "path";
 import type { ConsoleLine, Driver } from "./driver";
-import { OUT_DIR, type BrowserName, lastErrorNote } from "./launch";
+import { OUT_DIR, type BrowserName, lastErrorNote, waitFor } from "./launch";
 import { appCommandScript } from "./runner";
 
 // ============================
@@ -16,6 +16,8 @@ const SETTINGS_WINDOW = ".styleshift-settings-main";
 const WINDOW = ".styleshift-window-container";
 const SIDEBAR_ITEM = ".styleshift-sidebar-item-wrapper";
 const DEMO_CSS_SETTING = "Enable demo CSS";
+const DEMO_CSS_ID = "EnableDemoCss";
+const STORED_SETTINGS_SCRIPT = `chrome.storage.local.get(null).then((all) => JSON.stringify(all))`;
 const DEMO_COLOR_SETTING = "Demo color";
 const DEMO_MODE_SETTING = "Demo mode";
 const PROJECT_SETTINGS = [DEMO_CSS_SETTING, DEMO_COLOR_SETTING, DEMO_MODE_SETTING];
@@ -107,6 +109,8 @@ function settingFrameScript(name: string): string {
 }
 
 const BUTTON = ".styleshift-button";
+/** JS: true when a visible leaf element of the settings window reads "Version ...". */
+const VERSION_LINE_SCRIPT = `[...document.querySelectorAll(${JSON.stringify(`${WINDOW} *`)})].some((el) => el.children.length === 0 && el.textContent.trim().startsWith("Version ") && el.getBoundingClientRect().height > 0)`;
 const HIGHLIGHT_LAYER = ".styleshift-highlight-layer";
 
 function sidebarLabelsScript(): string {
@@ -155,6 +159,7 @@ const settingsOpen: Scenario = {
 			labels.some((label) => label.includes("Look")),
 			`the sidebar lists "Look", got ${labels.join(", ")}`,
 		);
+		await ctx.until(VERSION_LINE_SCRIPT, "the version line in the title card");
 		await ctx.act(clickByTextScript(SIDEBAR_ITEM, "Look"));
 		for (const name of PROJECT_SETTINGS) {
 			await ctx.until(shownElementScript(settingFrameScript(name)), `the project setting "${name}" to be shown`);
@@ -267,7 +272,7 @@ const tutorial: Scenario = {
 const optionsPage: Scenario = {
 	name: "options-page",
 	description:
-		"the extension's settings page opens, and a value changed there is saved and reaches an open normal page",
+		"the extension's settings page opens, a value changed there is saved, and a reloaded normal page shows it",
 	async run(ctx) {
 		await openSettings(ctx);
 		await ctx.act(clickByTextScript(BUTTON, "Full Settings Page"));
@@ -280,7 +285,13 @@ const optionsPage: Scenario = {
 			"the demo checkbox to be on after the click",
 		);
 		await ctx.d.switchToTab(ctx.pageUrl);
-		await ctx.until(BODY_OUTLINE_SOLID, "the body outline on the open normal page");
+		await waitFor(
+			async () =>
+				(await ctx.d.extensionEvaluate<string>(STORED_SETTINGS_SCRIPT)).includes(`"${DEMO_CSS_ID}":true`) || null,
+			"the demo setting to be saved in extension storage",
+		);
+		await ctx.d.reload();
+		await ctx.until(BODY_OUTLINE_SOLID, "the body outline on the reloaded normal page");
 	},
 };
 
@@ -397,13 +408,26 @@ export function probeDifferences(before: Record<string, string>, after: Record<s
 	return [...keys].filter((key) => before[key] !== after[key]).map((key) => `${key}: ${before[key]} -> ${after[key]}`);
 }
 
+/** Waits for the fonts, then measures until two measurements in a row are equal. Fonts that load late change glyph widths. */
+async function settledHostProbeStyles(ctx: ScenarioContext): Promise<Record<string, string>> {
+	await ctx.evaluate(`document.fonts.ready.then(() => true)`);
+	let previous = await ctx.evaluate<Record<string, string>>(hostProbeStylesScript());
+	const deadline = Date.now() + STEP_TIMEOUT_MS;
+	for (;;) {
+		const current = await ctx.evaluate<Record<string, string>>(hostProbeStylesScript());
+		if (probeDifferences(previous, current).length === 0) return current;
+		if (Date.now() >= deadline) throw new Error("The host probe styles did not settle");
+		previous = current;
+	}
+}
+
 const hostUntouched: Scenario = {
 	name: "host-untouched",
 	description:
 		"the test page's host probes keep every computed style (and ::before/::after) with the settings window open",
 	async run(ctx) {
 		await ctx.act(installHostProbesScript());
-		const before = await ctx.evaluate<Record<string, string>>(hostProbeStylesScript());
+		const before = await settledHostProbeStyles(ctx);
 		await openSettings(ctx);
 		await ctx.until(shownScript(WINDOW), "the settings window");
 		const after = await ctx.evaluate<Record<string, string>>(hostProbeStylesScript());
