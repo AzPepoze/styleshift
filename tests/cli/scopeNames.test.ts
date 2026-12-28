@@ -3,6 +3,7 @@ import { expect, test } from "bun:test";
 import * as path from "path";
 import { isFrameworkFile, scopeNames, scopeNamesPreprocessor } from "../../cli/shared/scopeNames";
 import { ROOT, SRC } from "../../cli/shared/paths";
+import { SAVE_FILE_FORMAT } from "../../src/runtime/theme/saveFile";
 
 test("the reserved token is replaced in selectors, ids, custom properties, strings and attributes", () => {
 	expect(scopeNames(".styleshift-main {}", "aaa")).toBe(".aaa-main {}");
@@ -29,4 +30,8 @@ test("the svelte preprocess scopes framework files and leaves project files unch
 	const project = await preprocess.markup({ content: ".styleshift-x {}", filename: path.join(ROOT, "app/x.svelte") });
 	expect(framework.code).toBe(".aaa-x {}");
 	expect(project).toBeUndefined();
+});
+
+test("the save file format has no reserved token, so the build leaves it unchanged", () => {
+	expect(scopeNames(SAVE_FILE_FORMAT, "aaa")).toBe(SAVE_FILE_FORMAT);
 });

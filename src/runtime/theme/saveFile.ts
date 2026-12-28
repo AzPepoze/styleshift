@@ -6,13 +6,17 @@ import { removeScriptFields } from "./scriptFields";
 // Config
 // ============================
 
-export const SAVE_FILE_FORMAT = "styleshift-save";
+// No "styleshift-" here: the build rewrites that token per project, so a file would not match across builds.
+export const SAVE_FILE_FORMAT = "styleshift.save";
 export const SAVE_FILE_VERSION = 1;
 export const SAVE_FILE_EXTENSION = ".styleshift.json";
 
 // ============================
 // Types
 // ============================
+
+/** A file the user picked is not a save this project accepts. A user mistake, not a program error. */
+export class SaveFileError extends Error {}
 
 export type SaveFile = {
 	format: typeof SAVE_FILE_FORMAT;
@@ -44,27 +48,29 @@ function parseJson(text: string): unknown {
 	try {
 		return JSON.parse(text);
 	} catch {
-		throw new Error("This file is not valid JSON.");
+		throw new SaveFileError("This file is not valid JSON.");
 	}
 }
 
 function checkHeader(data: Record<string, unknown>, projectId: string): void {
-	if (data.format !== SAVE_FILE_FORMAT) throw new Error("This file is not a StyleShift save.");
-	if (data.version !== SAVE_FILE_VERSION) throw new Error(`Unsupported save file version: ${String(data.version)}.`);
+	if (data.format !== SAVE_FILE_FORMAT) throw new SaveFileError("This file is not a StyleShift save.");
+	if (data.version !== SAVE_FILE_VERSION)
+		throw new SaveFileError(`Unsupported save file version: ${String(data.version)}.`);
 	if (data.project !== projectId) {
-		throw new Error(`This save is for ${String(data.project)}, not for ${projectId}.`);
+		throw new SaveFileError(`This save is for ${String(data.project)}, not for ${projectId}.`);
 	}
 }
 
 function checkBody(data: Record<string, unknown>): void {
-	if (typeof data.name !== "string" || !data.name.trim()) throw new Error("The save name is missing.");
-	if (!isPlainObject(data.settings)) throw new Error("The save settings must be an object.");
-	if (data.items !== undefined && !Array.isArray(data.items)) throw new Error("The save items must be an array.");
+	if (typeof data.name !== "string" || !data.name.trim()) throw new SaveFileError("The save name is missing.");
+	if (!isPlainObject(data.settings)) throw new SaveFileError("The save settings must be an object.");
+	if (data.items !== undefined && !Array.isArray(data.items))
+		throw new SaveFileError("The save items must be an array.");
 	if (Array.isArray(data.items) && data.items.some((item: unknown) => !isPlainObject(item))) {
-		throw new Error("Each save item must be an object.");
+		throw new SaveFileError("Each save item must be an object.");
 	}
 	if (data.previewImage !== undefined && typeof data.previewImage !== "string") {
-		throw new Error("The save preview image must be a string.");
+		throw new SaveFileError("The save preview image must be a string.");
 	}
 }
 
@@ -95,7 +101,7 @@ export function saveFileName(name: string): string {
 /** Checks a save file's text and returns its content with script fields dropped. Throws a readable error. */
 export function parseSaveFile(text: string, projectId: string): ParsedSaveFile {
 	const data = parseJson(text);
-	if (!isPlainObject(data)) throw new Error("This file is not a StyleShift save.");
+	if (!isPlainObject(data)) throw new SaveFileError("This file is not a StyleShift save.");
 	checkHeader(data, projectId);
 	checkBody(data);
 

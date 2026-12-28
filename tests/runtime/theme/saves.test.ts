@@ -67,7 +67,7 @@ function record(id, name, settings, extra = {}) {
 
 function fileFor(project, name, extra = {}) {
 	return new File(
-		[JSON.stringify({ format: "styleshift-save", version: 1, project, name, settings: {}, ...extra })],
+		[JSON.stringify({ format: "styleshift.save", version: 1, project, name, settings: {}, ...extra })],
 		"x.styleshift.json",
 	);
 }

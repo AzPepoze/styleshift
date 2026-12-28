@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { buildSaveFile, parseSaveFile, saveFileName } from "#runtime/theme/saveFile";
+import { SaveFileError, buildSaveFile, parseSaveFile, saveFileName } from "#runtime/theme/saveFile";
 import type { Save } from "#runtime/theme/saves";
 
 const SAVE: Save = {
@@ -23,7 +23,7 @@ test("the file name replaces slashes and keeps the save extension", () => {
 
 test("a built file has the format, version and project id, and no script fields at any depth", () => {
 	const { file, removedScriptFields } = buildSaveFile(SAVE, "demo");
-	expect(file.format).toBe("styleshift-save");
+	expect(file.format).toBe("styleshift.save");
 	expect(file.version).toBe(1);
 	expect(file.project).toBe("demo");
 	expect(file.name).toBe("Ocean/Night");
@@ -41,7 +41,7 @@ test("a file parses back with its settings and items", () => {
 
 test("an imported file drops script fields at depth and counts them", () => {
 	const text = JSON.stringify({
-		format: "styleshift-save",
+		format: "styleshift.save",
 		version: 1,
 		project: "demo",
 		name: "Shared",
@@ -71,4 +71,8 @@ test("a file with wrong types is refused", () => {
 	expect(() => parseSaveFile(JSON.stringify({ ...file, items: "x" }), "demo")).toThrow();
 	expect(() => parseSaveFile(JSON.stringify({ ...file, name: " " }), "demo")).toThrow();
 	expect(() => parseSaveFile("not json", "demo")).toThrow("not valid JSON");
+});
+
+test("a refused file throws SaveFileError", () => {
+	expect(() => parseSaveFile("not json", "x")).toThrow(SaveFileError);
 });
