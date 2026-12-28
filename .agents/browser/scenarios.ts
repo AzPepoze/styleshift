@@ -18,6 +18,7 @@ const SIDEBAR_ITEM = ".styleshift-sidebar-item-wrapper";
 const DEMO_CSS_SETTING = "Enable demo CSS";
 const DEMO_COLOR_SETTING = "Demo color";
 const DEMO_MODE_SETTING = "Demo mode";
+const PROJECT_SETTINGS = [DEMO_CSS_SETTING, DEMO_COLOR_SETTING, DEMO_MODE_SETTING];
 
 // ============================
 // Types
@@ -77,8 +78,13 @@ function visibleScript(selector: string): string {
  * (with its ancestors), and every finite animation in its subtree has finished. Infinite animations are ignored.
  */
 export function shownScript(selector: string): string {
+	return shownElementScript(`document.querySelector(${JSON.stringify(selector)})`);
+}
+
+/** Same check for an element given as a JS expression. */
+export function shownElementScript(elementExpression: string): string {
 	return `(() => {
-		const el = document.querySelector(${JSON.stringify(selector)});
+		const el = ${elementExpression};
 		if (!el) return false;
 		const r = el.getBoundingClientRect();
 		if (!(r.width > 0 && r.height > 0)) return false;
@@ -148,6 +154,20 @@ const settingsOpen: Scenario = {
 		expect(
 			labels.some((label) => label.includes("Look")),
 			`the sidebar lists "Look", got ${labels.join(", ")}`,
+		);
+		await ctx.act(clickByTextScript(SIDEBAR_ITEM, "Look"));
+		for (const name of PROJECT_SETTINGS) {
+			await ctx.until(shownElementScript(settingFrameScript(name)), `the project setting "${name}" to be shown`);
+		}
+		await clickSettingCheckbox(ctx, DEMO_CSS_SETTING);
+		await ctx.until(
+			`${settingFrameScript(DEMO_CSS_SETTING)}.querySelector(".styleshift-switch-input").checked`,
+			"the demo checkbox to turn on by a click",
+		);
+		await clickSettingCheckbox(ctx, DEMO_CSS_SETTING);
+		await ctx.until(
+			`!${settingFrameScript(DEMO_CSS_SETTING)}.querySelector(".styleshift-switch-input").checked`,
+			"the demo checkbox to turn off by a click",
 		);
 		await ctx.shot("settings-window", WINDOW);
 	},
@@ -248,8 +268,14 @@ const optionsPage: Scenario = {
 	name: "options-page",
 	description: "the extension's settings page opens and a value changed there is saved",
 	async run(ctx) {
-		const pageUrl = await ctx.d.extensionEvaluate<string>(`chrome.runtime.getURL("setting/styleshift.html")`);
-		await ctx.d.goto(pageUrl);
+		if (ctx.d.switchToTab) {
+			await openSettings(ctx);
+			await ctx.act(clickByTextScript(BUTTON, "Full Settings Page"));
+			await ctx.d.switchToTab("setting/styleshift.html");
+		} else {
+			const pageUrl = await ctx.d.extensionEvaluate<string>(`chrome.runtime.getURL("setting/styleshift.html")`);
+			await ctx.d.goto(pageUrl);
+		}
 		await ctx.until(visibleScript(SETTINGS_WINDOW), "the settings window on the options page");
 		await ctx.shot("options-page", WINDOW);
 		await clickSettingCheckbox(ctx, DEMO_CSS_SETTING);
@@ -278,6 +304,7 @@ export const ISOLATION_PROPERTIES = [
 	"color",
 	"direction",
 	"white-space",
+	"border-radius",
 ];
 /** Host rules that try to change the UI's text, buttons and inputs. */
 export const HOST_LEAK_CSS = `html, body { font-family: Impact, fantasy !important; font-size: 27px; line-height: 3; letter-spacing: 4px; word-spacing: 9px; text-transform: uppercase; text-align: right; color: rgb(0, 128, 0); direction: rtl; font-weight: 900; font-style: italic; white-space: pre; }
