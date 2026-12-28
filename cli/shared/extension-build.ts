@@ -163,7 +163,7 @@ function writeManifest(options: BuildOptions, buildDir: string) {
 		],
 		web_accessible_resources: [
 			{
-				resources: ["assets/**/*", "modules/*", "workers/*", CONTENT_SCRIPT_NAME, CSS_NAME],
+				resources: ["assets/**/*", "modules/*", "workers/*", CONTENT_SCRIPT_NAME, CSS_NAME, "types/metadata.json"],
 				matches: config.matches,
 			},
 		],
