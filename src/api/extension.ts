@@ -50,6 +50,11 @@ function normalizeSelectors(): void {
 	}
 }
 
+function checkVariableNames(): void {
+	const { items, addOnItems = [], developerItems = [] } = getProject();
+	assertVariableNames(STYLESHIFT_PROJECT_ID, [...items, ...addOnItems, ...developerItems], projectKeepVariables);
+}
+
 async function initializeSettings(): Promise<void> {
 	const allSettings = await getAllStyleShiftSettings();
 	for (const setting of allSettings) {
@@ -150,6 +155,7 @@ async function bootExtension(): Promise<void> {
 
 	await createStylesheetHolder();
 	await injectMaterialIconsStyles();
+	checkVariableNames();
 	await updateStyleShiftItems();
 	await populateMissingDefaultSettings();
 	if (!(await runBeforeStart())) return;
@@ -190,8 +196,6 @@ export async function startExtension(): Promise<void> {
 
 /** Declares the project and starts it on the page. Call once from the project entry. */
 export function defineExtension(definition: ExtensionDefinition): void {
-	const ownItems = [...definition.items, ...(definition.addOnItems ?? []), ...(definition.developerItems ?? [])];
-	assertVariableNames(STYLESHIFT_PROJECT_ID, ownItems, projectKeepVariables);
 	setProject(definition);
 	void startExtension();
 }
