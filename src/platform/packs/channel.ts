@@ -1,5 +1,6 @@
 import { isAppCommand, type AppCommand } from "../commands";
 import { sendWithRetry } from "../sendWithRetry";
+import { extensionApi } from "./api";
 import { PACK_PORT_NAME } from "./constants";
 import type { PackCommand, PackReply } from "./types";
 
@@ -9,7 +10,6 @@ import type { PackCommand, PackReply } from "./types";
 
 const RECONNECT_MS = 1000;
 const NO_REPLY_ERROR = "The background sent no reply.";
-const NOT_AVAILABLE_ERROR = "Pack messaging is not available in this browser.";
 
 // ============================
 // Types
@@ -26,14 +26,6 @@ type PortMessage = { command?: unknown; changes?: Record<string, unknown> };
 // ============================
 // Helpers
 // ============================
-
-/** The extension API of the pack's world: Firefox names it browser, Chromium chrome. */
-function packApi(): typeof chrome {
-	const api = navigator.userAgent.includes("Firefox") ? (globalThis as { browser?: typeof chrome }).browser : undefined;
-	if (api) return api;
-	if (typeof chrome === "undefined") throw new Error(NOT_AVAILABLE_ERROR);
-	return chrome;
-}
 
 function unwrapReply<T>(reply: PackReply | undefined): T {
 	if (!reply) throw new Error(NO_REPLY_ERROR);
@@ -66,7 +58,7 @@ export function createPackChannel(token: string): PackChannel {
 
 	function openPort(): void {
 		try {
-			const port = packApi().runtime.connect({ name: PACK_PORT_NAME });
+			const port = extensionApi().runtime.connect({ name: PACK_PORT_NAME });
 			port.onMessage.addListener(dispatch);
 			port.onDisconnect.addListener(() => setTimeout(openPort, RECONNECT_MS));
 			port.postMessage({ token });
@@ -83,7 +75,7 @@ export function createPackChannel(token: string): PackChannel {
 
 	return {
 		async request<T>(command: PackCommand, data?: unknown): Promise<T> {
-			const reply = await sendWithRetry(() => packApi().runtime.sendMessage({ token, command, data }));
+			const reply = await sendWithRetry(() => extensionApi().runtime.sendMessage({ token, command, data }));
 			return unwrapReply<T>(reply as PackReply | undefined);
 		},
 		onCommand(callback) {
