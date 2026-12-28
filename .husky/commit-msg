@@ -1,5 +1,8 @@
 grep -q "\[skip ci\]" "$1" && exit 0
 
+# Git points hooks at this repo through GIT_* variables: git commands in the tests would act on it.
+unset $(git rev-parse --local-env-vars)
+
 bun run check --prettier --eslint --svelte --tsc & check=$!
 bun test & tests=$!
 wait $check && wait $tests
