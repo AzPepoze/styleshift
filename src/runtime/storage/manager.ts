@@ -139,6 +139,7 @@ export async function getFromStorage(key: string): Promise<any> {
 	return settingValue !== null ? settingValue : await getRootValue(key);
 }
 
+/** Removes this project's data only: the storage also holds other projects' data and every pack's data. */
 export async function wipeAllExtensionStorage(): Promise<void> {
-	await getPlatform().storage.clear();
+	await getPlatform().storage.remove(getStorageKey());
 }
