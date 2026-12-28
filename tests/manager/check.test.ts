@@ -152,9 +152,9 @@ test("keys flags key listeners on window and document", () => {
 	]);
 });
 
-test("keys leaves element listeners and other events alone", () => {
+test("keys leaves other events alone", () => {
 	expectMisses("keys", [
-		`form.addEventListener("keydown", handle);`,
+		`form.addEventListener("click", handle);`,
 		`window.addEventListener("resize", handle);`,
 		`document.addEventListener("click", handle);`,
 	]);
@@ -284,4 +284,82 @@ test("parseMatchPattern splits a pattern and refuses <all_urls>", () => {
 	expect(parseMatchPattern("*://*.a.com/x/*")).toEqual({ scheme: "*", host: "*.a.com", path: "/x/*" });
 	expect(parseMatchPattern("file:///*")).toEqual({ scheme: "file", host: "", path: "/*" });
 	expect(parseMatchPattern("<all_urls>")).toBeUndefined();
+});
+
+test("destructuring a page object flags the read names", () => {
+	expectHits("network", [`const { fetch: f } = window;`, `const { fetch } = globalThis;`]);
+	expectHits("cookies", [`const { cookie } = document;`]);
+});
+
+test("destructuring leaves other names and objects alone", () => {
+	expectMisses("network", [`const { fetchCount } = window;`, `const { x } = config;`]);
+});
+
+test("other names of the global object reach the same APIs", () => {
+	expectHits("network", [`self.fetch("/x");`, `top.fetch("/x");`, `parent.fetch("/x");`, `frames.fetch("/x");`]);
+	expectHits("network", [`Reflect.get(window, "fetch")("/x");`]);
+});
+
+test("Reflect.get leaves other names alone", () => {
+	expectMisses("network", [`Reflect.get(config, "fetch")("/x");`, `Reflect.get(window, "title");`]);
+});
+
+test("run-text flags the Function constructor reached through a constructor", () => {
+	expectHits("run-text", [`(() => {}).constructor("return 1");`, `x.constructor.constructor("return 1");`]);
+});
+
+test("run-text leaves plain constructor reads alone", () => {
+	expectMisses("run-text", [`this.constructor.name;`, `new this.constructor();`]);
+});
+
+test("network flags the connection APIs and workers with a script that is not local", () => {
+	expectHits("network", [
+		`new RTCPeerConnection();`,
+		`new WebTransport("https://a.example/");`,
+		`new SharedWorker("https://cdn.example/w.js");`,
+		`new Worker(scriptUrl);`,
+	]);
+	expectMisses("network", [`new Worker("/w.js");`]);
+});
+
+test("keys flags a key listener on any element", () => {
+	expectHits("keys", [`form.addEventListener("keydown", handle);`]);
+});
+
+test("names built from literals resolve to the name they make", () => {
+	expectHits("network", [`window["fe" + "tch"]("/x");`, `window[["fe", "tch"].join("")]("/x");`]);
+	expectHits("network", [`const n = "fetch"; window[n]("/x");`, `window[\`fetch\`]("/x");`]);
+	expectHits("passwords", [`const sel = "type=" + "password";`]);
+	expectMisses("network", [`window["fe" + "tchCount"];`]);
+});
+
+test("setTimeout given a constant string is run-text", () => {
+	expectHits("run-text", [`const code = "alert(1)"; setTimeout(code, 10);`]);
+	expectMisses("run-text", [`const label = "alert(1)"; setTimeout(tick, 10);`]);
+});
+
+test("a local function or parameter with a global's name is not a network call", () => {
+	expectMisses("network", [`function fetch(u) {}`, `function run(fetch) { fetch("/x"); }`]);
+	expectHits("network", [`function run() { fetch("/x"); }`]);
+});
+
+test("css escapes and image-set urls are css-url", () => {
+	expect(rulesOf({ ...HEADER, css: "body { background: \\75rl(https://evil.example/a.png); }" })).toContain("css-url");
+	expect(rulesOf({ ...HEADER, css: 'a { background: image-set("https://cdn.example/a.png" 1x); }' })).toContain(
+		"css-url",
+	);
+	expect(rulesOf({ ...HEADER, css: 'a { background: image-set("/a.png" 1x); }' })).not.toContain("css-url");
+});
+
+test("address reports each outside host once, and skips the w3 namespace", () => {
+	const hosts = checkPack(codePack(`const a = "https://api.example.net/x"; const b = "wss://api.example.net/y";`))
+		.filter((item) => item.rule === "address")
+		.map((item) => item.detail);
+	expect(hosts).toEqual(["api.example.net"]);
+	expect(rulesOf(codePack(`const ns = "http://www.w3.org/2000/svg";`))).not.toContain("address");
+});
+
+test("network, cookies and page-storage findings carry the API name", () => {
+	expect(findingOf(codePack(`localStorage.getItem("a");`), "page-storage").detail).toBe("localStorage");
+	expect(findingOf(codePack(`new WebSocket("wss://a.example/");`), "network").detail).toBe("WebSocket");
 });

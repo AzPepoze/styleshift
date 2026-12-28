@@ -15,6 +15,7 @@ export type Finding = {
 	where: "code" | "css" | "data" | "assets";
 	line?: number;
 	excerpt?: string;
+	detail?: string;
 };
 
 export type FetchedPack = {

@@ -79,9 +79,9 @@ function ownerChanged(installed: InstalledPack, candidate: FetchedPack): boolean
 	return installed.ownerId !== candidate.ownerId || installed.repoId !== candidate.repoId;
 }
 
-function addsWarning(installed: InstalledPack, candidate: FetchedPack): boolean {
+function addsFinding(installed: InstalledPack, candidate: FetchedPack): boolean {
 	const added = newFindings(checkPack(installed.pack), checkPack(candidate.pack));
-	return added.some((item) => item.severity !== "info");
+	return added.some((item) => item.severity !== "info" || item.rule === "address");
 }
 
 function parseVersion(text: string): Version {
@@ -142,7 +142,7 @@ const UPDATE_TESTS: Array<{ reason: UpdateReason; holds: UpdateTest }> = [
 	},
 	{ reason: "starts-code", holds: startsCode },
 	{ reason: "owner-changed", holds: ownerChanged },
-	{ reason: "new-finding", holds: addsWarning },
+	{ reason: "new-finding", holds: addsFinding },
 ];
 
 // ============================
