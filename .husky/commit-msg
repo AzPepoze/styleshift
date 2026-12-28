@@ -1,0 +1,5 @@
+grep -q "\[skip ci\]" "$1" && exit 0
+
+bun run check --prettier --eslint --svelte --tsc & check=$!
+bun test & tests=$!
+wait $check && wait $tests

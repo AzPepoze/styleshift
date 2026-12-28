@@ -1,18 +1,36 @@
 {
 	"compilerOptions": {
 		"target": "es2022",
-		"module": "commonjs",
+		"module": "esnext",
+		"moduleResolution": "bundler",
 		"strict": true,
+		"resolveJsonModule": true,
 		"esModuleInterop": true,
 		"skipLibCheck": true,
 		"forceConsistentCasingInFileNames": true,
-		"outDir": "./dist",
-		"types": ["chrome", "node"],
-		"lib": ["es2022", "dom"],
-		"downlevelIteration": true,
+		"rootDir": ".",
+		"types": [
+			"chrome",
+			"node"
+		],
+		"lib": [
+			"es2022",
+			"dom"
+		],
+		"verbatimModuleSyntax": true,
 		"strictNullChecks": false,
-		"noImplicitAny": false
+		"noImplicitAny": false,
+		"noEmit": true,
+		"allowImportingTsExtensions": true
 	},
-	"include": ["src/**/*.ts", "utils/**/*.ts", "eslint.config.mts"],
-	"exclude": ["node_modules"]
+	"include": [
+		"src/**/*.ts",
+		"src/**/*.svelte",
+		"src/**/*.svelte.ts",
+		"cli/**/*.ts",
+		"eslint.config.mts"
+	],
+	"exclude": [
+		"node_modules"
+	]
 }

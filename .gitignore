@@ -1,6 +1,6 @@
 .vscode
 node_modules
 out
-devs
-
-test.json
+temp
+.svelte-check/
+.worktrees/
