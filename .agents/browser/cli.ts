@@ -182,6 +182,11 @@ async function runOneScenario(
 	}
 }
 
+/** Set when a browser fails to open. The other browser then stops after its current scenario. */
+interface RunState {
+	failed: boolean;
+}
+
 /** Runs the named scenarios (or all) on a fresh browser each, then prints one table with times. */
 async function runScenarios(name: string, browser: BrowserName | "both"): Promise<boolean> {
 	const selected = name === "all" ? SCENARIOS : SCENARIOS.filter((scenario) => scenario.name === name);
@@ -193,14 +198,41 @@ async function runScenarios(name: string, browser: BrowserName | "both"): Promis
 	try {
 		const entries = selected.flatMap((scenario) => scenario.builds ?? DEFAULT_BUILDS);
 		const built = await buildEntries(entries, tempRoot);
-		const page = startPageServer();
-		const byBrowser = await Promise.all(browsers.map((name) => runBrowserScenarios(selected, name, page.url, built)));
-		page.stop();
-		const results = byBrowser.flat();
+		const results = await runOnEachBrowser(selected, browsers, built);
 		printResults(results, performance.now() - started);
 		return results.every((result) => result.ok);
 	} finally {
 		rmSync(tempRoot, { recursive: true, force: true });
+	}
+}
+
+/** Runs the scenarios on every browser at once. Every browser is closed before a failure is thrown. */
+async function runOnEachBrowser(
+	selected: Scenario[],
+	browsers: BrowserName[],
+	built: Map<string, BuiltProject>,
+): Promise<ScenarioResult[]> {
+	const page = startPageServer();
+	const state: RunState = { failed: false };
+	try {
+		const outcomes = await Promise.allSettled(
+			browsers.map(async (name) => {
+				try {
+					return await runBrowserScenarios(selected, name, page.url, built, state);
+				} catch (error) {
+					state.failed = true;
+					throw error;
+				}
+			}),
+		);
+		const results: ScenarioResult[] = [];
+		for (const outcome of outcomes) {
+			if (outcome.status === "rejected") throw outcome.reason;
+			results.push(...outcome.value);
+		}
+		return results;
+	} finally {
+		page.stop();
 	}
 }
 
@@ -209,10 +241,13 @@ async function runBrowserScenarios(
 	browser: BrowserName,
 	pageUrl: string,
 	built: Map<string, BuiltProject>,
+	state: RunState,
 ) {
 	const results: ScenarioResult[] = [];
-	for (const scenario of selected)
+	for (const scenario of selected) {
+		if (state.failed) break;
 		results.push(await runOneScenario(scenario, browser, pageUrl, buildsOf(scenario, built)));
+	}
 	return results;
 }
 
