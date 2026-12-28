@@ -29,8 +29,14 @@ function readCommands(): Promise<chrome.commands.Command[]> {
 	});
 }
 
+/** Chrome has a shortcuts page; Firefox has no such page and opens its own shortcut settings instead. */
 function openShortcutsPage(): boolean {
-	chrome.tabs.create({ url: "chrome://extensions/shortcuts" });
+	const commands = chrome.commands as typeof chrome.commands & { openShortcutSettings?: () => Promise<void> };
+	if (commands.openShortcutSettings) {
+		void commands.openShortcutSettings();
+	} else {
+		chrome.tabs.create({ url: "chrome://extensions/shortcuts" });
+	}
 	return true;
 }
 
