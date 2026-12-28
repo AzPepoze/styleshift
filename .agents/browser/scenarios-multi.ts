@@ -17,7 +17,8 @@ import {
 	shownElementScript,
 	visibleScript,
 } from "./scenarios";
-import { TEST_PROJECT } from "./runner";
+import { APP_PROJECT, TEST_PROJECT } from "./runner";
+import { DEFAULT_ZOOM_VALUE, ZOOM_VALUE, ensureSettings, openPageCategory, setZoom } from "./scenarios-app";
 
 // ============================
 // Config
@@ -103,4 +104,42 @@ const twoExtensions: Scenario = {
 	},
 };
 
-export const MULTI_SCENARIOS: Scenario[] = [twoExtensions];
+const APP_ID = "styleshift";
+const DEFAULT_COLOR = "#ff0000";
+
+/** JS: true when the demo color variable of the page is this hex color. */
+function demoVariableIs(hex: string): string {
+	return `/${hex}|${parseInt(hex.slice(1, 3), 16)}, ${parseInt(hex.slice(3, 5), 16)}, ${parseInt(hex.slice(5, 7), 16)}/i.test(getComputedStyle(document.documentElement).getPropertyValue("--demo-color"))`;
+}
+
+const zoomIs150 = `parseFloat(getComputedStyle(document.documentElement).zoom) === 1.5`;
+const zoomIs100 = `parseFloat(getComputedStyle(document.documentElement).zoom) === 1`;
+
+const twoExtensionsPage: Scenario = {
+	name: "two-extensions-page",
+	description:
+		"the test project and app/ on one page: the demo color and the page zoom take effect together, and setting one back leaves the other's effect in place",
+	builds: [{ project: TEST_PROJECT }, { project: APP_PROJECT }],
+	async run(ctx) {
+		const app = ctx.extension(APP_ID);
+		await openLook(ctx);
+		await ensureSettings(app);
+		await openPageCategory(app);
+		await setZoom(app, ZOOM_VALUE);
+		await app.until(zoomIs150, "the page zoom of the app");
+		await setSettingColor(ctx, DEMO_COLOR_SETTING, FIRST_COLOR);
+		await ctx.until(demoVariableIs(FIRST_COLOR), "the demo color of the test project");
+		await app.until(zoomIs150, "the page zoom with the demo color set");
+		await ctx.shot("two-extensions-page", WINDOW);
+
+		await setSettingColor(ctx, DEMO_COLOR_SETTING, DEFAULT_COLOR);
+		await ctx.until(demoVariableIs(DEFAULT_COLOR), "the demo color back to default");
+		await app.until(zoomIs150, "the page zoom after the demo color went back");
+
+		await setZoom(app, DEFAULT_ZOOM_VALUE);
+		await app.until(zoomIs100, "the page zoom back to 100");
+		await ctx.until(demoVariableIs(DEFAULT_COLOR), "the demo color after the page zoom went back");
+	},
+};
+
+export const MULTI_SCENARIOS: Scenario[] = [twoExtensions, twoExtensionsPage];

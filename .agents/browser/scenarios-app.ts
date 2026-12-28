@@ -26,9 +26,9 @@ const ZOOM_SETTING = "Page zoom";
 const FONT_SETTING = "Custom page font";
 const SCROLLBARS_SETTING = "Hide scrollbars";
 const ENABLE_SETTING = "Enable Extension";
-const ZOOM_VALUE = "150";
+export const ZOOM_VALUE = "150";
 const FONT_VALUE = "Georgia, serif";
-const DEFAULT_ZOOM_VALUE = "100";
+export const DEFAULT_ZOOM_VALUE = "100";
 const DEFAULT_FONT_VALUE = "";
 const STEP_TIMEOUT_MS = 15000;
 const ZOOM_INPUT = ".styleshift-slider-number-input";
@@ -122,7 +122,7 @@ async function expectUntouched(ctx: ScenarioContext, untouched: Record<string, s
 }
 
 /** Sets a slider's number box as the UI does: its value, then its input and change events. */
-async function setZoom(ctx: ScenarioContext, value: string): Promise<void> {
+export async function setZoom(ctx: ScenarioContext, value: string): Promise<void> {
 	await ctx.act(
 		`(() => { const input = ${settingFrameScript(ZOOM_SETTING)}.querySelector(${JSON.stringify(ZOOM_INPUT)}); input.value = ${JSON.stringify(value)}; input.dispatchEvent(new Event("input", { bubbles: true })); input.dispatchEvent(new Event("change", { bubbles: true })); return true; })()`,
 	);
@@ -136,12 +136,12 @@ async function setFont(ctx: ScenarioContext, value: string): Promise<void> {
 }
 
 /** Opens the settings window unless it is already open (the toggle command would close it). */
-async function ensureSettings(ctx: ScenarioContext): Promise<void> {
+export async function ensureSettings(ctx: ScenarioContext): Promise<void> {
 	const open = await ctx.evaluate<boolean>(visibleScript(SETTINGS_WINDOW));
 	if (!open) await openSettings(ctx);
 }
 
-async function openPageCategory(ctx: ScenarioContext): Promise<void> {
+export async function openPageCategory(ctx: ScenarioContext): Promise<void> {
 	await ensureSettings(ctx);
 	await ctx.act(clickByTextScript(SIDEBAR_ITEM, PAGE_CATEGORY));
 	await ctx.until(shownElementScript(settingFrameScript(FONT_SETTING)), "the Page category");
