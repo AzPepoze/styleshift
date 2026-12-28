@@ -8,6 +8,7 @@ import { EDITOR_SCENARIOS } from "./scenarios-editor";
 import { MULTI_SCENARIOS } from "./scenarios-multi";
 import { APP_SCENARIOS } from "./scenarios-app";
 import { PACK_SCENARIOS } from "./scenarios-packs";
+import { PACK_SECURITY_SCENARIOS } from "./scenarios-packs-security";
 
 // ============================
 // Config
@@ -481,6 +482,7 @@ export const SCENARIOS: Scenario[] = [
 	...MULTI_SCENARIOS,
 	...APP_SCENARIOS,
 	...PACK_SCENARIOS,
+	...PACK_SECURITY_SCENARIOS,
 ];
 
 // ============================

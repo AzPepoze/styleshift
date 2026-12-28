@@ -95,9 +95,43 @@ export async function pageTabId(ctx: ScenarioContext): Promise<number> {
 	return id;
 }
 
-/** Installs a pack object from the options page. The reply holds the pack id and version. */
-export function installPack(ctx: ScenarioContext, pack: PackObject): Promise<{ id: string; version: string }> {
-	return managerCommand(ctx, "installPack", { pack });
+/** Installs a pack object from the options page. `origin` holds repo, ownerId and repoId (none means a local install). The reply holds the pack id and version. */
+export function installPack(
+	ctx: ScenarioContext,
+	pack: PackObject,
+	origin: Record<string, unknown> = {},
+): Promise<{ id: string; version: string }> {
+	return managerCommand(ctx, "installPack", { ...origin, pack });
+}
+
+/** Removes one pack with its data and ports (the manager's removePack command). */
+export function removePack(ctx: ScenarioContext, id: string): Promise<boolean> {
+	return managerCommand(ctx, "removePack", { id });
+}
+
+/** The installed packs, without their tokens (the manager's listPacks command). */
+export function listPacks(ctx: ScenarioContext): Promise<unknown[]> {
+	return managerCommand(ctx, "listPacks", {});
+}
+
+/** JS: the id and token of every installed pack, read from the background's pack store. */
+const PACK_TOKENS_SCRIPT = `new Promise((resolve, reject) => {
+	const request = indexedDB.open("styleshift-packs", 1);
+	request.onerror = () => reject(request.error);
+	request.onsuccess = () => {
+		const db = request.result;
+		const read = db.transaction("packs", "readonly").objectStore("packs").getAll();
+		read.onerror = () => reject(read.error);
+		read.onsuccess = () => {
+			db.close();
+			resolve(read.result.map((pack) => ({ id: pack.id, token: pack.token })));
+		};
+	};
+})`;
+
+/** The id and token of every installed pack. The tokens are in no page and no storage area, so only the background's store has them. */
+export async function packTokens(ctx: ScenarioContext): Promise<{ id: string; token: string }[]> {
+	return ctx.d.extensionEvaluate<{ id: string; token: string }[]>(PACK_TOKENS_SCRIPT);
 }
 
 /** Sends one app command to one pack, in the test page's tab. Retries while the pack's port is not open yet. */
