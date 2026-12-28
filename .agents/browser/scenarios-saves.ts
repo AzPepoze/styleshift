@@ -1,7 +1,6 @@
 /// <reference types="bun" />
 import { mkdirSync, writeFileSync } from "fs";
 import path from "path";
-import { scopeNames } from "../../cli/shared/scopeNames";
 import { type Scenario, type ScenarioContext, clickByTextScript, expect, shownScript } from "./scenarios";
 
 // ============================
@@ -14,6 +13,7 @@ const CARD = ".theme-card-wrapper";
 const BUTTON = ".styleshift-button";
 const MODAL = ".styleshift-modal-overlay";
 const PREVIEW_BAR = ".styleshift-live-preview-bar-mount";
+const LIVE_PREVIEW_PILL = ".live-preview-pill";
 const DEMO_CSS = "Enable demo CSS";
 const DEMO_COLOR = "Demo color";
 const DEMO_MODE = "Demo mode";
@@ -21,9 +21,9 @@ const CLEAN_PRESET = "Clean";
 const SIDEBAR_ITEM = ".styleshift-sidebar-item-wrapper";
 const TEST_PROJECT_ID = "styleshift-test";
 const IMPORT_DIR = path.resolve(import.meta.dir, "../../out/browser/imports");
-const SAVE_FORMAT = scopeNames("styleshift-save", TEST_PROJECT_ID);
+const SAVE_FORMAT = "styleshift.save";
 const SAVE_VERSION = 1;
-const HTML_PAYLOAD = `<img src=x onerror="document.title='ran'">`;
+const HTML_PAYLOAD = `<img src="data:," onerror="document.title='ran'">`;
 const STORAGE_POLL_MS = 100;
 const STORAGE_POLL_COUNT = 100;
 const BODY_OUTLINE_SOLID = `getComputedStyle(document.body).outlineStyle === "solid"`;
@@ -33,6 +33,9 @@ const DEMO_COLOR_IS = (hex: string) =>
 // ============================
 // Helpers
 // ============================
+
+/** JS: pixels from the icon's right edge to the label's left edge of the footer button "Save current look". */
+const SAVE_BUTTON_GAP_SCRIPT = `(() => { const footer = [...document.querySelectorAll(".size-footer")].find((node) => node.textContent.includes("Save current look")); const icon = footer.querySelector(".styleshift-button-icon"); const label = footer.querySelector(".styleshift-main-description"); return Math.round(label.getBoundingClientRect().left - icon.getBoundingClientRect().right); })()`;
 
 /** JS: the innermost setting frame whose text contains `name`. */
 function frameScript(name: string): string {
@@ -191,6 +194,9 @@ const savesBasic: Scenario = {
 			`(${cardScript(CLEAN_PRESET)}).querySelector(".rename-btn, .delete-btn") === null`,
 		);
 		expect(preset, "the preset card has no rename or delete action");
+		await ctx.shot("saves-preset", THEME_MANAGER);
+		const footerGap = await ctx.evaluate<number>(SAVE_BUTTON_GAP_SCRIPT);
+		expect(footerGap === 6, `the footer icon and its label are 6px apart, got ${footerGap}`);
 
 		await saveCurrentLook(ctx, "Ocean");
 		await ctx.until(cardActiveScript("Ocean"), "the Ocean card in use");
@@ -226,15 +232,18 @@ const savesLoad: Scenario = {
 		await openThemeManager(ctx);
 		await saveCurrentLook(ctx, "Ocean");
 		await ctx.until(cardActiveScript("Ocean"), "Ocean in use");
+		await ctx.shot("saves-in-use", THEME_MANAGER);
 
 		await setColor(ctx, DEMO_COLOR, "#0000ff");
 		await ctx.until(
 			`(${cardScript("Ocean")})?.querySelector(".theme-name").textContent.includes("(changed)")`,
 			"the (changed) mark on Ocean",
 		);
+		await ctx.shot("saves-changed", THEME_MANAGER);
 
 		await cardAction(ctx, CLEAN_PRESET, "apply-action-btn");
 		await ctx.until(modalTextScript("Unsaved changes"), "the unsaved-changes dialog");
+		await ctx.shot("saves-unsaved-dialog", MODAL);
 		await clickModalButton(ctx, "Cancel");
 		await ctx.until(`!document.querySelector(${JSON.stringify(MODAL)})`, "the dialog closed");
 		await ctx.until(DEMO_COLOR_IS("#0000ff"), "Cancel keeps the color");
@@ -302,6 +311,7 @@ const savesPreview: Scenario = {
 
 		await cardAction(ctx, CLEAN_PRESET, "live-preview-btn");
 		await ctx.until(`document.querySelector(${JSON.stringify(PREVIEW_BAR)}) !== null`, "the preview bar");
+		await ctx.shot("saves-live-preview", LIVE_PREVIEW_PILL);
 		await ctx.until(`!(${BODY_OUTLINE_SOLID})`, "the preview look on the page");
 		expect((await storageSnapshot(ctx)) === before, "storage is byte-identical during the preview");
 
@@ -378,6 +388,11 @@ const savesHtml: Scenario = {
 		await openSettings(ctx);
 		await openThemeManager(ctx);
 		const items = [{ category: "Imported notes", settings: [{ type: "text", html: HTML_PAYLOAD }] }];
+		await ctx.act(
+			`(() => { const probe = document.createElement("div"); probe.id = "payload-probe"; probe.innerHTML = ${JSON.stringify(HTML_PAYLOAD)}; document.body.append(probe); return true; })()`,
+		);
+		await ctx.until(`document.title === "ran"`, "the payload to run as page html");
+		await ctx.act(`(() => { document.getElementById("payload-probe").remove(); document.title = ""; return true; })()`);
 		await importThroughInput(ctx, "Import save", writeSaveFile("Notes", { items }));
 		await ctx.until(cardExistsScript("Notes"), "the imported Notes card");
 		await cardAction(ctx, "Notes", "apply-action-btn");
