@@ -1,8 +1,8 @@
 import * as fs from "fs";
 import * as path from "path";
 import ts from "typescript";
-import { log } from "./shared/logger";
-import { ROOT, SRC, ensureDir } from "./shared/paths";
+import { log } from "./logger";
+import { ROOT, SRC, ensureDir } from "./paths";
 
 // ============================
 // Config

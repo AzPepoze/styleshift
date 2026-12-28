@@ -1,8 +1,8 @@
 import * as esbuild from "esbuild";
 import * as fs from "fs-extra";
 import * as path from "path";
-import { log } from "./shared/logger";
-import { ENTRYPOINTS, ROOT, ensureDir } from "./shared/paths";
+import { log } from "./logger";
+import { ENTRYPOINTS, ensureDir, packageDir } from "./paths";
 
 const FONT_FILES = ["material-icons.woff2"];
 
@@ -25,7 +25,7 @@ export async function buildModules(outDir: string) {
 		});
 	}
 
-	const fontsDir = path.join(ROOT, "node_modules/material-icons/iconfont");
+	const fontsDir = path.join(packageDir("material-icons"), "iconfont");
 	const outFontsDir = path.join(outDir, "assets/fonts");
 	ensureDir(outFontsDir);
 	for (const file of FONT_FILES) {

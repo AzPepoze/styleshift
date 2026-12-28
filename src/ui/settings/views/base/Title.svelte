@@ -7,6 +7,7 @@
 	import { showUserConfirmation } from "../../../window/windowFactory";
 	import { deactivateSetting } from "#runtime/settings/engine/functions";
 	import { saveToStorage } from "#runtime/storage/manager";
+	import { sanitizeHtml } from "#shared/utils/sanitizeHtml";
 
 	let {
 		text,
@@ -18,6 +19,8 @@
 		editable = false,
 		isDeveloperMode = false,
 	} = $props();
+
+	const safeSubtitle = $derived(sanitizeHtml(text));
 
 	async function handleEditCategory() {
 		const addOnItems = getAddOnItems();
@@ -69,7 +72,7 @@
 				<Icon name="drag" size={14} />
 			</div>
 		{/if}
-		{@html text}
+		{@html safeSubtitle}
 	</div>
 {:else}
 	<div class="styleshift-category-title {rainbow ? 'styleshift-category-title-rainbow' : ''} {className}">

@@ -1,15 +1,15 @@
-import { spawnSync } from "child_process";
 import * as esbuild from "esbuild";
 import esbuildSvelte from "esbuild-svelte";
 import * as fs from "fs-extra";
 import * as path from "path";
-import { buildMetadata } from "./builder-metadata";
-import { buildModules } from "./builder-modules";
-import { log } from "./shared/logger";
-import { ENTRYPOINTS, ROOT, SRC, STYLES, ensureDir, getBinaryPath } from "./shared/paths";
-import { scopeNames, scopeNamesPlugin, scopeNamesPreprocessor } from "./shared/scopeNames";
-import { createSvelteCompilerOptions } from "./shared/svelte";
-import type { StyleShiftConfig } from "../src/api/types";
+import { buildMetadata } from "./metadata-build";
+import { buildModules } from "./module-build";
+import { log } from "./logger";
+import { ENTRYPOINTS, INDEX_FILE, ROOT, SRC, STYLES, ensureDir } from "./paths";
+import { scopeNames, scopeNamesPlugin, scopeNamesPreprocessor } from "./scopeNames";
+import { createSvelteCompilerOptions } from "./svelte";
+import { SASS, runToolSync } from "./tools";
+import type { Project } from "./project";
 
 // ============================
 // Config
@@ -22,22 +22,49 @@ const CHROMIUM_DIR = "chromium";
 const SETTINGS_PAGE_HTML = "setting/styleshift.html";
 const CONTENT_SCRIPT_NAME = "styleshift.js";
 const CSS_NAME = "style.css";
+const BUILD_DIR_NAME = "build";
+const TEMP_DIR_NAME = "temp";
+
+// ============================
+// Types
+// ============================
+
+export type BuildOptions = { project: Project; isProduction: boolean };
 
 // ============================
 // Helpers
 // ============================
 
-export type BuildOptions = { projectDir: string; config: StyleShiftConfig; isProduction: boolean };
+function toPosix(filePath: string): string {
+	return filePath.replaceAll("\\", "/");
+}
 
-function outRoot(projectDir: string): string {
-	return path.join(projectDir, "out");
+/** A project with a data file gets a generated entry that hands the data to defineExtension. */
+function writeDataEntry(project: Project, tempDir: string): string {
+	const entryPath = path.join(tempDir, "data-entry.ts");
+	const dataPath = toPosix(path.resolve(project.dir, project.config.data ?? ""));
+	fs.writeFileSync(
+		entryPath,
+		[
+			`import { defineExtension } from "${toPosix(INDEX_FILE)}";`,
+			`import data from "${dataPath}";`,
+			`defineExtension(data);`,
+			"",
+		].join("\n"),
+	);
+	return entryPath;
+}
+
+function projectEntryPath(project: Project, tempDir: string): string {
+	if (project.config.entry !== undefined) return path.resolve(project.dir, project.config.entry);
+	return writeDataEntry(project, tempDir);
 }
 
 /** Writes the content-script wrapper: install the platform first, then load the project entry. */
 function writeContentEntry(options: BuildOptions, tempDir: string): string {
 	const entryPath = path.join(tempDir, "content-entry.ts");
-	const platformModule = path.join(SRC, "platform/extension.ts").replaceAll("\\", "/");
-	const projectEntry = path.resolve(options.projectDir, options.config.entry).replaceAll("\\", "/");
+	const platformModule = toPosix(path.join(SRC, "platform/extension.ts"));
+	const projectEntry = toPosix(projectEntryPath(options.project, tempDir));
 	fs.writeFileSync(
 		entryPath,
 		[
@@ -51,16 +78,13 @@ function writeContentEntry(options: BuildOptions, tempDir: string): string {
 }
 
 function commonBuildOptions(options: BuildOptions) {
+	const { config } = options.project;
 	return {
 		bundle: true,
 		platform: "browser" as const,
 		minify: options.isProduction,
 		define: {
-			STYLESHIFT_CONFIG: JSON.stringify({
-				id: options.config.id,
-				name: options.config.name,
-				store: options.config.store,
-			}),
+			STYLESHIFT_CONFIG: JSON.stringify({ id: config.id, name: config.name, store: config.store }),
 		},
 	};
 }
@@ -68,10 +92,10 @@ function commonBuildOptions(options: BuildOptions) {
 /** Framework files load with the project's names: scripts through the plugin, .svelte files before their compile. */
 function frameworkPlugins(options: BuildOptions) {
 	return [
-		scopeNamesPlugin(options.config.id),
+		scopeNamesPlugin(options.project.config.id),
 		esbuildSvelte({
 			compilerOptions: createSvelteCompilerOptions(),
-			preprocess: scopeNamesPreprocessor(options.config.id),
+			preprocess: scopeNamesPreprocessor(options.project.config.id),
 		}),
 	];
 }
@@ -99,34 +123,38 @@ async function bundleBackground(options: BuildOptions, buildDir: string) {
 }
 
 async function bundleWorkers(options: BuildOptions, buildDir: string) {
-	const workers = options.config.workers ?? {};
+	const workers = options.project.config.workers ?? {};
 	const workersDir = path.join(buildDir, "workers");
 	ensureDir(workersDir);
 	for (const [name, entry] of Object.entries(workers)) {
 		await esbuild.build({
 			...commonBuildOptions(options),
-			entryPoints: [path.resolve(options.projectDir, entry)],
+			entryPoints: [path.resolve(options.project.dir, entry)],
 			outfile: path.join(workersDir, `${name}.js`),
 		});
 	}
 }
 
+function descriptionField(description: string | undefined): Record<string, string> {
+	return description === undefined ? {} : { description };
+}
+
 /** Fills the manifest template from the project config. */
 function writeManifest(options: BuildOptions, buildDir: string) {
-	const { config } = options;
+	const { config } = options.project;
 	const template = JSON.parse(fs.readFileSync(path.join(ENTRYPOINTS, "manifest.json"), "utf8"));
 	const hostPermissions = new Set<string>(template.host_permissions ?? []);
-	const matchPatterns = config.matches;
-	for (const pattern of matchPatterns) hostPermissions.add(pattern);
+	for (const pattern of config.matches) hostPermissions.add(pattern);
 
 	const manifest = {
 		...template,
 		name: config.name,
 		version: config.version,
+		...descriptionField(config.description),
 		host_permissions: [...hostPermissions],
 		content_scripts: [
 			{
-				matches: matchPatterns,
+				matches: config.matches,
 				all_frames: config.allFrames ?? false,
 				js: [CONTENT_SCRIPT_NAME],
 				css: [CSS_NAME],
@@ -136,7 +164,7 @@ function writeManifest(options: BuildOptions, buildDir: string) {
 		web_accessible_resources: [
 			{
 				resources: ["assets/**/*", "modules/*", "workers/*", CONTENT_SCRIPT_NAME, CSS_NAME],
-				matches: matchPatterns,
+				matches: config.matches,
 			},
 		],
 		...(config.manifest ?? {}),
@@ -145,19 +173,17 @@ function writeManifest(options: BuildOptions, buildDir: string) {
 }
 
 function copyStaticFiles(options: BuildOptions, buildDir: string) {
+	const { config } = options.project;
 	fs.copySync(ENTRYPOINTS, buildDir, {
 		filter: (src) => !src.endsWith(".ts") && !src.endsWith("manifest.json") && !src.includes(`${path.sep}modules`),
 	});
 	const settingsPage = path.join(buildDir, SETTINGS_PAGE_HTML);
-	fs.writeFileSync(
-		settingsPage,
-		fs.readFileSync(settingsPage, "utf8").replaceAll("__PROJECT_NAME__", options.config.name),
-	);
+	fs.writeFileSync(settingsPage, fs.readFileSync(settingsPage, "utf8").replaceAll("__PROJECT_NAME__", config.name));
 	if (fs.existsSync(path.join(SRC, "assets"))) {
 		fs.copySync(path.join(SRC, "assets"), path.join(buildDir, "assets"));
 	}
-	if (options.config.assets) {
-		fs.copySync(path.resolve(options.projectDir, options.config.assets), path.join(buildDir, "assets"));
+	if (config.assets) {
+		fs.copySync(path.resolve(options.project.dir, config.assets), path.join(buildDir, "assets"));
 	}
 }
 
@@ -167,15 +193,15 @@ function copyScopedStyles(options: BuildOptions, tempDir: string): string {
 	fs.copySync(STYLES, scopedDir);
 	for (const name of fs.readdirSync(scopedDir).filter((file) => file.endsWith(".scss"))) {
 		const filePath = path.join(scopedDir, name);
-		fs.writeFileSync(filePath, scopeNames(fs.readFileSync(filePath, "utf8"), options.config.id));
+		fs.writeFileSync(filePath, scopeNames(fs.readFileSync(filePath, "utf8"), options.project.config.id));
 	}
 	return scopedDir;
 }
 
-async function buildCss(options: BuildOptions, buildDir: string, tempDir: string) {
+function buildCss(options: BuildOptions, buildDir: string, tempDir: string) {
 	const scopedDir = copyScopedStyles(options, tempDir);
-	const result = spawnSync(
-		getBinaryPath("sass"),
+	const status = runToolSync(
+		SASS,
 		[
 			path.join(scopedDir, "setting.scss"),
 			path.join(buildDir, CSS_NAME),
@@ -183,9 +209,9 @@ async function buildCss(options: BuildOptions, buildDir: string, tempDir: string
 			"--no-source-map",
 			`--load-path=${path.join(ROOT, "node_modules")}`,
 		],
-		{ stdio: "inherit", shell: true, cwd: ROOT },
+		ROOT,
 	);
-	if (result.status !== 0) throw new Error("CSS build failed");
+	if (status !== 0) throw new Error("CSS build failed");
 }
 
 /** Converts the built folder into one browser target: Firefox gets scripts instead of service_worker. */
@@ -220,18 +246,18 @@ function applyFirefoxCss(content: string): string {
 // Main logic
 // ============================
 
-/** Builds one project into <projectDir>/out: a chromium and a firefox folder. */
+/** Builds one project into <project>/out: a chromium and a firefox folder. */
 export async function buildExtension(options: BuildOptions) {
-	const out = outRoot(options.projectDir);
-	const buildDir = path.join(out, "build");
-	const tempDir = path.join(out, "temp");
-	fs.emptyDirSync(out);
+	const { project } = options;
+	const buildDir = path.join(project.outDir, BUILD_DIR_NAME);
+	const tempDir = path.join(project.outDir, TEMP_DIR_NAME);
+	fs.emptyDirSync(project.outDir);
 	ensureDir(buildDir);
 	ensureDir(tempDir);
 
-	log.step(`Building ${options.config.name}...`);
+	log.step(`Building ${project.config.name}...`);
 	copyStaticFiles(options, buildDir);
-	await buildCss(options, buildDir, tempDir);
+	buildCss(options, buildDir, tempDir);
 	await buildModules(buildDir);
 	buildMetadata(buildDir);
 	await bundleBackground(options, buildDir);
@@ -239,8 +265,8 @@ export async function buildExtension(options: BuildOptions) {
 	await bundleWorkers(options, buildDir);
 	writeManifest(options, buildDir);
 
-	writeBrowserFolder(buildDir, path.join(out, CHROMIUM_DIR), false);
-	writeBrowserFolder(buildDir, path.join(out, FIREFOX_DIR), true);
+	writeBrowserFolder(buildDir, path.join(project.outDir, CHROMIUM_DIR), false);
+	writeBrowserFolder(buildDir, path.join(project.outDir, FIREFOX_DIR), true);
 	fs.removeSync(tempDir);
-	log.success(`Built ${options.config.name} into ${out}`);
+	log.success(`Built ${project.config.name} into ${project.outDir}`);
 }
