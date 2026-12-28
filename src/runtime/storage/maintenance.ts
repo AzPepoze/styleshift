@@ -7,17 +7,18 @@ import {
 	saveToStorage,
 } from "./manager";
 import { getProject } from "../project";
+import { resolveAddOnItems } from "../settings/registry/addOnItems";
 import { getSettingsList } from "../settings/registry/items";
 import { logger } from "#shared/logger";
 
 /**
- * Ensures add-on items are initialized for new users.
+ * Ensures add-on items are initialized for new users. An empty stored list is kept: the user has none.
  */
 export async function initializeDefaultAddOnItems(): Promise<void> {
 	const currentAddOn = await getRootValue("addOnItems");
-	if (currentAddOn == null || (Array.isArray(currentAddOn) && currentAddOn.length === 0)) {
+	if (currentAddOn == null) {
 		logger.info("maintenance", "Initializing default add-on items for new user");
-		await saveRootValue("addOnItems", getProject().addOnItems ?? [], true);
+		await saveRootValue("addOnItems", resolveAddOnItems(currentAddOn, getProject().addOnItems), true);
 		await persistCachedDataToStorage();
 	}
 }
