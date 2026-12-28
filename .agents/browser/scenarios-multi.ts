@@ -74,6 +74,15 @@ const twoExtensions: Scenario = {
 			`${settingFrameScript(DEMO_CSS_SETTING)}.querySelector(".styleshift-switch-input").checked`,
 			"the first checkbox to turn on",
 		);
+		await ctx.until(demoVariableIs(FIRST_COLOR), "the first extension's color variable to change");
+		expect(
+			!(await other.evaluate(demoVariableIs(FIRST_COLOR))),
+			"the other extension's color variable changed by the first one's color",
+		);
+		expect(
+			await other.evaluate(demoVariableIs(DEFAULT_COLOR)),
+			"the other extension's color variable stayed at its default after the first one's color",
+		);
 		expect(
 			(await other.storage()) === otherStorage,
 			"the other extension's storage changed by the first one's settings",
@@ -89,6 +98,15 @@ const twoExtensions: Scenario = {
 		await other.until(
 			`${settingFrameScript(DEMO_CSS_SETTING)}.querySelector(".styleshift-switch-input").checked`,
 			"the other checkbox to turn on",
+		);
+		await other.until(demoVariableIs(OTHER_COLOR), "the other extension's color variable to change");
+		expect(
+			!(await ctx.evaluate(demoVariableIs(OTHER_COLOR))),
+			"the first extension's color variable changed by the other one's color",
+		);
+		expect(
+			await ctx.evaluate(demoVariableIs(FIRST_COLOR)),
+			"the first extension's color variable lost its color after the other one's change",
 		);
 		expect((await ctx.storage()) !== firstStorage, "the first extension's storage did not record its change");
 		expect(
