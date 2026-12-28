@@ -1,19 +1,20 @@
 import type { InstalledPack } from "../../manager/types";
 import { scopeNames } from "../../shared/scopeNames";
 import { PACK_CONFIG_ARG, PACK_TOKEN_ARG, packStorageKey } from "./constants";
-import type { PackRuntimeConfig } from "./types";
+import type { EngineFiles, PackRuntimeConfig } from "./types";
 
 // ============================
 // Helpers
 // ============================
 
-function packConfig(installed: InstalledPack, engineBase: string): PackRuntimeConfig {
+function packConfig(installed: InstalledPack, engine: EngineFiles): PackRuntimeConfig {
 	return {
 		id: installed.id,
 		name: installed.pack.name,
 		version: installed.pack.version,
 		storageKey: packStorageKey(installed.id),
-		engineBase,
+		engineBase: engine.base,
+		engineCss: scopeNames(engine.css, installed.id),
 		assets: installed.pack.assets ?? {},
 		keepVariables: installed.pack.keepVariables,
 	};
@@ -25,10 +26,10 @@ function packConfig(installed: InstalledPack, engineBase: string): PackRuntimeCo
 
 /**
  * Text of the runtime script for one pack: the shared runtime with the pack's names, and the pack's config and token
- * as arguments of a wrapper function. `engineBase` is the extension URL the engine files are read from.
+ * as arguments of a wrapper function.
  */
-export function packScript(runtimeText: string, installed: InstalledPack, engineBase: string): string {
-	const scoped = scopeNames(runtimeText, installed.id);
-	const config = JSON.stringify(packConfig(installed, engineBase));
+export function packScript(engine: EngineFiles, installed: InstalledPack): string {
+	const scoped = scopeNames(engine.runtimeText, installed.id);
+	const config = JSON.stringify(packConfig(installed, engine));
 	return `(function (${PACK_CONFIG_ARG}, ${PACK_TOKEN_ARG}) {\n${scoped}\n})(${config}, ${JSON.stringify(installed.token)});\n`;
 }
