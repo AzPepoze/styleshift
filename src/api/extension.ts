@@ -23,7 +23,6 @@ import {
 	initializeDefaultAddOnItems,
 	performStorageGarbageCollection,
 	populateMissingDefaultSettings,
-	seedBundledPresets,
 } from "../runtime/storage/maintenance";
 import { getRootValue, initializeStorageConnection, persistCachedDataToStorage } from "../runtime/storage/manager";
 import { logger } from "#shared/logger";
@@ -153,7 +152,6 @@ async function bootExtension(): Promise<void> {
 	await populateMissingDefaultSettings();
 	if (!(await runBeforeStart())) return;
 
-	await seedBundledPresets();
 	await checkAndShowUpdateNotification();
 	registerThemeListeners();
 

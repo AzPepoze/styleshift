@@ -1,6 +1,8 @@
 // Root storage keys (stored next to the domain's currentSettings, not inside it).
 // Plain data with no imports, so the browser test tools can read it too.
 
+export const STORAGE_VERSION = 1;
+
 export const INTERNAL_STORAGE_KEYS = [
 	"currentSettings",
 	"defaultStyleShiftItems",
@@ -11,11 +13,12 @@ export const INTERNAL_STORAGE_KEYS = [
 ];
 
 export const OPTIONAL_EXTERNAL_STORAGE_KEYS = [
-	"themes",
+	"saves",
+	"activeSaveId",
+	"activeSaveChanged",
+	"storageVersion",
 	"welcomeShown",
-	"activeTheme",
 	"lastSeenVersion",
-	"presetsSeeded",
 ];
 
 export const EXTERNAL_STORAGE_KEYS = [...INTERNAL_STORAGE_KEYS, ...OPTIONAL_EXTERNAL_STORAGE_KEYS];

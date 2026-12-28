@@ -12,7 +12,7 @@ export type {
 	StyleShiftConfig,
 	ThemeSource,
 } from "./api/types";
-export type { Theme } from "./runtime/theme/manager";
+export type { Save, SavePreset, SaveSettings } from "./runtime/theme/saves";
 export type * from "./runtime/settings/types/styleshiftTypes";
 export { getRootValue, getFromStorage, saveToStorage } from "./runtime/storage/manager";
 export { attachBehaviorToSetting, triggerSettingUpdate } from "./runtime/settings/engine/functions";

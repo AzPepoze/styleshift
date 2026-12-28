@@ -1,6 +1,5 @@
 import { createNotification } from "./notifications";
 import { getRootValue, saveRootValue } from "../storage/manager";
-import { refreshBundledPresets } from "../storage/maintenance";
 import { getPlatform } from "../../platform/platform";
 
 /**
@@ -19,7 +18,7 @@ export async function showExtensionUpdateNotification(version?: string): Promise
 
 /**
  * Checks if the extension was updated since last launch.
- * Refreshes bundled presets before settings initialize, then records the version and notifies.
+ * Records the version and notifies.
  */
 export async function checkAndShowUpdateNotification(): Promise<void> {
 	const currentVersion = getPlatform().version;
@@ -29,7 +28,6 @@ export async function checkAndShowUpdateNotification(): Promise<void> {
 
 	if (lastSeenVersion === currentVersion) return;
 
-	await refreshBundledPresets();
 	await saveRootValue("lastSeenVersion", currentVersion);
 
 	if (lastSeenVersion) {

@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { storePreviewUrl, storeThemeUrl, storeUrl as storeBaseUrl } from "#runtime/theme/config";
-	import type { Theme } from "#runtime/theme/manager";
+	import { getThemeSource } from "#runtime/theme/themeSource";
+	import type { PreviewTheme as Theme } from "../themeModel";
 	import Button from "../../settings/views/controls/Button.svelte";
 	import Icon from "../../settings/views/base/Icon.svelte";
 	import { logger } from "#shared/logger";
@@ -18,7 +18,6 @@
 		onClose,
 		onCloseEnd,
 		onApply,
-		onApplyLivePreview,
 		onSave,
 	}: {
 		theme: Theme | null;
@@ -28,7 +27,6 @@
 		onClose?: () => void;
 		onCloseEnd?: () => void;
 		onApply: (theme: Theme) => void;
-		onApplyLivePreview: (theme: Theme) => void;
 		onSave?: (theme: Theme) => void;
 	} = $props();
 
@@ -64,16 +62,16 @@
 		{ id: "mockup", label: "Mockup Stage", icon: "palette" },
 	];
 
-	const baseUrl = storePreviewUrl();
+	const source = getThemeSource();
 
 	let previewUrl = $derived.by(() => {
-		if (!theme) return `${baseUrl}?embedded=true`;
+		if (!theme || !source) return "about:blank";
 
 		let url = "";
 		if (previewSource === "store" && theme.themeId) {
-			url = storeThemeUrl(theme.themeId);
+			url = source.themeUrl(theme.themeId);
 		} else if (isStoreItem && theme.themeId) {
-			url = `${baseUrl}?id=${encodeURIComponent(theme.themeId)}`;
+			url = source.previewUrl(theme.themeId);
 		} else {
 			try {
 				const payload = {
@@ -84,10 +82,10 @@
 				};
 				const jsonStr = JSON.stringify(payload);
 				const base64 = btoa(encodeURIComponent(jsonStr));
-				url = `${baseUrl}?data=${base64}`;
+				url = `${source.previewPageUrl()}?data=${base64}`;
 			} catch (e) {
 				logger.error("Theme", "Failed to encode theme preview payload", e);
-				url = baseUrl;
+				url = source.previewPageUrl();
 			}
 		}
 
@@ -199,18 +197,6 @@
 			<div class="floating-footer-bar">
 				<WindowFooter>
 					{#snippet start()}
-						<Button
-							size="footer"
-							variant="subtle"
-							setting={{
-								type: "button",
-								name: "Live preview",
-								icon: "visibility",
-								color: "var(--styleshift-theme-0)",
-								clickFunction: () => onApplyLivePreview(theme),
-							}}
-						/>
-
 						{#if isStoreItem && onSave}
 							<Button
 								size="footer"
@@ -236,7 +222,7 @@
 									color: "var(--styleshift-font-color-dim)",
 									clickFunction: () => {
 										const targetId = theme?.themeId;
-										const storeUrl = targetId ? storeThemeUrl(targetId) : storeBaseUrl();
+										const storeUrl = targetId ? (source?.themeUrl(targetId) ?? "") : "";
 										window.open(storeUrl, "_blank");
 									},
 								}}

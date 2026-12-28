@@ -1,32 +1,39 @@
-import { getRootValue } from "#runtime/storage/manager";
-import { importPresetToSettings } from "#runtime/theme/importer";
-import { applyTheme as applyThemeManager, saveTheme as saveThemeManager, type Theme } from "#runtime/theme/manager";
-import { settingsUi } from "../settings/settingsApi";
 import { createStyleShiftWindow } from "../window/windowFactory";
+import { settingsUi } from "../settings/settingsApi";
 import { mount, unmount } from "svelte";
-import LivePreviewBar from "./views/LivePreviewBar.svelte";
 import ThemeManager from "./views/ThemeManager.svelte";
+import ThemePreviewOverlay from "./views/ThemePreviewOverlay.svelte";
+import type { PreviewTheme } from "./themeModel";
+
+// ============================
+// Types
+// ============================
+
+type ThemeTabId = "installed" | "store";
 
 interface ActiveThemeWindow {
 	windowInstance: any;
-	setTab?: (tab: "installed" | "store") => void;
+	setTab?: (tab: ThemeTabId) => void;
 }
 
-let activeThemeWindowInstance: ActiveThemeWindow | null = null;
+// ============================
+// State
+// ============================
+
+let activeManagerWindow: ActiveThemeWindow | null = null;
 const themeManagerListeners = new Set<(open: boolean) => void>();
-const livePreviewListeners = new Set<(active: boolean) => void>();
-let livePreviewActive = false;
 
-export function subscribeLivePreview(listener: (active: boolean) => void): () => void {
-	livePreviewListeners.add(listener);
-	listener(livePreviewActive);
-	return () => livePreviewListeners.delete(listener);
+// ============================
+// Helpers
+// ============================
+
+function notifyThemeManagerOpen() {
+	for (const listener of themeManagerListeners) listener(isThemeManagerOpen());
 }
 
-function setLivePreviewActive(active: boolean) {
-	livePreviewActive = active;
-	for (const listener of livePreviewListeners) listener(active);
-}
+// ============================
+// Main logic
+// ============================
 
 export function subscribeThemeManagerOpen(listener: (open: boolean) => void): () => void {
 	themeManagerListeners.add(listener);
@@ -34,32 +41,28 @@ export function subscribeThemeManagerOpen(listener: (open: boolean) => void): ()
 	return () => themeManagerListeners.delete(listener);
 }
 
-function notifyThemeManagerOpen() {
-	for (const listener of themeManagerListeners) listener(isThemeManagerOpen());
-}
-
 export function isThemeManagerOpen(): boolean {
-	return activeThemeWindowInstance !== null;
+	return activeManagerWindow !== null;
 }
 
 /**
- * Closes the Theme Collection window if open. Used to end the tutorial trial.
+ * Closes the Theme Manager window if open. Used to end the tutorial trial.
  */
 export function closeThemeManager(): void {
 	try {
-		activeThemeWindowInstance?.windowInstance?.closeWindowHandler?.();
+		activeManagerWindow?.windowInstance?.closeWindowHandler?.();
 	} finally {
-		activeThemeWindowInstance = null;
+		activeManagerWindow = null;
 		notifyThemeManagerOpen();
 	}
 }
 
 /**
- * Opens the modern Theme Collection window. `onClose` runs when it closes.
+ * Opens the Theme Manager window. `onClose` runs when it closes.
  */
-export async function showThemeManager(tab: "installed" | "store" = "installed", onClose?: () => void) {
-	if (activeThemeWindowInstance) {
-		activeThemeWindowInstance.setTab?.(tab);
+export async function showThemeManager(tab: ThemeTabId = "installed", onClose?: () => void) {
+	if (activeManagerWindow) {
+		activeManagerWindow.setTab?.(tab);
 		onClose?.();
 		return;
 	}
@@ -70,16 +73,14 @@ export async function showThemeManager(tab: "installed" | "store" = "installed",
 		height: "85%",
 		center: true,
 		onWindowClosed: () => {
-			activeThemeWindowInstance = null;
+			activeManagerWindow = null;
 			notifyThemeManagerOpen();
 			onClose?.();
 		},
 	});
 
-	const activeState: ActiveThemeWindow = {
-		windowInstance: themeWindow,
-	};
-	activeThemeWindowInstance = activeState;
+	const activeState: ActiveThemeWindow = { windowInstance: themeWindow };
+	activeManagerWindow = activeState;
 	notifyThemeManagerOpen();
 
 	themeWindow.contentElement.style.padding = "20px";
@@ -90,89 +91,13 @@ export async function showThemeManager(tab: "installed" | "store" = "installed",
 		{
 			closeWindow: themeWindow.closeWindowHandler,
 			initialTab: tab,
-			onRegisterSetTab: (setTabFn: (t: "installed" | "store") => void) => {
+			onRegisterSetTab: (setTabFn: (t: ThemeTabId) => void) => {
 				activeState.setTab = setTabFn;
 			},
 		},
 		themeWindow.contentElement,
 	);
 }
-
-/**
- * Starts a non-persistent live preview mode on the page with a bottom cancel/keep bar.
- */
-export async function startLivePreviewMode(theme: Theme, isStoreItem = false, closeCurrentWindow?: () => void) {
-	const backupSettings = JSON.parse(JSON.stringify((await getRootValue("currentSettings")) || {}));
-	const targetSettings = theme.currentSettings || (theme as any).settings || {};
-	const themeName = theme.themeName || "Preview Theme";
-	setLivePreviewActive(true);
-
-	const managerElement = activeThemeWindowInstance?.windowInstance?.windowElement;
-	const hiddenWindows = Array.from(document.querySelectorAll<HTMLElement>(".styleshift-window-container")).filter(
-		(window) => window !== managerElement && !window.classList.contains("minimized"),
-	);
-	for (const window of hiddenWindows) window.classList.add("minimized");
-	let closing: Promise<void> = Promise.resolve();
-	if (activeThemeWindowInstance?.windowInstance?.closeWindowHandler) {
-		closing = activeThemeWindowInstance.windowInstance.closeWindowHandler();
-	} else {
-		closeCurrentWindow?.();
-	}
-
-	const applying = importPresetToSettings(targetSettings, false);
-
-	const mountPoint = document.createElement("div");
-	mountPoint.className = "styleshift-live-preview-bar-mount";
-	document.body.appendChild(mountPoint);
-
-	let barInstance: any;
-
-	const cleanup = () => {
-		if (barInstance) void unmount(barInstance, { outro: true }).then(() => mountPoint.remove());
-		else mountPoint.remove();
-	};
-
-	const handleCancel = async () => {
-		cleanup();
-		for (const window of hiddenWindows) window.classList.remove("minimized");
-		const reopening = closing.then(() => showThemeManager());
-		try {
-			await applying;
-			await importPresetToSettings(backupSettings, false);
-		} finally {
-			try {
-				await reopening;
-			} finally {
-				setLivePreviewActive(false);
-			}
-		}
-	};
-
-	const handleKeep = async () => {
-		cleanup();
-		try {
-			await applying;
-			for (const window of hiddenWindows) window.classList.remove("minimized");
-			if (isStoreItem && theme.themeId) {
-				await saveThemeManager(themeName, theme, theme.themeId);
-			}
-			await applyThemeManager(theme.themeId || "custom", themeName);
-		} finally {
-			setLivePreviewActive(false);
-		}
-	};
-
-	barInstance = mount(LivePreviewBar, {
-		target: mountPoint,
-		props: {
-			themeName,
-			onCancel: handleCancel,
-			onKeep: handleKeep,
-		},
-	});
-}
-
-import ThemePreviewOverlay from "./views/ThemePreviewOverlay.svelte";
 
 /**
  * Mounts ThemePreviewOverlay directly to document.body at top level outside any window container.
@@ -182,22 +107,20 @@ export function openThemePreviewOverlay({
 	isStoreItem = false,
 	isInstalled = false,
 	onApply,
-	onApplyLivePreview,
 	onSave,
 }: {
-	theme: Theme;
+	theme: PreviewTheme;
 	isStoreItem?: boolean;
 	isInstalled?: boolean;
-	onApply: (theme: Theme) => void;
-	onApplyLivePreview: (theme: Theme) => void;
-	onSave?: (theme: Theme) => void;
+	onApply: () => void;
+	onSave?: () => void;
 }) {
 	const mountPoint = document.createElement("div");
 	mountPoint.className = "styleshift-theme-preview-overlay-mount";
 	document.body.appendChild(mountPoint);
 
 	let instance: any;
-	let pendingCloseAction: (() => void | Promise<void>) | null = null;
+	let pendingCloseAction: (() => void) | null = null;
 	let isCleanedUp = false;
 
 	const cleanup = () => {
@@ -207,7 +130,7 @@ export function openThemePreviewOverlay({
 		mountPoint.remove();
 	};
 
-	const closeOverlay = (afterClose?: () => void | Promise<void>) => {
+	const closeOverlay = (afterClose?: () => void) => {
 		pendingCloseAction = afterClose || null;
 		if (instance?.close) instance.close();
 		else {
@@ -232,18 +155,8 @@ export function openThemePreviewOverlay({
 				cleanup();
 				action?.();
 			},
-			onApply: (t: Theme) => {
-				closeOverlay(() => onApply(t));
-			},
-			onApplyLivePreview: (t: Theme) => {
-				closeOverlay();
-				onApplyLivePreview(t);
-			},
-			onSave: onSave
-				? (t: Theme) => {
-						onSave(t);
-					}
-				: undefined,
+			onApply: () => closeOverlay(onApply),
+			onSave: onSave ? () => onSave() : undefined,
 		},
 	});
 }

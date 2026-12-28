@@ -11,7 +11,7 @@
 	import GroupedTagDropdown from "./GroupedTagDropdown.svelte";
 	import ThemeCard from "./ThemeCard.svelte";
 	import { ThemeManagerController } from "../ThemeManagerController.svelte.ts";
-	import { startLivePreviewMode } from "../themeManagerService";
+	import { getSwatchPreview, themeTabs, type PreviewTheme } from "../themeModel";
 
 	let {
 		closeWindow,
@@ -28,35 +28,35 @@
 	let currentView = $state<"installed" | "store">((() => initialTab)());
 	let searchQuery = $state("");
 	let cardMinWidth = $state(240);
+	let pageInput = $state(1);
 
-	let filteredLocalThemes = $derived.by(() => {
-		if (!searchQuery) return controller.themes;
+	let filteredSaves = $derived.by(() => {
+		if (!searchQuery) return controller.saves;
 		const query = searchQuery.toLowerCase();
-		return controller.themes.filter((t) => t.themeName.toLowerCase().includes(query));
+		return controller.saves.filter((save) => save.name.toLowerCase().includes(query));
 	});
 
 	const currentViewIsEmpty = $derived(
-		currentView === "installed" ? filteredLocalThemes.length === 0 : controller.storeThemes.length === 0,
+		currentView === "installed" ? filteredSaves.length === 0 : controller.storeItems.length === 0,
 	);
 
-	const tabOptions = [
-		{ id: "installed", label: "Installed", icon: "folder_open" },
-		{ id: "store", label: "Store", icon: "storefront" },
-	];
+	const tabOptions = themeTabs(controller.hasStore);
+
+	function previewOf(theme: PreviewTheme) {
+		return getSwatchPreview(theme.currentSettings ?? {});
+	}
+
+	function previewThemeOf(save: { id: string; name: string; settings: any; items?: any }): PreviewTheme {
+		return { themeId: save.id, themeName: save.name, currentSettings: save.settings, addOnItems: save.items };
+	}
 
 	$effect(() => {
 		if (currentView === "store") {
 			controller.fetchTags();
-			const timer = setTimeout(() => controller.fetchStoreThemes(searchQuery), 300);
+			const timer = setTimeout(() => controller.goToPage(1, searchQuery), 300);
 			return () => clearTimeout(timer);
 		}
 	});
-
-	async function applyTheme(id: string) {
-		await controller.applyTheme(id, currentView);
-	}
-
-	let pageInput = $state(1);
 
 	function handleJumpPage() {
 		let page = Math.floor(Number(pageInput));
@@ -82,8 +82,8 @@
 		onRegisterSetTab?.((tab) => {
 			currentView = tab;
 		});
-		controller.loadThemes();
-		return getPlatform().storage.onChanged(() => controller.refreshActiveTheme());
+		void controller.start();
+		return getPlatform().storage.onChanged(() => controller.refresh());
 	});
 </script>
 
@@ -97,14 +97,16 @@
 
 <div class="styleshift-theme-manager">
 	<div class="manager-topbar">
-		<CapsuleTabs options={tabOptions} bind:activeId={currentView} />
+		{#if controller.hasStore}
+			<CapsuleTabs options={tabOptions} bind:activeId={currentView} />
+		{/if}
 		<div class="search-box">
 			<Search
 				bind:value={searchQuery}
-				placeholder="Search {currentView === 'installed' ? 'installed' : 'store'} themes..."
+				placeholder="Search {currentView === 'installed' || !controller.hasStore ? 'themes' : 'store themes'}..."
 			/>
 		</div>
-		{#if currentView === "store"}
+		{#if currentView === "store" && controller.hasStore}
 			<div class="tag-filter-wrapper" transition:fade={{ duration: 150 }}>
 				<GroupedTagDropdown
 					selectedTag={controller.selectedTag}
@@ -123,44 +125,59 @@
 				in:fly={{ y: 20, duration: 400, delay: 200 }}
 				out:fade={{ duration: 200 }}
 			>
-				{#if currentView === "installed"}
-					{#each filteredLocalThemes as theme, i (theme.themeId)}
+				{#if currentView === "installed" || !controller.hasStore}
+					{#each filteredSaves as save, i (save.id)}
 						<ThemeCard
-							id={theme.themeId}
-							name={theme.themeName}
-							preview={controller.getThemePreview(theme)}
-							rawTheme={theme}
-							creator={theme.ownerId ? controller.creatorProfiles[theme.ownerId] : undefined}
-							isActive={controller.activeThemeId === theme.themeId}
-							isLoading={controller.loadingThemeId === theme.themeId}
+							name={save.name}
+							preview={previewOf(previewThemeOf(save))}
+							previewTheme={previewThemeOf(save)}
+							previewImage={save.previewImage}
+							isPreset={save.source === "preset"}
+							isActive={controller.activeSaveId === save.id}
+							isChanged={controller.hasChanges && controller.activeSaveId === save.id}
+							isLoading={controller.busySaveId === save.id}
 							animationDelay={i * 50}
-							onApply={applyTheme}
-							onApplyLivePreview={(t) => startLivePreviewMode(t, false, closeWindow)}
-							onExport={controller.exportTheme.bind(controller)}
-							onDelete={controller.deleteTheme.bind(controller)}
+							onLoad={() => controller.load(save)}
+							onLivePreview={() => controller.previewSave(save)}
+							onRename={() => controller.rename(save)}
+							onDuplicate={() => controller.duplicate(save)}
+							onUpdate={() => controller.update(save)}
+							onSaveAsNew={() => controller.saveAsNew()}
+							onExport={() => controller.exportSave(save)}
+							onDelete={() => controller.remove(save)}
 						/>
 					{/each}
-					{#if controller.themes.length === 0}
-						{@render emptyState("palette", "Your collection is empty.", "Save your current setup to see it here!")}
-					{:else if filteredLocalThemes.length === 0}
+					{#if controller.saves.length === 0}
+						{@render emptyState("palette", "Your collection is empty.", "Save your current look to see it here!")}
+					{:else if filteredSaves.length === 0}
 						{@render emptyState("search_off", "No themes found.", "Try a different search query.")}
 					{/if}
 				{:else}
-					{#each controller.storeThemes as theme, i (theme.themeId)}
+					{#each controller.storeItems as item, i (item.id)}
 						<ThemeCard
-							id={theme.themeId}
-							name={theme.themeName}
-							preview={controller.getThemePreview(theme)}
-							rawTheme={theme}
-							creator={theme.ownerId ? controller.creatorProfiles[theme.ownerId] : undefined}
-							isActive={controller.activeThemeId === theme.themeId}
-							isLoading={controller.loadingThemeId === theme.themeId}
+							name={item.name}
+							preview={previewOf(
+								previewThemeOf({ id: item.id, name: item.name, settings: item.settings, items: item.items }),
+							)}
+							previewTheme={previewThemeOf({
+								id: item.id,
+								name: item.name,
+								settings: item.settings,
+								items: item.items,
+							})}
+							previewImage={item.previewImage}
+							images={item.images}
+							downloads={item.downloads}
+							rating={item.rating}
+							creator={item.ownerId ? controller.creatorProfiles[item.ownerId] : undefined}
+							isActive={false}
 							isStoreItem={true}
-							isInstalled={controller.installedThemeIds.has(theme.themeId)}
+							isInstalled={controller.installedStoreIds.has(item.id)}
+							isLoading={controller.busySaveId === item.id}
 							animationDelay={i * 50}
-							onApply={applyTheme}
-							onApplyLivePreview={(t) => startLivePreviewMode(t, true, closeWindow)}
-							onSave={controller.saveStoreTheme.bind(controller)}
+							onInstallAndLoad={() => controller.installAndLoad(item)}
+							onLivePreview={() => controller.previewStoreItem(item)}
+							onSave={() => controller.saveStoreItem(item)}
 						/>
 					{/each}
 
@@ -171,7 +188,7 @@
 						</div>
 					{:else if controller.storeError}
 						{@render emptyState("cloud_off", "Could not load store themes.", controller.storeError)}
-					{:else if controller.storeThemes.length === 0}
+					{:else if controller.storeItems.length === 0}
 						{@render emptyState("search_off", "No themes found.", "Try adjusting your search query or filters.")}
 					{/if}
 				{/if}
@@ -181,26 +198,28 @@
 
 	<WindowFooter>
 		{#snippet start()}
+			{#if controller.hasStore}
+				<Button
+					size="footer"
+					variant="subtle"
+					setting={{
+						type: "button",
+						name: "Store",
+						icon: "storefront",
+						color: "var(--styleshift-theme-info)",
+						clickFunction: () => controller.openStore(),
+					}}
+				/>
+			{/if}
 			<Button
 				size="footer"
 				variant="subtle"
 				setting={{
 					type: "button",
-					name: "Store",
-					icon: "storefront",
-					color: "var(--styleshift-theme-info)",
-					clickFunction: () => controller.openStore(),
-				}}
-			/>
-			<Button
-				size="footer"
-				variant="subtle"
-				setting={{
-					type: "button",
-					name: "Save",
+					name: "Save current look",
 					icon: "save",
 					color: "var(--styleshift-theme-0)",
-					clickFunction: () => controller.saveCurrentAsTheme(),
+					clickFunction: () => controller.saveAsNew(),
 				}}
 			/>
 			<Button
@@ -208,23 +227,25 @@
 				variant="subtle"
 				setting={{
 					type: "button",
-					name: "Import",
+					name: "Import save",
 					icon: "publish",
 					color: "var(--styleshift-theme-success)",
-					clickFunction: () => controller.importTheme(),
+					clickFunction: () => controller.importSave(),
 				}}
 			/>
-			<Button
-				size="footer"
-				variant="subtle"
-				setting={{
-					type: "button",
-					name: "Share",
-					icon: "ios_share",
-					color: "var(--styleshift-theme-0-light)",
-					clickFunction: () => controller.submitTheme(),
-				}}
-			/>
+			{#if controller.hasStore}
+				<Button
+					size="footer"
+					variant="subtle"
+					setting={{
+						type: "button",
+						name: "Share",
+						icon: "ios_share",
+						color: "var(--styleshift-theme-0-light)",
+						clickFunction: () => controller.submitTheme(),
+					}}
+				/>
+			{/if}
 		{/snippet}
 
 		{#snippet end()}
@@ -272,22 +293,12 @@
 			</label>
 			<Button
 				size="footer"
-				variant="ghost"
-				setting={{
-					type: "button",
-					name: "Cancel",
-					color: "var(--styleshift-fg-opacity-20)",
-					clickFunction: () => controller.handleCancel(),
-				}}
-			/>
-			<Button
-				size="footer"
 				variant="primary"
 				setting={{
 					type: "button",
-					name: "OK",
+					name: "Close",
 					color: "var(--styleshift-theme-0)",
-					clickFunction: () => controller.handleOk(),
+					clickFunction: () => controller.handleClose(),
 				}}
 			/>
 		{/snippet}

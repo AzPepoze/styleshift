@@ -3,6 +3,7 @@ import { createError } from "../helpers/notifications";
 import { applySettingMoves } from "../settings/migrations";
 import { logger } from "#shared/logger";
 import { getStorageKey } from "../helpers/context";
+import { migrateStorageIfNeeded } from "./migrateStorage";
 import { getPlatform } from "../../platform/platform";
 import { getProject } from "../project";
 import { EXTERNAL_STORAGE_KEYS } from "./storageKeys";
@@ -12,6 +13,7 @@ export { EXTERNAL_STORAGE_KEYS };
 export let cachedStorageData: any = {};
 let isStorageInitialized = false;
 let isPersistenceSuppressed = false;
+let hasMigrationFailed = false;
 
 export function suppressStoragePersistence(suppress: boolean) {
 	isPersistenceSuppressed = suppress;
@@ -35,7 +37,28 @@ export async function initializeStorageConnection(): Promise<void> {
 		cachedStorageData = {};
 	}
 	isStorageInitialized = true;
+	await migrateStorageOnce();
 	await migrateStoredSettings();
+}
+
+/** Runs the project's migrateStorage once, before the first read, until the storage has the current version. */
+async function migrateStorageOnce(): Promise<void> {
+	const persist = async (next: Record<string, unknown>) => {
+		cachedStorageData = next;
+		await persistCachedDataToStorage();
+	};
+	cachedStorageData = await migrateStorageIfNeeded(
+		cachedStorageData,
+		getProject().migrateStorage,
+		persist,
+		stopWritingAfterFailedMigration,
+	);
+}
+
+/** Storage cleanup removes keys it does not know, which would delete the data that could not be migrated. */
+function stopWritingAfterFailedMigration(): void {
+	hasMigrationFailed = true;
+	createError("Your saved settings could not be updated. They are kept as they were, and changes are not saved.");
 }
 
 async function migrateStoredSettings(): Promise<void> {
@@ -70,7 +93,7 @@ export async function saveUserSetting(settingId: string, value: any, delayPersis
 		cachedStorageData["currentSettings"] = {};
 	}
 	cachedStorageData["currentSettings"][settingId] = value;
-	cachedStorageData["activeTheme"] = "custom";
+	if (cachedStorageData["activeSaveId"]) cachedStorageData["activeSaveChanged"] = true;
 	logger.info("STORAGE", "Updating user setting:", settingId, value);
 
 	if (!delayPersistence) {
@@ -88,7 +111,8 @@ export async function saveToStorage(key: string, value: any, delayPersistence = 
 }
 
 export async function persistCachedDataToStorage(): Promise<boolean> {
-	if (!isStorageInitialized || isPersistenceSuppressed) return false;
+	const canPersist = isStorageInitialized && !isPersistenceSuppressed && !hasMigrationFailed;
+	if (!canPersist) return false;
 	logger.info("STORAGE", "Persisting data to disk:", getStorageKey());
 	try {
 		await getPlatform().storage.set(getStorageKey(), cachedStorageData);
