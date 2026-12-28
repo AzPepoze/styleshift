@@ -1,4 +1,6 @@
 /// <reference types="bun" />
+import { mkdirSync, writeFileSync } from "fs";
+import path from "path";
 import { type Scenario, type ScenarioContext, clickByTextScript, expect, shownScript } from "./scenarios";
 
 // ============================
@@ -15,6 +17,14 @@ const DEMO_CSS = "Enable demo CSS";
 const DEMO_COLOR = "Demo color";
 const DEMO_MODE = "Demo mode";
 const CLEAN_PRESET = "Clean";
+const SIDEBAR_ITEM = ".styleshift-sidebar-item-wrapper";
+const TEST_PROJECT_ID = "styleshift-test";
+const IMPORT_DIR = path.resolve(import.meta.dir, "../../out/browser/imports");
+const SAVE_FORMAT = "styleshift-save";
+const SAVE_VERSION = 1;
+const HTML_PAYLOAD = `<img src=x onerror="document.title='ran'">`;
+const STORAGE_POLL_MS = 100;
+const STORAGE_POLL_COUNT = 100;
 const BODY_OUTLINE_SOLID = `getComputedStyle(document.body).outlineStyle === "solid"`;
 const DEMO_COLOR_IS = (hex: string) =>
 	`/${hex}|${parseInt(hex.slice(1, 3), 16)}, ${parseInt(hex.slice(3, 5), 16)}, ${parseInt(hex.slice(5, 7), 16)}/i.test(getComputedStyle(document.documentElement).getPropertyValue("--demo-color"))`;
@@ -122,6 +132,36 @@ async function activeSaveName(ctx: ScenarioContext): Promise<string | null> {
 	const root = JSON.parse(await storageSnapshot(ctx));
 	const save = (root.saves ?? []).find((item: { id: string }) => item.id === root.activeSaveId);
 	return save?.name ?? null;
+}
+
+/** Writes a save file in the export format into the imports folder and returns its absolute path. */
+function writeSaveFile(name: string, options: { project?: string; items?: unknown[] } = {}): string {
+	mkdirSync(IMPORT_DIR, { recursive: true });
+	const file = path.join(IMPORT_DIR, `${name}.styleshift.json`);
+	const data = {
+		format: SAVE_FORMAT,
+		version: SAVE_VERSION,
+		project: options.project ?? TEST_PROJECT_ID,
+		name,
+		settings: {},
+		items: options.items,
+	};
+	writeFileSync(file, JSON.stringify(data));
+	return file;
+}
+
+/** Clicks the footer button `label`, and answers the file dialog it opens with `file`. */
+async function importThroughInput(ctx: ScenarioContext, label: string, file: string): Promise<void> {
+	await ctx.d.setFiles(() => ctx.act<void>(clickByTextScript(BUTTON, label)), [file]);
+}
+
+/** Polls the stored root until it contains `text`. Fails when it does not after the poll count. */
+async function untilStorageHas(ctx: ScenarioContext, text: string, label: string): Promise<void> {
+	for (let poll = 0; poll < STORAGE_POLL_COUNT; poll++) {
+		if ((await storageSnapshot(ctx)).includes(text)) return;
+		await new Promise((resolve) => setTimeout(resolve, STORAGE_POLL_MS));
+	}
+	throw new Error(`Timed out: ${label}`);
 }
 
 // ============================
@@ -264,6 +304,7 @@ const savesPreview: Scenario = {
 		await ctx.act(`document.querySelector(".styleshift-live-preview-bar-mount .apply-btn").click()`);
 		await ctx.until(`!(${BODY_OUTLINE_SOLID})`, "the Clean look after Apply");
 		await ctx.until(DEMO_COLOR_IS("#ff00ff"), "the Clean color after Apply");
+		await untilStorageHas(ctx, "preset:clean", "the preset stored as active after Apply");
 		expect((await storageSnapshot(ctx)).includes("preset:clean"), "Apply makes the preset the active save");
 
 		const beforeReload = await storageSnapshot(ctx);
@@ -275,9 +316,9 @@ const savesPreview: Scenario = {
 	},
 };
 
-const savesExport: Scenario = {
+const savesFile: Scenario = {
 	name: "saves-file",
-	description: "export a save: the download is named <name>.styleshift.json and the notice says so",
+	description: "export a save, then import files through the file input: a new card; another project's file is refused",
 	async run(ctx) {
 		await openSettings(ctx);
 		await openThemeManager(ctx);
@@ -285,6 +326,30 @@ const savesExport: Scenario = {
 		await ctx.until(cardActiveScript("Ocean"), "Ocean in use");
 		await cardAction(ctx, "Ocean", "export-btn");
 		await ctx.until(`document.body.textContent.includes("Ocean.styleshift.json")`, "the export notice");
+
+		await importThroughInput(ctx, "Import save", writeSaveFile("Imported Ocean"));
+		await ctx.until(cardExistsScript("Imported Ocean"), "the imported card");
+
+		await importThroughInput(ctx, "Import save", writeSaveFile("Other", { project: "other-project" }));
+		const refusal = `This save is for other-project, not for ${TEST_PROJECT_ID}.`;
+		await ctx.until(`document.body.textContent.includes(${JSON.stringify(refusal)})`, "the refusal message");
+	},
+};
+
+const savesHtml: Scenario = {
+	name: "saves-html",
+	description: "an imported save whose custom item has html in a text setting never runs its script",
+	async run(ctx) {
+		await openSettings(ctx);
+		await openThemeManager(ctx);
+		const items = [{ category: "Imported notes", settings: [{ type: "text", html: HTML_PAYLOAD }] }];
+		await importThroughInput(ctx, "Import save", writeSaveFile("Notes", { items }));
+		await ctx.until(cardExistsScript("Notes"), "the imported Notes card");
+		await cardAction(ctx, "Notes", "apply-action-btn");
+		await ctx.until(cardActiveScript("Notes"), "Notes in use");
+		await ctx.act(clickByTextScript(SIDEBAR_ITEM, "Imported notes"));
+		await ctx.until(`document.querySelector(".styleshift-text") !== null`, "the text setting shown");
+		expect((await ctx.evaluate<string>("document.title")) !== "ran", "the html script did not run");
 	},
 };
 
@@ -294,5 +359,6 @@ export const SAVES_SCENARIOS: Scenario[] = [
 	savesNeverSaved,
 	savesNeverSavedChanged,
 	savesPreview,
-	savesExport,
+	savesFile,
+	savesHtml,
 ];
