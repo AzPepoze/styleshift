@@ -231,7 +231,7 @@ const tutorial: Scenario = {
 		);
 		await ctx.act(clickByTextScript(BUTTON, "Start Tutorial"));
 		await ctx.until(visibleScript(".tutorial-tour-container"), "the tutorial");
-		await ctx.shot("tutorial", ".tutorial-tour-container");
+		await ctx.shot("tutorial", ".tutorial-card");
 		for (let step = 0; step < TUTORIAL_MAX_STEPS; step++) {
 			const hasNext = await ctx.evaluate<boolean>(
 				`[...document.querySelectorAll(${JSON.stringify(BUTTON)})].some((b) => b.textContent.trim() === "Next")`,
