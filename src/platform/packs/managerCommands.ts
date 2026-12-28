@@ -120,7 +120,8 @@ function sendPackCommand(broker: PackBroker, data: Record<string, unknown>): boo
 	if (typeof data.id !== "string") throw new Error("id must be a string");
 	if (!isInteger(data.tabId)) throw new Error("tabId must be an integer");
 	if (!isAppCommand(data.command)) throw new Error("command must be an app command");
-	broker.pushCommandToPack(data.id, data.tabId, data.command as AppCommand);
+	const delivered = broker.pushCommandToPack(data.id, data.tabId, data.command as AppCommand);
+	if (delivered === 0) throw new Error(`The pack "${data.id}" is not running in this tab.`);
 	return true;
 }
 

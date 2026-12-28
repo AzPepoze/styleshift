@@ -135,8 +135,18 @@ test("removePack disconnects the removed pack's ports and no other pack's", asyn
 	await runManagerCommand(broker, "removePack", { id: "a" });
 	expect(portA.disconnected).toBe(true);
 	expect(portB.disconnected).toBe(false);
-	await runManagerCommand(broker, "sendPackCommand", { id: "a", tabId: 1, command: "toggle_settings" });
+	await expect(
+		runManagerCommand(broker, "sendPackCommand", { id: "a", tabId: 1, command: "toggle_settings" }),
+	).rejects.toThrow('The pack "a" is not running in this tab.');
 	expect(portA.posted).toEqual([]);
+});
+
+test("sendPackCommand says the pack is not running when no port of it is in the tab", async () => {
+	const broker = createPackBroker(memoryStore([installedPack("a", "tok-a")]));
+	await connectPack(broker, "tok-a", 2);
+	await expect(
+		runManagerCommand(broker, "sendPackCommand", { id: "a", tabId: 1, command: "toggle_settings" }),
+	).rejects.toThrow('The pack "a" is not running in this tab.');
 });
 
 test("a pack installed again under a removed id starts with no data and no old port", async () => {

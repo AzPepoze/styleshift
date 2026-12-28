@@ -41,7 +41,8 @@ export type PackBroker = {
 	store: PackStore;
 	handleRequest(raw: unknown, background: BackgroundHandler): Promise<PackReply>;
 	acceptPort(port: chrome.runtime.Port): void;
-	pushCommandToPack(packId: string, tabId: number, command: AppCommand): void;
+	/** Sends the command to every open port of the pack in the tab. Returns how many ports got it. */
+	pushCommandToPack(packId: string, tabId: number, command: AppCommand): number;
 	pushStorageChanges(changes: Record<string, chrome.storage.StorageChange>): void;
 	/** Disconnects every open port of one pack and forgets them. */
 	disconnectPack(packId: string): void;
@@ -156,11 +157,13 @@ export function createPackBroker(source: PackStore): PackBroker {
 		return runStorageCommand(command, { ...storage, key: packStorageKey(pack.id) });
 	}
 
-	function send(port: chrome.runtime.Port, message: PortPush): void {
+	function send(port: chrome.runtime.Port, message: PortPush): boolean {
 		try {
 			port.postMessage(message);
+			return true;
 		} catch {
 			ports.forEach((set) => set.delete(port));
+			return false;
 		}
 	}
 
@@ -202,9 +205,11 @@ export function createPackBroker(source: PackStore): PackBroker {
 		},
 
 		pushCommandToPack(packId, tabId, command) {
+			let delivered = 0;
 			for (const port of ports.get(packId) ?? []) {
-				if (port.sender?.tab?.id === tabId) send(port, { command });
+				if (port.sender?.tab?.id === tabId && send(port, { command })) delivered += 1;
 			}
+			return delivered;
 		},
 
 		disconnectPack(packId) {
