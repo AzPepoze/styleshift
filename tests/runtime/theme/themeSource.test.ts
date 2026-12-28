@@ -30,7 +30,8 @@ test("a store config gives the default theme source when the definition has none
 		const source = getThemeSource();
 		expect(source).not.toBeNull();
 		expect(source.origins).toEqual(STORE.origins);
-		expect(source.previewUrl("abc")).toBe("https://store.example/themes/abc");
+		expect(source.themeUrl("abc")).toBe("https://store.example/themes/abc");
+		expect(source.previewUrl("abc")).toBe("https://store.example/preview?id=abc");
 	} finally {
 		delete globalThis.STYLESHIFT_CONFIG.store;
 	}

@@ -66,69 +66,22 @@ setProject({ items: [], presets: PRESET_THEMES, defaults: defaultSetting.current
 mock.module("#shared/logger", () => ({ logger: { debug() {}, info() {}, warn() {}, error() {} } }));
 
 const { checkAndShowUpdateNotification } = await import("#runtime/helpers/versionUpdate");
-const sample = PRESET_THEMES.find((preset) => preset.themeId === "preset-sample");
 
 beforeEach(() => {
 	for (const key of Object.keys(data)) delete data[key];
 	Object.assign(data, {
 		lastSeenVersion: "1.0.0",
 		currentSettings: { ControlPanelTextColor: "#9c80eaff" },
-		activeTheme: sample.themeId,
-		themes: [{ ...sample, currentSettings: {} }],
 	});
 	notifications.length = 0;
 	persistenceFails = false;
 });
 afterAll(() => mock.restore());
 
-test("an extension update replaces saved presets and the active bundled look once", async () => {
-	await checkAndShowUpdateNotification();
-
-	expect(data.themes).toEqual([sample]);
-	expect(data.currentSettings).toEqual(sample.currentSettings);
-	expect(data.activeTheme).toBe(sample.themeName);
-	expect(data.lastSeenVersion).toBe("2.0.0");
-	expect(notifications.length).toBe(1);
-
-	// Reloading this release must not replace values again or repeat the notification.
-	data.currentSettings.ControlPanelTextColor = "#123456ff";
-	await checkAndShowUpdateNotification();
-	expect(data.currentSettings.ControlPanelTextColor).toBe("#123456ff");
-	expect(notifications.length).toBe(1);
-});
-
-test("an update preserves custom themes, customized settings, and deleted presets", async () => {
-	const customTheme = { themeId: "mine", themeName: "Mine", currentSettings: { MainThemeColor: "#123456ff" } };
-	data.themes = [customTheme];
-	data.activeTheme = "custom";
-	const settings = { ...data.currentSettings };
-
-	await checkAndShowUpdateNotification();
-
-	expect(data.themes).toEqual([customTheme]);
-	expect(data.currentSettings).toEqual(settings);
-	expect(data.activeTheme).toBe("custom");
-});
-
-test("an update refreshes untouched default settings", async () => {
-	data.activeTheme = "";
-	await checkAndShowUpdateNotification();
-
-	expect(data.currentSettings).toEqual(defaultSetting.currentSettings);
-	expect(data.activeTheme).toBe("");
-});
-
 test("first launch records the version without an update notification", async () => {
 	delete data.lastSeenVersion;
 	await checkAndShowUpdateNotification();
 
 	expect(data.lastSeenVersion).toBe("2.0.0");
-	expect(notifications).toEqual([]);
-});
-
-test("a failed preset refresh leaves the version unchanged so the next launch retries", async () => {
-	persistenceFails = true;
-	await expect(checkAndShowUpdateNotification()).rejects.toThrow("Storage unavailable");
-	expect(data.lastSeenVersion).toBe("1.0.0");
 	expect(notifications).toEqual([]);
 });

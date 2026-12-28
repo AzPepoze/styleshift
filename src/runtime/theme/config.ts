@@ -3,6 +3,7 @@
 // ============================
 
 // Read from the build-time config on each call, so nothing is read at import time.
+// Only defaultSource.ts and this file read the store config.
 
 export function hasStore(): boolean {
 	return STYLESHIFT_CONFIG.store !== undefined;
@@ -18,10 +19,6 @@ export function storeApiUrl(): string {
 
 export function storeUrl(): string {
 	return STYLESHIFT_CONFIG.store?.url ?? "";
-}
-
-export function storeDiscoverUrl(): string {
-	return STYLESHIFT_CONFIG.store?.discover ?? "";
 }
 
 export function storeSubmitUrl(): string {
