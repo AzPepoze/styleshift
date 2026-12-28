@@ -3,18 +3,30 @@
 	"version": "1.0.0",
 	"private": true,
 	"type": "module",
-	"license": "MIT",
+	"bin": {
+		"styleshift": "./cli/main.ts"
+	},
+	"exports": {
+		".": {
+			"types": "./types/index.d.ts",
+			"default": "./src/index.ts"
+		},
+		"./tsconfig": "./tsconfig.project.json"
+	},
 	"imports": {
 		"#index": "./src/index.ts",
 		"#*.svelte.ts": "./src/*.svelte.ts",
 		"#*.svelte": "./src/*.svelte",
 		"#*": "./src/*.ts"
 	},
+	"license": "MIT",
 	"scripts": {
 		"prepare": "node .husky/install.mjs",
-		"build": "bun cli/build.ts --project app",
-		"build:prod": "bun cli/build.ts --project app --production",
-		"check": "bun cli/check.ts",
+		"build": "bun cli/main.ts build --project app",
+		"build:prod": "bun cli/main.ts build --project app --production",
+		"check": "bun cli/main.ts check",
+		"types": "bun cli/main.ts types",
+		"test": "bun test",
 		"format": "prettier --write ."
 	},
 	"dependencies": {
@@ -30,6 +42,7 @@
 		"codemirror": "^6.0.2",
 		"concurrently": "^10.0.6",
 		"dotenv": "^18.0.9",
+		"dts-bundle-generator": "^10.0.0",
 		"esbuild": "^0.28.2",
 		"esbuild-svelte": "^0.9.5",
 		"fs-extra": "^11.4.1",

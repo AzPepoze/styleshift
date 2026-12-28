@@ -1,7 +1,7 @@
 // @ts-nocheck -- Bun's test globals are not part of the extension TypeScript program.
 import { expect, test } from "bun:test";
 import * as path from "path";
-import { extractMetadata } from "../../cli/builder-metadata";
+import { extractMetadata } from "../../cli/shared/metadata-build";
 
 const FIXTURE = path.join(import.meta.dir, "../utils/fixtures/sampleFunctions.ts");
 const entries = extractMetadata([FIXTURE]);
