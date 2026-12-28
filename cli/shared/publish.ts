@@ -13,11 +13,17 @@ const ORIGIN = "origin";
 // Helpers
 // ============================
 
+/** Git sets GIT_* variables when it runs hooks. They would point these commands at another repository, so they are dropped. */
+function environmentWithoutGitVariables(): NodeJS.ProcessEnv {
+	return Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_")));
+}
+
 function git(dir: string, args: string[], input?: string): string {
 	const output = execFileSync("git", ["-C", dir, ...args], {
 		encoding: "utf8",
 		input,
 		stdio: ["pipe", "pipe", "pipe"],
+		env: environmentWithoutGitVariables(),
 	});
 	return output.trim();
 }

@@ -6,12 +6,15 @@ import * as path from "path";
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { PACK_BRANCH, publishPack } from "../../cli/shared/publish";
 
+// Git hooks export GIT_* variables (such as GIT_INDEX_FILE) that would point these test repos at the real one.
+const CLEAN_ENV = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_")));
+
 let root: string;
 let work: string;
 let bare: string;
 
 function git(dir: string, args: string[]): string {
-	return execFileSync("git", ["-C", dir, ...args], { encoding: "utf8" }).trim();
+	return execFileSync("git", ["-C", dir, ...args], { encoding: "utf8", env: CLEAN_ENV }).trim();
 }
 
 function writePack(name: string, content: string): string {
@@ -25,13 +28,13 @@ beforeAll(() => {
 	work = path.join(root, "project");
 	bare = path.join(root, "remote.git");
 	fs.mkdirSync(work);
-	execFileSync("git", ["init", "-q", "-b", "main", work]);
+	execFileSync("git", ["init", "-q", "-b", "main", work], { env: CLEAN_ENV });
 	git(work, ["config", "user.name", "Test"]);
 	git(work, ["config", "user.email", "test@example.invalid"]);
 	fs.writeFileSync(path.join(work, "README.md"), "project\n");
 	git(work, ["add", "README.md"]);
 	git(work, ["commit", "-q", "-m", "chore: initial"]);
-	execFileSync("git", ["init", "-q", "--bare", bare]);
+	execFileSync("git", ["init", "-q", "--bare", bare], { env: CLEAN_ENV });
 	git(work, ["remote", "add", "origin", bare]);
 	git(work, ["push", "-q", "origin", "main"]);
 });
