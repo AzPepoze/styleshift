@@ -67,11 +67,19 @@ export function buildNames(id: string, store: StoreNameOverrides = {}): StyleShi
 	};
 }
 
+/** The CSS variable a setting writes when it has no varCss: `--<project id>-<setting id>`, or `--<setting id>` when the project keeps that name. */
+export function buildDefaultVarName(id: string, settingId: string, keepVariables: string[] = []): string {
+	const keptName = `--${settingId}`;
+	if (keepVariables.includes(keptName)) return keptName;
+	return `--${id}-${settingId}`;
+}
+
 declare global {
 	// Replaced by esbuild `define` with the project's JSON config. Tests set it on globalThis.
 	const STYLESHIFT_CONFIG: {
 		id: string;
 		name: string;
+		keepVariables?: string[];
 		store?: {
 			origins: string[];
 			api: string;
@@ -83,6 +91,9 @@ declare global {
 }
 
 export const names: StyleShiftNames = buildNames(STYLESHIFT_CONFIG.id, STYLESHIFT_CONFIG.store);
+
+/** CSS variable names the project keeps from before the project-id prefix rule. */
+export const projectKeepVariables: string[] = STYLESHIFT_CONFIG.keepVariables ?? [];
 
 /** Display name from the project config, used in titles and text. */
 export const projectName: string = STYLESHIFT_CONFIG.name;

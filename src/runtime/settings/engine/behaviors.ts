@@ -1,5 +1,6 @@
 import { executeSettingScript } from "../../execution/controller";
 import { getFromStorage } from "../../storage/manager";
+import { buildDefaultVarName, names, projectKeepVariables } from "../../names";
 import { logger } from "#shared/logger";
 import { getSettingById } from "../registry/items";
 import { createStylesheet } from "../stylesheet/styleSheet";
@@ -17,6 +18,11 @@ function tryExecute(setting: ScriptableSetting | undefined, scriptName: ScriptNa
 		logger.debug("settings", `Executing ${scriptName} for ${setting.id}`);
 		executeSettingScript(setting, scriptName, value);
 	}
+}
+
+/** The variable a color or number setting writes: its varCss, or the default name of its id. */
+function settingVarName(setting: { id: string; varCss?: string }): string {
+	return setting.varCss || buildDefaultVarName(names.cssPrefix, setting.id, projectKeepVariables);
 }
 
 function getLatestSetting<T extends Setting>(setting: T): T {
@@ -97,7 +103,7 @@ export const SETTING_TYPE_BEHAVIORS = {
 			const value = await getFromStorage(currentSetting.id);
 
 			if (stylesheet) {
-				const varName = currentSetting.varCss || `--${currentSetting.id}`;
+				const varName = settingVarName(currentSetting);
 				stylesheet.textContent =
 					`:root{${varName}: ${value}${currentSetting.unit || "px"}}` +
 					resolveConstantCss(currentSetting.constantCss, value);
@@ -147,7 +153,7 @@ export const SETTING_TYPE_BEHAVIORS = {
 			const value = await getFromStorage(currentSetting.id);
 			activeSettingsState[currentSetting.id] = value;
 
-			const varName = currentSetting.varCss || `--${currentSetting.id}`;
+			const varName = settingVarName(currentSetting);
 			stylesheet.textContent = `:root{${varName}: ${value}}` + resolveConstantCss(currentSetting.constantCss, value);
 			logger.debug("settings", `CSS updated for ${currentSetting.id}:`, stylesheet.textContent);
 
