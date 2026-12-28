@@ -4,6 +4,7 @@ import type { ConsoleLine, Driver } from "./driver";
 import { OUT_DIR, type BrowserName, lastErrorNote, waitFor } from "./launch";
 import { appCommandScript } from "./runner";
 import { SAVES_SCENARIOS } from "./scenarios-saves";
+import { EDITOR_SCENARIOS } from "./scenarios-editor";
 
 // ============================
 // Config
@@ -18,7 +19,7 @@ const WINDOW = ".styleshift-window-container";
 const SIDEBAR_ITEM = ".styleshift-sidebar-item-wrapper";
 const DEMO_CSS_SETTING = "Enable demo CSS";
 const DEMO_CSS_ID = "EnableDemoCss";
-const STORED_SETTINGS_SCRIPT = `chrome.storage.local.get(null).then((all) => JSON.stringify(all))`;
+export const STORED_SETTINGS_SCRIPT = `chrome.storage.local.get(null).then((all) => JSON.stringify(all))`;
 const DEMO_COLOR_SETTING = "Demo color";
 const DEMO_MODE_SETTING = "Demo mode";
 const PROJECT_SETTINGS = [DEMO_CSS_SETTING, DEMO_COLOR_SETTING, DEMO_MODE_SETTING];
@@ -443,6 +444,7 @@ const hostUntouched: Scenario = {
 
 export const SCENARIOS: Scenario[] = [
 	...SAVES_SCENARIOS,
+	...EDITOR_SCENARIOS,
 	settingsOpen,
 	settingApplies,
 	settingsNav,
