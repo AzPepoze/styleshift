@@ -389,7 +389,7 @@ const HOST_PROBE_MARKUP = [
 const HOST_PROBE_ID = "host-probes";
 
 /** JS: puts the host probe markup at the end of the page, replacing an earlier copy. */
-function installHostProbesScript(): string {
+export function installHostProbesScript(): string {
 	return `(() => {
 		document.getElementById(${JSON.stringify(HOST_PROBE_ID)})?.remove();
 		const box = document.createElement("section");
@@ -404,7 +404,7 @@ function installHostProbesScript(): string {
  * JS: every computed property of every probe element, and of its ::before and ::after, keyed by
  * "<index> <tag>.<class> <pseudo> <property>". Nothing is picked by hand.
  */
-function hostProbeStylesScript(): string {
+export function hostProbeStylesScript(): string {
 	return `(() => {
 		const out = {};
 		const elements = [...document.querySelectorAll(${JSON.stringify(`#${HOST_PROBE_ID} *`)})];
@@ -443,7 +443,7 @@ export async function settledValues(
 	}
 }
 
-async function settledHostProbeStyles(ctx: ScenarioContext): Promise<Record<string, string>> {
+export async function settledHostProbeStyles(ctx: ScenarioContext): Promise<Record<string, string>> {
 	return settledValues(ctx.evaluate, hostProbeStylesScript());
 }
 

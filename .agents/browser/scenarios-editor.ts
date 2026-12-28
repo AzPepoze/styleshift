@@ -5,6 +5,10 @@ import {
 	type ScenarioContext,
 	clickByTextScript,
 	expect,
+	hostProbeStylesScript,
+	installHostProbesScript,
+	probeDifferences,
+	settledHostProbeStyles,
 	shownScript,
 } from "./scenarios";
 import { waitFor } from "./launch";
@@ -44,6 +48,9 @@ const OUTLINE_SET = `getComputedStyle(document.body).outlineColor === "rgb(1, 2,
 const UNSUPPORTED_TEXT = "Custom JavaScript needs User Scripts, which is not available here.";
 const NOTICE_COUNT = "__styleshiftUserCodeNotices";
 const STORAGE_TIMEOUT_MS = 15000;
+const AUTOCOMPLETE_TYPED = "body { col";
+const AUTOCOMPLETE_POPUP = ".styleshift-main .cm-tooltip-autocomplete";
+const PROBE_DIFFERENCES_SHOWN = 10;
 
 // ============================
 // Types
@@ -358,4 +365,44 @@ const editorJs: Scenario = {
 	},
 };
 
-export const EDITOR_SCENARIOS: Scenario[] = [editor, editorJs];
+/** Fails with the first probe styles that differ between two snapshots, each with its before and after value. */
+function expectSameProbeStyles(before: Record<string, string>, after: Record<string, string>, label: string): void {
+	const differences = probeDifferences(before, after);
+	expect(
+		differences.length === 0,
+		`${label}: ${differences.length} probe styles differ, first ${PROBE_DIFFERENCES_SHOWN}: ${differences.slice(0, PROBE_DIFFERENCES_SHOWN).join(" | ")}`,
+	);
+}
+
+async function readProbeStyles(ctx: ScenarioContext): Promise<Record<string, string>> {
+	return ctx.evaluate<Record<string, string>>(hostProbeStylesScript());
+}
+
+/** Closes the settings window with its toggle command and waits until it is no longer shown. */
+async function closeSettingsWindow(ctx: ScenarioContext): Promise<void> {
+	await ctx.command("toggle_settings");
+	await ctx.until(`!(${shownScript(SETTINGS_WINDOW)})`, "the settings window to close");
+}
+
+const editorHostUntouched: Scenario = {
+	name: "editor-host-untouched",
+	description:
+		"the code editor's autocomplete popup and the settings window keep every host probe style (and ::before/::after) of the test page",
+	async run(ctx) {
+		await ctx.act(installHostProbesScript());
+		const before = await settledHostProbeStyles(ctx);
+		expect(Object.keys(before).length > 0, "the host probes are on the page");
+		await setUpCheckbox(ctx);
+		await openEnableSection(ctx, "CSS");
+		await focusCodeEditor(ctx);
+		await ctx.d.type(AUTOCOMPLETE_TYPED);
+		await ctx.until(shownScript(AUTOCOMPLETE_POPUP), "the autocomplete popup");
+		await ctx.shot("editor-host-autocomplete", AUTOCOMPLETE_POPUP);
+		expectSameProbeStyles(before, await readProbeStyles(ctx), "with the autocomplete popup open");
+		await closeConfigWindow(ctx);
+		await closeSettingsWindow(ctx);
+		expectSameProbeStyles(before, await readProbeStyles(ctx), "after closing the editor and the settings window");
+	},
+};
+
+export const EDITOR_SCENARIOS: Scenario[] = [editor, editorJs, editorHostUntouched];
