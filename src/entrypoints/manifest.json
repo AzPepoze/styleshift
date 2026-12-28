@@ -16,5 +16,23 @@
 	"permissions": ["storage", "unlimitedStorage", "scripting"],
 	"background": {
 		"service_worker": "background.js"
+	},
+	"commands": {
+		"toggle_enable": {
+			"suggested_key": { "default": "Alt+Shift+E" },
+			"description": "Turn the extension on or off"
+		},
+		"toggle_dev_mode": {
+			"suggested_key": { "default": "Alt+Shift+D" },
+			"description": "Turn developer mode on or off"
+		},
+		"toggle_customize": {
+			"suggested_key": { "default": "Alt+Shift+C" },
+			"description": "Start or stop picking elements to customize"
+		},
+		"toggle_settings": {
+			"suggested_key": { "default": "Alt+Shift+S" },
+			"description": "Open or close the settings window"
+		}
 	}
 }
