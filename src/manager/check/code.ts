@@ -23,6 +23,7 @@ const ESCAPE_SHARE = 0.5;
 const BASE64_CHARACTER = /[A-Za-z0-9+/=]/g;
 const ESCAPE_SEQUENCE = /\\x[0-9a-fA-F]{2}|\\u[0-9a-fA-F]{4}/g;
 const PASSWORD_FIELD = /\btype\s*=\s*['"]?password\b/i;
+const HTML_WITH_CODE = /<script[\s>]|<[a-z][^>]*\son[a-z]+\s*=/i;
 const REMOTE_URL = /^(?:https?:)?\/\//i;
 const ELEMENT_URL_NAMES = ["src", "href"];
 const KEY_EVENTS = ["keydown", "keyup", "keypress", "input"];
@@ -448,6 +449,14 @@ const referenceRules: NodeRule = (node, scope) => {
 	return ref === undefined ? [] : refHits(ref);
 };
 
+/** The same names on an object the check can't identify, such as frame.contentWindow.fetch or a parameter that holds window. */
+const unknownObjectRules: NodeRule = (node, scope) => {
+	if (node.type !== "MemberExpression" || hostOf(node.object, scope) !== undefined) return [];
+	const name = staticName(node, scope);
+	const rule = REF_RULES.find((candidate) => name !== undefined && candidate.names.includes(name));
+	return rule === undefined ? [] : [{ rule: rule.rule, detail: name }];
+};
+
 /** A page property read with a name that is only known while the code runs, such as window[name]. */
 const indirectRules: NodeRule = (node, scope) => {
 	if (node.type !== "MemberExpression" || !node.computed) return [];
@@ -480,6 +489,14 @@ function isKeyListener(node: Node, scope: Scope): boolean {
 	const callee = node.callee;
 	if (callee.type !== "MemberExpression" || staticName(callee, scope) !== "addEventListener") return false;
 	return KEY_EVENTS.includes(resolveString(node.arguments[0], scope) ?? "");
+}
+
+function createsScriptElement(node: Node, scope: Scope): boolean {
+	const callee = node.callee;
+	if (callee.type !== "MemberExpression") return false;
+	const tag = node.arguments[staticName(callee, scope) === "createElementNS" ? 1 : 0];
+	const isCreateCall = ["createElement", "createElementNS"].includes(staticName(callee, scope) ?? "");
+	return isCreateCall && resolveString(tag, scope)?.toLowerCase() === "script";
 }
 
 function isElementUrlCall(node: Node, scope: Scope): boolean {
@@ -519,11 +536,11 @@ function reflectHits(node: Node, scope: Scope): Hit[] {
 	return isPageHost(host) ? [{ rule: "indirect" }] : [];
 }
 
-/** Calls: a function built from text, a timer given text, a key listener, an attribute set to a remote URL, and reads by Reflect.get. */
+/** Calls: a function built from text, a new script element, a timer given text, a key listener, an attribute set to a remote URL, and reads by Reflect.get. */
 const callRules: NodeRule = (node, scope) => {
 	if (node.type !== "CallExpression" && node.type !== "NewExpression") return [];
 	const hits: Hit[] = [];
-	if (runsTextOnCall(node, scope)) hits.push({ rule: "run-text" });
+	if (runsTextOnCall(node, scope) || createsScriptElement(node, scope)) hits.push({ rule: "run-text" });
 	if (isRunTextCall(node, scope) && node.arguments.some((argument: Node) => containsAtob(argument, scope))) {
 		hits.push({ rule: "hidden-code" });
 	}
@@ -584,13 +601,14 @@ function isHiddenText(text: string, raw: string): boolean {
 	return base64Count / text.length >= BASE64_SHARE || escapeCount / raw.length >= ESCAPE_SHARE;
 }
 
-/** Text: a password field selector, a long encoded string, and an outside address. */
+/** Text: a password field selector, HTML that carries code, a long encoded string, and an outside address. */
 const literalRules: NodeRule = (node, scope) => {
 	if (!LITERAL_TYPES.includes(node.type)) return [];
 	const text = resolveString(node, scope);
 	if (text === undefined) return [];
 	const hits: Hit[] = [];
 	if (PASSWORD_FIELD.test(text)) hits.push({ rule: "passwords" });
+	if (HTML_WITH_CODE.test(text)) hits.push({ rule: "run-text" });
 	if (isHiddenText(text, scope.code.slice(node.start, node.end))) hits.push({ rule: "hidden-code" });
 	for (const host of addressHosts(text)) hits.push({ rule: "address", detail: host });
 	return hits;
@@ -609,6 +627,7 @@ const comparisonRules: NodeRule = (node, scope) => {
 
 const NODE_RULES: NodeRule[] = [
 	referenceRules,
+	unknownObjectRules,
 	indirectRules,
 	callRules,
 	assignmentRules,

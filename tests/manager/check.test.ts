@@ -64,7 +64,6 @@ test("network flags fetch, its aliases and the other request APIs", () => {
 test("network leaves ordinary names and local URLs alone", () => {
 	expectMisses("network", [
 		`const fetchCount = 1; console.log(fetchCount);`,
-		`api.fetch("/x");`,
 		`const options = { fetch: 1 };`,
 		`img.src = "/local.png";`,
 		`img.src = "data:image/png;base64,AAAA";`,
@@ -362,4 +361,27 @@ test("address reports each outside host once, and skips the w3 namespace", () =>
 test("network, cookies and page-storage findings carry the API name", () => {
 	expect(findingOf(codePack(`localStorage.getItem("a");`), "page-storage").detail).toBe("localStorage");
 	expect(findingOf(codePack(`new WebSocket("wss://a.example/");`), "network").detail).toBe("WebSocket");
+});
+
+test("a page API read from an object the check can't identify is still reported", () => {
+	expectHits("network", [
+		`api.fetch("/x");`,
+		`frame.contentWindow.fetch("/x");`,
+		`(function (w) { w.fetch("/x"); })(window);`,
+		`[window][0].fetch("/x");`,
+	]);
+	expectMisses("network", [`api.fetchCount();`, `const options = { fetch: 1 };`]);
+});
+
+test("run-text flags a new script element and HTML that carries code", () => {
+	expectHits("run-text", [
+		`document.createElement("script");`,
+		`box.innerHTML = "<img src=x onerror=alert(1)>";`,
+		`box.innerHTML = "<script>alert(1)</scr" + "ipt>";`,
+	]);
+	expectMisses("run-text", [
+		`document.createElement("div");`,
+		`box.innerHTML = "<p class='on'>Turned on = yes</p>";`,
+		`console.log("script");`,
+	]);
 });

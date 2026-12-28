@@ -104,6 +104,12 @@ test("updateReasons: an existing kind of finding in a new place is not new", () 
 	expect(reasonsFor({ ...CODE_PACK, code: 'fetch("/a");' }, { ...CODE_PACK, code: 'fetch("/b");' })).toEqual([]);
 });
 
+test("updateReasons: contacting a new website is new-finding, a known one is not", () => {
+	const before = { ...CODE_PACK, code: 'fetch("https://a.example/one");' };
+	expect(reasonsFor(before, { ...CODE_PACK, code: 'fetch("https://a.example/two");' })).toEqual([]);
+	expect(reasonsFor(before, { ...CODE_PACK, code: 'fetch("https://b.example/one");' })).toEqual(["new-finding"]);
+});
+
 test("updateReasons: a new info finding alone is not new-finding", () => {
 	const reasons = reasonsFor(CODE_PACK, { ...CODE_PACK, matches: ["<all_urls>"] });
 	expect(reasons).toEqual(["more-sites"]);
