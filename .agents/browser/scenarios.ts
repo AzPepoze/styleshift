@@ -4,6 +4,7 @@ import type { ConsoleLine, Driver } from "./driver";
 import { OUT_DIR, type BrowserName, lastErrorNote, waitFor } from "./launch";
 import { type BuildEntry, type ExtensionInfo, TEST_PROJECT, appCommandScript } from "./runner";
 import { SAVES_SCENARIOS } from "./scenarios-saves";
+import { MULTI_SCENARIOS } from "./scenarios-multi";
 
 // ============================
 // Config
@@ -473,6 +474,7 @@ export const SCENARIOS: Scenario[] = [
 	optionsPage,
 	uiIsolated,
 	hostUntouched,
+	...MULTI_SCENARIOS,
 ];
 
 // ============================
