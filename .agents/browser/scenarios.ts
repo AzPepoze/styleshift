@@ -3,6 +3,7 @@ import path from "path";
 import type { ConsoleLine, Driver } from "./driver";
 import { OUT_DIR, type BrowserName } from "./launch";
 import { appCommandScript } from "./runner";
+import { SAVES_SCENARIOS } from "./scenarios-saves";
 
 // ============================
 // Config
@@ -317,6 +318,7 @@ const uiIsolated: Scenario = {
 };
 
 export const SCENARIOS: Scenario[] = [
+	...SAVES_SCENARIOS,
 	settingsOpen,
 	settingApplies,
 	settingsNav,

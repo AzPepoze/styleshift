@@ -28,7 +28,7 @@ import { mount, unmount } from "svelte";
 import LivePreviewBar from "./views/LivePreviewBar.svelte";
 import { removedScriptsMessage } from "./themeModel";
 import { groupTagsByCategory, type Tag } from "#runtime/theme/parser";
-import { showUserConfirmation } from "#ui/window/windowFactory";
+import { showUserConfirmation, updateAllUiComponents } from "#ui/window/windowFactory";
 
 // ============================
 // Config
@@ -150,6 +150,7 @@ export class ThemeManagerController {
 			createNotification({ icon: "palette", title: "Save Loaded", content: `"${save.name}" is applied.` });
 		});
 		this.busySaveId = null;
+		await updateAllUiComponents();
 	}
 
 	async rename(save: Save) {
@@ -232,8 +233,9 @@ export class ThemeManagerController {
 					await restore();
 					const { showThemeManager } = await import("./themeManagerService");
 					await showThemeManager();
+					await updateAllUiComponents();
 				},
-				onKeep: async () => {
+				onApply: async () => {
 					await this.endPreview(instance, mountPoint);
 					await restore();
 					await apply();

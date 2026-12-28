@@ -38,4 +38,6 @@ const tutorialSteps = [
 	{ id: "last", tier: "core", title: "Last step", accent: "#8b7cf6", body: "The last test step.", bullets: [] },
 ];
 
-defineExtension({ items: [lookCategory], tutorial: { steps: tutorialSteps } });
+const presets = [{ id: "clean", name: "Clean", settings: { DemoColor: "#ff00ff" } }];
+
+defineExtension({ items: [lookCategory], presets, tutorial: { steps: tutorialSteps } });

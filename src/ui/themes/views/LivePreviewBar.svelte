@@ -5,9 +5,11 @@
 	let {
 		themeName,
 		onCancel,
+		onApply,
 	}: {
 		themeName: string;
 		onCancel: () => void;
+		onApply: () => void;
 	} = $props();
 </script>
 
@@ -21,6 +23,10 @@
 		<div class="actions-section">
 			<button class="cancel-btn" onclick={onCancel} title="Cancel preview" aria-label="Cancel preview">
 				<Icon name="close" size={16} />
+			</button>
+			<button class="apply-btn" onclick={onApply} title="Apply this look" aria-label="Apply this look">
+				<Icon name="check" size={16} />
+				<span>Apply</span>
 			</button>
 		</div>
 	</div>
@@ -85,6 +91,22 @@
 			cursor: pointer;
 			transition: all 0.2s ease;
 			border: none;
+		}
+
+		.apply-btn {
+			display: inline-flex;
+			align-items: center;
+			gap: 6px;
+			height: 30px;
+			padding: 0 14px;
+			border: 0;
+			border-radius: 15px;
+			background: var(--styleshift-theme-0);
+			color: #ffffff;
+			font: inherit;
+			font-size: 13px;
+			font-weight: 600;
+			cursor: pointer;
 		}
 
 		.cancel-btn {
