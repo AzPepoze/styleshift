@@ -112,7 +112,7 @@ async function listTargets(port: number): Promise<DevToolsTarget[]> {
 }
 
 /** Runs one expression in a DevTools target over its own socket and returns the value. */
-async function evaluateInTarget<T>(wsUrl: string, expression: string): Promise<T> {
+export async function evaluateInTarget<T>(wsUrl: string, expression: string): Promise<T> {
 	const ws = await openSocket(wsUrl);
 	try {
 		const reply = new Promise<any>((resolve) => {
