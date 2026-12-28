@@ -7,6 +7,7 @@ import { getBaseItems } from "./baseItems";
 import { attachBehaviorToSetting } from "../engine/functions";
 import { type Category, type Setting } from "../types/styleshiftTypes";
 import { logger } from "#shared/logger";
+import { resolveAddOnItems } from "./addOnItems";
 import { getCategoryLabel } from "./category";
 
 const highlightColors = [`255, 109, 109`, `167, 242, 255`, `255, 167, 248`, `188, 167, 255`, `255, 241, 167`];
@@ -91,13 +92,7 @@ export async function updateStyleShiftItems() {
 	styleshiftItems.Default = [...getBaseItems(), ...getProject().items];
 
 	const storedAddOn = await getRootValue("addOnItems");
-	if (storedAddOn && Array.isArray(storedAddOn) && storedAddOn.length > 0) {
-		logger.debug("settings", "Loading add-on items from storage");
-		styleshiftItems.AddOn = storedAddOn;
-	} else {
-		logger.debug("settings", "No add-on items in storage, using defaults");
-		styleshiftItems.AddOn = getProject().addOnItems ?? [];
-	}
+	styleshiftItems.AddOn = resolveAddOnItems(storedAddOn, getProject().addOnItems);
 
 	autoAddHightlight(getAllStyleShiftItems());
 	getSettingsList(true);

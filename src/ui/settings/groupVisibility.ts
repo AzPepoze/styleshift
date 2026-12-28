@@ -19,6 +19,8 @@ export function startsHidden(setting: Setting): boolean {
 
 // Settings above the first header belong to no group.
 export function visibleGroupHeaders(settings: Setting[], isHidden: (setting: Setting) => boolean): Set<Setting> {
+	// A category of headers only (the version line) has no settings to judge its headers by, so they all show.
+	if (settings.every(isGroupHeader)) return new Set(settings);
 	const visible = new Set<Setting>();
 	let header: Setting | null = null;
 	let headerHasVisible = false;

@@ -43,6 +43,8 @@ export interface Driver {
 	goto(url: string): Promise<void>;
 	reload(): Promise<void>;
 	evaluate<T>(expression: string): Promise<T>;
+	/** Types text into the focused element as real input (a CodeMirror editor takes it). */
+	type(text: string): Promise<void>;
 	key(name: string): Promise<void>;
 	screenshot(file: string): Promise<void>;
 	/** Runs `open` (a click that opens a file dialog) and answers that dialog with these files. */
@@ -50,8 +52,8 @@ export interface Driver {
 	/** Runs an expression in the background page of the extension with this manifest name. */
 	extensionEvaluate<T>(expression: string): Promise<T>;
 	consoleLines(): ConsoleLine[];
-	/** Moves the driver to the tab whose address contains `urlPart` (Firefox only; the tab is opened by the page). */
-	switchToTab?(urlPart: string): Promise<void>;
+	/** Moves the driver to the tab whose address contains `urlPart`. Later calls run in that tab. */
+	switchToTab(urlPart: string): Promise<void>;
 	close(): Promise<void>;
 }
 
@@ -127,8 +129,8 @@ async function evaluateInTarget<T>(wsUrl: string, expression: string): Promise<T
 			}),
 		);
 		const message = await callWithTimeout(reply, "extension evaluate");
-		if (message.result?.exceptionDetails)
-			throw new Error(`Extension script failed: ${message.result.exceptionDetails.text}`);
+		const failure = message.result?.exceptionDetails;
+		if (failure) throw new Error(`Extension script failed: ${failure.exception?.description ?? failure.text}`);
 		return message.result?.result?.value as T;
 	} finally {
 		ws.close();
@@ -191,12 +193,17 @@ function consoleFromCdp(method: string, params: any, target: string): ConsoleLin
 	return null;
 }
 
-export async function connectChromium(port: number, extensionName: string | null): Promise<Driver> {
-	const pages = (await listTargets(port)).filter((target) => target.type === "page");
-	const created =
-		pages[0] ?? (await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: "PUT" })).json());
-	const ws = await openSocket(created.webSocketDebuggerUrl);
-	const lines: ConsoleLine[] = [];
+/** One attached page: its request sender and the contexts it has. */
+interface ChromiumPage {
+	send: CdpSend;
+	contexts: ContextMap;
+	eventWaiters: EventWaiters;
+	close(): void;
+}
+
+/** Opens a socket to one page and turns on the domains the driver uses. Console lines of every page go to `lines`. */
+async function attachChromiumPage(wsUrl: string, lines: ConsoleLine[]): Promise<ChromiumPage> {
+	const ws = await openSocket(wsUrl);
 	const contexts: ContextMap = new Map();
 	const eventWaiters: EventWaiters = new Map();
 	const pending = new Map<number, Pending>();
@@ -221,6 +228,15 @@ export async function connectChromium(port: number, extensionName: string | null
 
 	await send("Emulation.setDeviceMetricsOverride", { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
 	for (const domain of ["Page", "Runtime", "Log"]) await send(`${domain}.enable`);
+	return { send, contexts, eventWaiters, close: () => ws.close() };
+}
+
+export async function connectChromium(port: number, extensionName: string | null): Promise<Driver> {
+	const pages = (await listTargets(port)).filter((target) => target.type === "page");
+	const created =
+		pages[0] ?? (await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: "PUT" })).json());
+	const lines: ConsoleLine[] = [];
+	let page = await attachChromiumPage(created.webSocketDebuggerUrl, lines);
 
 	const waitLoaded = () =>
 		waitFor(async () => (await driver.evaluate<string>("document.readyState")) === "complete", "the page to load");
@@ -228,15 +244,15 @@ export async function connectChromium(port: number, extensionName: string | null
 	const driver: Driver = {
 		browser: "chromium",
 		async goto(url) {
-			await send("Page.navigate", { url });
+			await page.send("Page.navigate", { url });
 			await waitLoaded();
 		},
 		async reload() {
-			await send("Page.reload");
+			await page.send("Page.reload");
 			await waitLoaded();
 		},
 		async evaluate<T>(expression: string) {
-			const result = await send("Runtime.evaluate", {
+			const result = await page.send("Runtime.evaluate", {
 				expression,
 				returnByValue: true,
 				awaitPromise: true,
@@ -245,18 +261,25 @@ export async function connectChromium(port: number, extensionName: string | null
 			if (result.exceptionDetails) throw new Error(`Page script failed: ${result.exceptionDetails.text}`);
 			return result.result?.value as T;
 		},
+		async type(text) {
+			await page.send("Input.insertText", { text });
+		},
 		async key(name) {
 			const keyInfo = CHROME_KEYS[name] ?? { key: name, code: name, keyCode: name.charCodeAt(0) };
-			await send("Input.dispatchKeyEvent", { type: "keyDown", windowsVirtualKeyCode: keyInfo.keyCode, ...keyInfo });
-			await send("Input.dispatchKeyEvent", { type: "keyUp", windowsVirtualKeyCode: keyInfo.keyCode, ...keyInfo });
+			await page.send("Input.dispatchKeyEvent", {
+				type: "keyDown",
+				windowsVirtualKeyCode: keyInfo.keyCode,
+				...keyInfo,
+			});
+			await page.send("Input.dispatchKeyEvent", { type: "keyUp", windowsVirtualKeyCode: keyInfo.keyCode, ...keyInfo });
 		},
 		async screenshot(file) {
-			const shot = await send("Page.captureScreenshot", { format: "png" });
+			const shot = await page.send("Page.captureScreenshot", { format: "png" });
 			await Bun.write(file, Buffer.from(shot.data, "base64"));
 		},
 		async extensionEvaluate<T>(expression: string) {
 			if (!extensionName) throw new Error("This browser has no extension loaded");
-			await wakeWorker(send, contexts, extensionName);
+			await wakeWorker(page.send, page.contexts, extensionName);
 			const wsUrl = await waitFor(
 				() => findChromiumWorker(port, extensionName).catch(() => null),
 				"the extension background worker",
@@ -266,19 +289,29 @@ export async function connectChromium(port: number, extensionName: string | null
 		consoleLines() {
 			return [...lines];
 		},
+		async switchToTab(urlPart) {
+			const target = await waitFor(
+				async () =>
+					(await listTargets(port)).find((entry) => entry.type === "page" && entry.url.includes(urlPart)) ?? null,
+				`a tab with ${urlPart}`,
+			);
+			page.close();
+			page = await attachChromiumPage(target.webSocketDebuggerUrl!, lines);
+			await waitLoaded();
+		},
 		async setFiles(open, files) {
-			await send("Page.setInterceptFileChooserDialog", { enabled: true });
+			await page.send("Page.setInterceptFileChooserDialog", { enabled: true });
 			try {
-				const chooser = waitForEvent(eventWaiters, "Page.fileChooserOpened");
+				const chooser = waitForEvent(page.eventWaiters, "Page.fileChooserOpened");
 				await open();
 				const { backendNodeId } = await chooser;
-				await send("DOM.setFileInputFiles", { files, backendNodeId });
+				await page.send("DOM.setFileInputFiles", { files, backendNodeId });
 			} finally {
-				await send("Page.setInterceptFileChooserDialog", { enabled: false });
+				await page.send("Page.setInterceptFileChooserDialog", { enabled: false });
 			}
 		},
 		async close() {
-			ws.close();
+			page.close();
 		},
 	};
 	await waitLoaded();
@@ -310,6 +343,11 @@ function findDebuggerPort(browserPort: number): number {
 		if (flagAt !== -1) return Number(parts[flagAt + 1]);
 	}
 	throw new Error(`Could not find the Firefox debugger port of the browser on port ${browserPort}`);
+}
+
+/** The BiDi tab entry whose address contains `urlPart`, or null. */
+function findContext(tree: any, urlPart: string): any {
+	return tree.contexts.find((entry: any) => entry.url.includes(urlPart)) ?? null;
 }
 
 export async function connectFirefox(port: number, extensionName: string | null): Promise<Driver> {
@@ -370,6 +408,13 @@ export async function connectFirefox(port: number, extensionName: string | null)
 			if (result.type === "exception") throw new Error(`Page script failed: ${result.exceptionDetails?.text}`);
 			return unwrapValue(result.result) as T;
 		},
+		async type(text) {
+			const actions = [...text].flatMap((char) => [
+				{ type: "keyDown", value: char },
+				{ type: "keyUp", value: char },
+			]);
+			await send("input.performActions", { context, actions: [{ type: "key", id: "keyboard", actions }] });
+		},
 		async key(name) {
 			const value = BIDI_KEYS[name] ?? name;
 			const actions = [
@@ -403,11 +448,11 @@ export async function connectFirefox(port: number, extensionName: string | null)
 			await send("input.setFiles", { context, element: { sharedId: element.sharedId }, files });
 		},
 		async switchToTab(urlPart) {
-			const tree = await waitFor(async () => {
-				const reply = await send("browsingContext.getTree", {});
-				return reply.contexts.some((entry: any) => entry.url.includes(urlPart)) ? reply : null;
-			}, `a tab with ${urlPart}`);
-			context = tree.contexts.find((entry: any) => entry.url.includes(urlPart)).context;
+			const entry = await waitFor(
+				async () => findContext(await send("browsingContext.getTree", {}), urlPart),
+				`a tab with ${urlPart}`,
+			);
+			context = entry.context;
 		},
 		async close() {
 			await send("session.end", {}).catch(() => {});

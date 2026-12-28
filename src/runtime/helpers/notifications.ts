@@ -4,7 +4,7 @@ import { mount, unmount } from "svelte";
 import { logger } from "#shared/logger";
 import Icon from "#ui/settings/views/base/Icon.svelte";
 import { settingsUi } from "#ui/settings/settingsApi";
-import { globalNotificationContainer, playUiAnimation } from "#ui/window/windowFactory";
+import { notificationContainerReady, playUiAnimation } from "#ui/window/windowFactory";
 
 /**
  * Shows a short notification in the extension's UI to tell the user something.
@@ -33,7 +33,10 @@ export async function createNotification({
 	if (variant !== "info") {
 		notificationFrame.classList.add(`styleshift-notification-${variant}`);
 	}
-	setTimeout(() => globalNotificationContainer.append(notificationFrame), 1);
+	let isClosed = false;
+	void notificationContainerReady.then((container) => {
+		if (!isClosed) container.append(notificationFrame);
+	});
 
 	let iconUi: any = null;
 	const iconTarget = document.createElement("div");
@@ -73,6 +76,7 @@ export async function createNotification({
 	setContent(content);
 
 	async function close() {
+		isClosed = true;
 		await playUiAnimation(notificationFrame, "Notification-Hide");
 		if (iconUi) unmount(iconUi);
 		notificationFrame.remove();

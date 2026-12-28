@@ -78,8 +78,7 @@
 		if (setting.id) {
 			await setAndSave(setting, value);
 			triggerSettingUpdate(setting.id);
-		}
-		if (typeof setting.updateFunction === "function") {
+		} else if (typeof setting.updateFunction === "function") {
 			logger.debug("ui", `[Dropdown] Executing updateFunction for setting: ${setting.id || "no-id"}`);
 			(setting.updateFunction as Function)(value);
 		}

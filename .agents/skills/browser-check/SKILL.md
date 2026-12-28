@@ -32,10 +32,13 @@ Engine class names are built with the project id as prefix (`styleshift-` become
 
 ## Scenarios
 
-Defined in `.agents/browser/scenarios.ts`: `settings-open`, `setting-applies`, `settings-nav`, `themes`, `customize`, `tutorial`, `options-page`. A scenario fails on any error line in the console.
+Defined in `.agents/browser/scenarios.ts`: `settings-open`, `setting-applies`, `settings-nav`, `themes`, `customize`, `tutorial`, `options-page`, `ui-isolated`, `host-untouched`. A scenario fails on any error line in the console.
+
+`options-page` opens the settings page from the settings window, changes a value there, checks it is in extension storage, then reloads the normal page and checks it shows the value. The driver moves between tabs with `switchToTab(urlPart)`.
 
 ## Notes
 
 - A session file lives in `out/browser/session-<browser>.json`. A session that died leaves the file behind; `status` shows it as not running and `stop` removes it.
-- Firefox `options-page` cannot navigate to `moz-extension:` URLs through BiDi; that scenario fails on Firefox.
+- Firefox starts with `MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1` (test profile only, set in `launch.ts`), so BiDi evaluates and captures on extension pages.
+- The driver's `type(text)` sends real text input to the focused element (CDP `Input.insertText`, BiDi key actions).
 - The test page is `.agents/browser/page/`, with host probe elements (`.cm-editor`, `.material-icons`, ...) for host-style checks.

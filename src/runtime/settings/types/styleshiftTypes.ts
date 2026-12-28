@@ -209,6 +209,8 @@ export type Setting = (
 
 			value: string;
 
+			constantCss?: string | SettingCssCallback;
+
 			updateFunction?: string | SettingValueCallback<string>;
 
 			editable?: boolean;
