@@ -176,6 +176,8 @@ const appPage: Scenario = {
 		await ctx.until(FONT_SET, "the page font");
 		await clickSettingCheckbox(ctx, SCROLLBARS_SETTING);
 		await ctx.until(SCROLLBARS_SET, "the hidden scrollbars");
+		await ctx.act(clickByTextScript(SIDEBAR_ITEM, PAGE_CATEGORY));
+		await ctx.until(shownElementScript(settingFrameScript(ZOOM_SETTING)), "the Page category to scroll into view");
 		await ctx.shot("app-page-settings", WINDOW);
 
 		await ctx.d.reload();
