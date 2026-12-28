@@ -3,14 +3,13 @@ import * as fs from "fs";
 import * as path from "path";
 import { compileModule, type PreprocessorGroup } from "svelte/compiler";
 import type { Plugin } from "esbuild";
+import { scopeNames } from "../../src/shared/scopeNames";
 import { SRC } from "./paths";
 
 // ============================
 // Config
 // ============================
 
-/** The token framework sources use for every engine-owned name. The build replaces it with the project id. */
-const RESERVED_TOKEN = /\bstyleshift-(?=[a-z])/g;
 const SCRIPT_FILTER = /\.ts$/;
 const SVELTE_MODULE = /\.svelte\.ts$/;
 
@@ -18,10 +17,7 @@ const SVELTE_MODULE = /\.svelte\.ts$/;
 // Helpers
 // ============================
 
-/** Replaces the reserved token with "<id>-" in one source text. */
-export function scopeNames(source: string, id: string): string {
-	return source.replace(RESERVED_TOKEN, `${id}-`);
-}
+export { scopeNames };
 
 /** True for files inside the framework's src folder. Project files are never scoped. */
 export function isFrameworkFile(filePath: string): boolean {

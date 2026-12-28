@@ -6,4 +6,5 @@ export default defineConfig({
 	version: "1.0.0",
 	matches: ["<all_urls>"],
 	entry: "src/index.ts",
+	packs: true,
 });

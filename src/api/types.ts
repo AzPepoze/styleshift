@@ -41,6 +41,8 @@ export type StyleShiftConfig = {
 	allFrames?: boolean;
 	workers?: Record<string, string>;
 	assets?: string;
+	/** Builds the shared pack runtime (runtime/pack-runtime.js) that installed packs run on. */
+	packs?: boolean;
 	store?: StoreConfig;
 	manifest?: Record<string, unknown>;
 };

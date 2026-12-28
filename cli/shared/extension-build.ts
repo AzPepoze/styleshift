@@ -24,6 +24,11 @@ const CONTENT_SCRIPT_NAME = "styleshift.js";
 const CSS_NAME = "style.css";
 const BUILD_DIR_NAME = "build";
 const TEMP_DIR_NAME = "temp";
+const PACK_RUNTIME_ENTRY = path.join(ENTRYPOINTS, "pack-runtime.ts");
+const PACK_RUNTIME_DIR_NAME = "runtime";
+const PACK_RUNTIME_NAME = "pack-runtime.js";
+/** The engine's own names. The pack runtime keeps them: each pack scopes them when it registers. */
+const FRAMEWORK_ID = "styleshift";
 
 // ============================
 // Types
@@ -89,13 +94,13 @@ function commonBuildOptions(options: BuildOptions) {
 	};
 }
 
-/** Framework files load with the project's names: scripts through the plugin, .svelte files before their compile. */
-function frameworkPlugins(options: BuildOptions) {
+/** Framework files load with the given id's names: scripts through the plugin, .svelte files before their compile. */
+function frameworkPlugins(id: string) {
 	return [
-		scopeNamesPlugin(options.project.config.id),
+		scopeNamesPlugin(id),
 		esbuildSvelte({
 			compilerOptions: createSvelteCompilerOptions(),
-			preprocess: scopeNamesPreprocessor(options.project.config.id),
+			preprocess: scopeNamesPreprocessor(id),
 		}),
 	];
 }
@@ -107,7 +112,7 @@ async function bundleContentScript(options: BuildOptions, tempDir: string, build
 		outfile: path.join(buildDir, CONTENT_SCRIPT_NAME),
 		format: "iife",
 		external: EXTERNALS,
-		plugins: frameworkPlugins(options),
+		plugins: frameworkPlugins(options.project.config.id),
 		loader: LOADERS,
 		assetNames: "assets/[name]",
 	});
@@ -117,8 +122,24 @@ async function bundleBackground(options: BuildOptions, buildDir: string) {
 	await esbuild.build({
 		...commonBuildOptions(options),
 		entryPoints: [path.join(ENTRYPOINTS, "background.ts")],
-		plugins: frameworkPlugins(options),
+		plugins: frameworkPlugins(options.project.config.id),
 		outfile: path.join(buildDir, "background.js"),
+	});
+}
+
+/** The shared pack runtime: one iife with the whole engine, names left as the framework's own. */
+async function bundlePackRuntime(options: BuildOptions, buildDir: string) {
+	const runtimeDir = path.join(buildDir, PACK_RUNTIME_DIR_NAME);
+	ensureDir(runtimeDir);
+	await esbuild.build({
+		bundle: true,
+		platform: "browser",
+		format: "iife",
+		minify: options.isProduction,
+		entryPoints: [PACK_RUNTIME_ENTRY],
+		external: EXTERNALS,
+		plugins: frameworkPlugins(FRAMEWORK_ID),
+		outfile: path.join(runtimeDir, PACK_RUNTIME_NAME),
 	});
 }
 
@@ -262,6 +283,7 @@ export async function buildExtension(options: BuildOptions) {
 	buildMetadata(buildDir);
 	await bundleBackground(options, buildDir);
 	await bundleContentScript(options, tempDir, buildDir);
+	if (project.config.packs) await bundlePackRuntime(options, buildDir);
 	await bundleWorkers(options, buildDir);
 	writeManifest(options, buildDir);
 
