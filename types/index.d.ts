@@ -495,6 +495,7 @@ export type Setting = (
 			name: string;
 			description?: string;
 			value: string;
+			constantCss?: string | SettingCssCallback;
 			updateFunction?: string | SettingValueCallback<string>;
 			editable?: boolean;
 	  }

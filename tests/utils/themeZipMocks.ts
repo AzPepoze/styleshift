@@ -17,7 +17,7 @@ const VALUE_EXPORTS = {
 	hasAttemptedDevModuleLoad: false,
 	activeSettingsState: new Map(),
 	settingUpdateHandlers: new Map(),
-	globalNotificationContainer: null,
+	notificationContainerReady: Promise.resolve(null),
 	DEFAULT_ANIMATION_DURATION_MS: 0,
 	logger: { debug: noop, info: noop, warn: noop, error: noop },
 	setLoggerConfig: noop,
@@ -128,7 +128,7 @@ const MODULE_EXPORTS = {
 	],
 	"#ui/window/windowFactory": [
 		"createStyleShiftWindow",
-		"globalNotificationContainer",
+		"notificationContainerReady",
 		"DEFAULT_ANIMATION_DURATION_MS",
 		"playUiAnimation",
 		"triggerWindowShowAnimation",

@@ -47,6 +47,8 @@ export interface Driver {
 	type(text: string): Promise<void>;
 	key(name: string): Promise<void>;
 	screenshot(file: string): Promise<void>;
+	/** Runs `open` (a click that opens a file dialog) and answers that dialog with these files. */
+	setFiles(open: () => Promise<void>, files: string[]): Promise<void>;
 	/** Runs an expression in the background page of the extension with this manifest name. */
 	extensionEvaluate<T>(expression: string): Promise<T>;
 	consoleLines(): ConsoleLine[];
@@ -77,6 +79,21 @@ function callWithTimeout<T>(promise: Promise<T>, label: string): Promise<T> {
 		setTimeout(() => reject(new Error(`Timed out: ${label}`)), CALL_TIMEOUT_MS),
 	);
 	return Promise.race([promise, timer]);
+}
+
+/** The waiters of one connection: the next event with a method resolves its waiter, once. */
+type EventWaiters = Map<string, (params: any) => void>;
+
+function resolveEventWaiter(waiters: EventWaiters, message: any): void {
+	const resolve = waiters.get(message.method);
+	if (!resolve) return;
+	waiters.delete(message.method);
+	resolve(message.params);
+}
+
+/** Waits for the next event with this method, or rejects after the call timeout. */
+function waitForEvent(waiters: EventWaiters, method: string): Promise<any> {
+	return callWithTimeout(new Promise<any>((resolve) => waiters.set(method, resolve)), method);
 }
 
 // ============================
@@ -180,6 +197,7 @@ function consoleFromCdp(method: string, params: any, target: string): ConsoleLin
 interface ChromiumPage {
 	send: CdpSend;
 	contexts: ContextMap;
+	eventWaiters: EventWaiters;
 	close(): void;
 }
 
@@ -187,11 +205,13 @@ interface ChromiumPage {
 async function attachChromiumPage(wsUrl: string, lines: ConsoleLine[]): Promise<ChromiumPage> {
 	const ws = await openSocket(wsUrl);
 	const contexts: ContextMap = new Map();
+	const eventWaiters: EventWaiters = new Map();
 	const pending = new Map<number, Pending>();
 	let nextId = 0;
 	ws.onmessage = (event) => {
 		const message = JSON.parse(String(event.data));
 		if (message.id && pending.has(message.id)) pending.get(message.id)!(message);
+		if (message.method) resolveEventWaiter(eventWaiters, message);
 		if (message.method === "Runtime.executionContextCreated") {
 			contexts.set(message.params.context.id, message.params.context.name);
 		}
@@ -208,7 +228,7 @@ async function attachChromiumPage(wsUrl: string, lines: ConsoleLine[]): Promise<
 
 	await send("Emulation.setDeviceMetricsOverride", { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
 	for (const domain of ["Page", "Runtime", "Log"]) await send(`${domain}.enable`);
-	return { send, contexts, close: () => ws.close() };
+	return { send, contexts, eventWaiters, close: () => ws.close() };
 }
 
 export async function connectChromium(port: number, extensionName: string | null): Promise<Driver> {
@@ -279,6 +299,17 @@ export async function connectChromium(port: number, extensionName: string | null
 			page = await attachChromiumPage(target.webSocketDebuggerUrl!, lines);
 			await waitLoaded();
 		},
+		async setFiles(open, files) {
+			await page.send("Page.setInterceptFileChooserDialog", { enabled: true });
+			try {
+				const chooser = waitForEvent(page.eventWaiters, "Page.fileChooserOpened");
+				await open();
+				const { backendNodeId } = await chooser;
+				await page.send("DOM.setFileInputFiles", { files, backendNodeId });
+			} finally {
+				await page.send("Page.setInterceptFileChooserDialog", { enabled: false });
+			}
+		},
 		async close() {
 			page.close();
 		},
@@ -325,9 +356,11 @@ export async function connectFirefox(port: number, extensionName: string | null)
 	const pending = new Map<number, Pending>();
 	let nextId = 0;
 	let context = "";
+	const eventWaiters: EventWaiters = new Map();
 	ws.onmessage = (event) => {
 		const message = JSON.parse(String(event.data));
 		if (message.id && pending.has(message.id)) pending.get(message.id)!(message);
+		if (message.type === "event") resolveEventWaiter(eventWaiters, message);
 		if (message.type === "event" && message.method === "log.entryAdded") {
 			const params = message.params;
 			lines.push({
@@ -406,6 +439,13 @@ export async function connectFirefox(port: number, extensionName: string | null)
 		},
 		consoleLines() {
 			return [...lines];
+		},
+		async setFiles(open, files) {
+			await send("session.subscribe", { events: ["input.fileDialogOpened"], contexts: [context] });
+			const dialog = waitForEvent(eventWaiters, "input.fileDialogOpened");
+			await open();
+			const { element } = await dialog;
+			await send("input.setFiles", { context, element: { sharedId: element.sharedId }, files });
 		},
 		async switchToTab(urlPart) {
 			const entry = await waitFor(

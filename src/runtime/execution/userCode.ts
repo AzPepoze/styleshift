@@ -2,6 +2,7 @@ import { createNotification } from "../helpers/notifications";
 import { getPlatform } from "../../platform/platform";
 import { logger } from "#shared/logger";
 import { projectName } from "../names";
+import type { SettingValue } from "../settings/types/styleshiftTypes";
 
 // ============================
 // Config
@@ -30,18 +31,22 @@ function notifyUserCodeUnsupported(settingId: string): void {
 // ============================
 
 /**
- * Runs the code of one setting. A function runs directly. A string is user code and goes to the platform,
+ * Runs the code of one setting; an updateFunction gets the setting's value. A function runs directly. A string is user code and goes to the platform,
  * which may refuse it (see notifyUserCodeUnsupported).
  */
-export async function runSettingCode(code: string | Function | undefined, settingId: string): Promise<void> {
+export async function runSettingCode(
+	code: string | Function | undefined,
+	settingId: string,
+	value?: SettingValue,
+): Promise<void> {
 	if (!code) return;
 
 	if (typeof code === "function") {
-		code();
+		code(value);
 		return;
 	}
 
-	const result = await getPlatform().runUserCode({ code, settingId });
+	const result = await getPlatform().runUserCode({ code, settingId, value });
 	if (!("reason" in result)) return;
 	if (result.reason === "unsupported") {
 		notifyUserCodeUnsupported(settingId);

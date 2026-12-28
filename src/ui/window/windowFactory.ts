@@ -119,12 +119,8 @@ export async function createStyleShiftWindow({
 	};
 }
 
-export let globalNotificationContainer: HTMLElement;
-
-/**
- * Self-initializing notification layer.
- */
-(async () => {
+/** The element notifications are added to. The layer builds itself once the page has a head. */
+export const notificationContainerReady: Promise<HTMLElement> = (async () => {
 	await getDocumentHead();
 	const notificationOverlay = settingsUi.fillScreen(false);
 	notificationOverlay.classList.add("styleshift-main");
@@ -135,13 +131,14 @@ export let globalNotificationContainer: HTMLElement;
 		(await getDocumentBody()).append(notificationOverlay);
 	}, 1);
 
-	globalNotificationContainer = document.createElement("div");
-	globalNotificationContainer.className = "styleshift-notification-container";
-	notificationOverlay.append(globalNotificationContainer);
+	const notificationContainer = document.createElement("div");
+	notificationContainer.className = "styleshift-notification-container";
+	notificationOverlay.append(notificationContainer);
 
 	const taskbarMountPoint = document.createElement("div");
 	notificationOverlay.append(taskbarMountPoint);
 	settingsUi.renderTaskbar(taskbarMountPoint);
+	return notificationContainer;
 })();
 
 export const DEFAULT_ANIMATION_DURATION_MS = 250;

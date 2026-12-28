@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { logger } from "#shared/logger";
-	import { getFromStorage } from "#runtime/storage/manager";
+	import { followSettingValue } from "./settingValue.svelte.ts";
 	import { triggerSettingUpdate } from "#runtime/settings/engine/functions";
 	import type { Setting } from "#runtime/settings/types/styleshiftTypes";
 	import { setAndSave } from "../../settingsApi";
@@ -19,14 +19,13 @@
 
 	let value = $state("");
 
-	async function init() {
-		if (setting.id) {
-			value = await getFromStorage(setting.id);
-		} else {
-			value = setting.value;
-		}
-	}
-	init();
+	if (!setting.id) value = setting.value;
+	followSettingValue(
+		() => setting.id,
+		(storedValue) => {
+			value = storedValue;
+		},
+	);
 
 	const _name = $derived(setting.name);
 	const _description = $derived(setting.description);

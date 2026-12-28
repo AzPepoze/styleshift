@@ -4,17 +4,18 @@ import { logger } from "#shared/logger";
 import { getSettingById } from "../registry/items";
 import { createStylesheet } from "../stylesheet/styleSheet";
 import { evaluateConditionAsync } from "./conditions";
+import { resolveConstantCss } from "./constantCss";
 import { activeSettingsState } from "./functions";
 import { registerSettingListener } from "./listeners";
-import type { Option, Setting, SettingByType, SettingRequirements } from "../types/styleshiftTypes";
+import type { Option, Setting, SettingByType, SettingRequirements, SettingValue } from "../types/styleshiftTypes";
 
 type ScriptName = "setupFunction" | "updateFunction" | "enableFunction" | "disableFunction" | "uiFunction";
 type ScriptableSetting = (Setting | Option) & { id?: string };
 
-function tryExecute(setting: ScriptableSetting | undefined, scriptName: ScriptName) {
+function tryExecute(setting: ScriptableSetting | undefined, scriptName: ScriptName, value?: SettingValue) {
 	if (setting && setting[scriptName]) {
 		logger.debug("settings", `Executing ${scriptName} for ${setting.id}`);
-		executeSettingScript(setting, scriptName);
+		executeSettingScript(setting, scriptName, value);
 	}
 }
 
@@ -30,7 +31,30 @@ function initBase(setting: Setting, needsStylesheet = true) {
 	return stylesheet;
 }
 
+/** Settings whose value has no CSS variable or options: their CSS and updateFunction follow the stored value. */
+async function attachTextValue(setting: SettingByType<"textInput" | "selectorInput">) {
+	const stylesheet = initBase(setting, "constantCss" in setting);
+
+	async function applyTextValue() {
+		const currentSetting = getLatestSetting(setting);
+		const value = await getFromStorage(currentSetting.id);
+		if (stylesheet && "constantCss" in currentSetting) {
+			stylesheet.textContent = resolveConstantCss(currentSetting.constantCss, value);
+		}
+
+		if (activeSettingsState[currentSetting.id] === value) return;
+		activeSettingsState[currentSetting.id] = value;
+		tryExecute(currentSetting, "updateFunction", value);
+	}
+
+	applyTextValue();
+	return applyTextValue;
+}
+
 export const SETTING_TYPE_BEHAVIORS = {
+	["textInput"]: attachTextValue,
+	["selectorInput"]: attachTextValue,
+
 	["checkbox"]: async function (setting: SettingByType<"checkbox">) {
 		const stylesheet = initBase(setting)!;
 
@@ -57,7 +81,7 @@ export const SETTING_TYPE_BEHAVIORS = {
 			}
 			activeSettingsState[currentSetting.id] = currentValue;
 
-			tryExecute(currentSetting, "updateFunction");
+			tryExecute(currentSetting, "updateFunction", currentValue);
 			tryExecute(currentSetting, currentValue ? "enableFunction" : "disableFunction");
 		}
 
@@ -75,12 +99,13 @@ export const SETTING_TYPE_BEHAVIORS = {
 			if (stylesheet) {
 				const varName = currentSetting.varCss || `--${currentSetting.id}`;
 				stylesheet.textContent =
-					`:root{${varName}: ${value}${currentSetting.unit || "px"}}` + (currentSetting.constantCss || "");
+					`:root{${varName}: ${value}${currentSetting.unit || "px"}}` +
+					resolveConstantCss(currentSetting.constantCss, value);
 				logger.debug("settings", `CSS updated for ${currentSetting.id}:`, stylesheet.textContent);
 			}
 
 			activeSettingsState[currentSetting.id] = value;
-			tryExecute(currentSetting, "updateFunction");
+			tryExecute(currentSetting, "updateFunction", value);
 		}
 
 		applySliderUpdate();
@@ -104,6 +129,7 @@ export const SETTING_TYPE_BEHAVIORS = {
 			const selectedOption = options.find((opt) => opt.value === value);
 
 			tryExecute(selectedOption, "enableFunction");
+			tryExecute(currentSetting, "updateFunction", value);
 
 			stylesheet.textContent = (currentSetting.constantCss || "") + (selectedOption?.enableCss || "");
 			logger.debug("settings", `CSS updated for ${currentSetting.id}:`, stylesheet.textContent);
@@ -122,10 +148,10 @@ export const SETTING_TYPE_BEHAVIORS = {
 			activeSettingsState[currentSetting.id] = value;
 
 			const varName = currentSetting.varCss || `--${currentSetting.id}`;
-			stylesheet.textContent = `:root{${varName}: ${value}}` + (currentSetting.constantCss || ``);
+			stylesheet.textContent = `:root{${varName}: ${value}}` + resolveConstantCss(currentSetting.constantCss, value);
 			logger.debug("settings", `CSS updated for ${currentSetting.id}:`, stylesheet.textContent);
 
-			tryExecute(currentSetting, "updateFunction");
+			tryExecute(currentSetting, "updateFunction", value);
 		}
 
 		applyColorUpdate();
@@ -141,10 +167,7 @@ export const SETTING_TYPE_BEHAVIORS = {
 			activeSettingsState[currentSetting.id] = value;
 
 			if (stylesheet) {
-				stylesheet.textContent =
-					(typeof currentSetting.constantCss === "function"
-						? currentSetting.constantCss(value)
-						: currentSetting.constantCss) || ``;
+				stylesheet.textContent = resolveConstantCss(currentSetting.constantCss, value);
 				logger.debug("settings", `CSS updated for ${currentSetting.id}:`, stylesheet.textContent);
 			}
 		}

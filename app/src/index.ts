@@ -1,4 +1,5 @@
 import { defineExtension, type Category } from "#index";
+import { DEFAULT_ZOOM, pageFontCss, pageZoomCss } from "./pageCss";
 
 const pageCategory: Category = {
 	category: { icon: "web", label: "Page" },
@@ -8,14 +9,12 @@ const pageCategory: Category = {
 			id: "PageZoom",
 			name: "Page zoom",
 			description: "Zooms the whole page. 100 leaves it unchanged.",
-			value: 100,
+			value: DEFAULT_ZOOM,
 			min: 50,
 			max: 200,
 			step: 5,
 			unit: "%",
-			updateFunction: (value) => {
-				document.documentElement.style.zoom = String(Number(value) / 100);
-			},
+			constantCss: pageZoomCss,
 		},
 		{
 			type: "textInput",
@@ -23,9 +22,7 @@ const pageCategory: Category = {
 			name: "Custom page font",
 			description: "Font family for the page text. Leave empty to keep the page font.",
 			value: "",
-			updateFunction: (value) => {
-				document.documentElement.style.fontFamily = String(value);
-			},
+			constantCss: pageFontCss,
 		},
 		{
 			type: "checkbox",

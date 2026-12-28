@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { sequencedTask } from "#runtime/helpers/utilities";
-	import { getFromStorage, getRootValue } from "#runtime/storage/manager";
+	import { getRootValue } from "#runtime/storage/manager";
+	import { followSettingValue } from "./settingValue.svelte.ts";
 	import { triggerSettingUpdate } from "#runtime/settings/engine/functions";
 	import type { Setting } from "#runtime/settings/types/styleshiftTypes";
 	import { setAndSave } from "../../settingsApi";
@@ -16,14 +17,13 @@
 
 	let value = $state("");
 
-	async function init() {
-		value = setting.value ?? "";
-		if (setting.id) {
-			const storedValue = await getFromStorage(setting.id);
-			if (storedValue !== undefined && storedValue !== null) value = storedValue;
-		}
-	}
-	init();
+	value = setting.value ?? "";
+	followSettingValue(
+		() => setting.id,
+		(storedValue) => {
+			value = storedValue;
+		},
+	);
 
 	$effect(() => {
 		if (!setting.id && setting.value !== undefined) {
@@ -38,8 +38,7 @@
 		if (setting.id) {
 			await setAndSave(setting, value);
 			await triggerSettingUpdate(setting.id);
-		}
-		if (typeof setting.updateFunction === "function") {
+		} else if (typeof setting.updateFunction === "function") {
 			await setting.updateFunction(value);
 		}
 	}
