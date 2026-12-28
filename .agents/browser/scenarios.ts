@@ -1,8 +1,8 @@
 /// <reference types="bun" />
 import path from "path";
 import type { ConsoleLine, Driver } from "./driver";
-import { OUT_DIR, type BrowserName } from "./launch";
-import { appCommandScript, closeBrowser, openBrowser } from "./runner";
+import { OUT_DIR, type BrowserName, lastErrorNote } from "./launch";
+import { appCommandScript } from "./runner";
 
 // ============================
 // Config
@@ -266,27 +266,21 @@ const tutorial: Scenario = {
 
 const optionsPage: Scenario = {
 	name: "options-page",
-	description: "the extension's settings page opens and a value changed there is saved",
+	description:
+		"the extension's settings page opens, and a value changed there is saved and reaches an open normal page",
 	async run(ctx) {
-		if (ctx.d.switchToTab) {
-			await openSettings(ctx);
-			await ctx.act(clickByTextScript(BUTTON, "Full Settings Page"));
-			await ctx.d.switchToTab("setting/styleshift.html");
-		} else {
-			const pageUrl = await ctx.d.extensionEvaluate<string>(`chrome.runtime.getURL("setting/styleshift.html")`);
-			await ctx.d.goto(pageUrl);
-		}
+		await openSettings(ctx);
+		await ctx.act(clickByTextScript(BUTTON, "Full Settings Page"));
+		await ctx.d.switchToTab("setting/styleshift.html");
 		await ctx.until(visibleScript(SETTINGS_WINDOW), "the settings window on the options page");
 		await ctx.shot("options-page", WINDOW);
 		await clickSettingCheckbox(ctx, DEMO_CSS_SETTING);
 		await ctx.until(
-			`[...document.querySelectorAll(".styleshift-setting-frame")].some((f) => f.textContent.includes(${JSON.stringify(DEMO_CSS_SETTING)}))`,
-			"the demo setting on the options page",
-		);
-		await ctx.until(
 			`${settingFrameScript(DEMO_CSS_SETTING)}.querySelector(".styleshift-switch-input").checked`,
 			"the demo checkbox to be on after the click",
 		);
+		await ctx.d.switchToTab(ctx.pageUrl);
+		await ctx.until(BODY_OUTLINE_SOLID, "the body outline on the open normal page");
 	},
 };
 
@@ -343,53 +337,81 @@ const uiIsolated: Scenario = {
 	},
 };
 
-const HOST_PROBES = [
-	".cm-editor",
-	".material-icons",
-	".arrow-icon",
-	".fullscreen",
-	".mini",
-	".control-btn",
-	".below-tooltip",
+/**
+ * Host markup in the page's own classes, one entry per selector that fa37575 scoped under the engine class.
+ * A class prefixed "styleshift-" takes the project id like every engine class name.
+ */
+const HOST_PROBE_MARKUP = [
+	`<div class="cm-editor"><div class="cm-content">Editor text</div></div>`,
+	`<span class="material-icons">home</span>`,
+	`<span class="arrow-icon">&#9660;</span>`,
+	`<div class="fullscreen">Fullscreen box</div>`,
+	`<div class="mini"><button class="control-btn">Control</button></div>`,
+	`<div class="below-tooltip">Tooltip text</div>`,
+	`<div class="quick-group-list">Group list</div>`,
+	`<div class="highlight-flash">Flash</div>`,
+	`<div class="selection-overlay tooltip-bottom"><div class="selector-tooltip">Tip</div></div>`,
+	`<div class="cm-tooltip-header"><span class="cm-tooltip-title">Title</span><span class="cm-tooltip-badge">Badge</span><div class="cm-tooltip-info">Info</div></div>`,
+	`<div class="cm-metadata-doc"><div class="cm-metadata-summary">Summary</div><div class="cm-metadata-tags"><div class="cm-metadata-tag-row"><span class="cm-metadata-tag">tag</span><div class="cm-metadata-tag-body">body</div></div><div class="cm-metadata-example-row"><code class="cm-metadata-example">example</code></div></div><span class="cm-metadata-type-badge">type</span></div>`,
+	`<div class="cm-tooltip cm-tooltip-autocomplete"><ul><li aria-selected="true"><span class="cm-completionLabel">Label</span><span class="cm-completionDetail">Detail</span><span class="cm-completionIcon"></span></li><li>Last</li></ul></div>`,
+	`<div class="cm-completionInfo">Completion info</div>`,
+	`<div class="cm-panels"><div class="cm-panels-top"><div class="cm-panel cm-search"><label>Find</label><input type="text" class="cm-textfield" placeholder="Find"><input type="checkbox"><button>Next</button><button name="close">x</button></div></div></div>`,
+	`<mark class="cm-searchMatch">match</mark><mark class="cm-searchMatch cm-searchMatch-selected">selected</mark>`,
+	`<div class="styleshift-setting-frame styleshift-setting-requirement-warning"><div class="styleshift-setting-row-content">Row</div></div>`,
 ];
-const HOST_PROBE_PROPERTIES = ["color", "font-family", "font-size", "position", "padding", "background"];
+const HOST_PROBE_ID = "host-probes";
 
-/** JS: computed values of the host probe properties for the first element of each probe selector. */
-function hostProbeStylesScript(): string {
+/** JS: puts the host probe markup at the end of the page, replacing an earlier copy. */
+function installHostProbesScript(): string {
 	return `(() => {
-		const probes = ${JSON.stringify(HOST_PROBES)};
-		const props = ${JSON.stringify(HOST_PROBE_PROPERTIES)};
-		return Object.fromEntries(probes.map((selector) => {
-			const el = document.querySelector(selector);
-			if (!el) return [selector, null];
-			const style = getComputedStyle(el);
-			return [selector, Object.fromEntries(props.map((name) => [name, style.getPropertyValue(name)]))];
-		}));
+		document.getElementById(${JSON.stringify(HOST_PROBE_ID)})?.remove();
+		const box = document.createElement("section");
+		box.id = ${JSON.stringify(HOST_PROBE_ID)};
+		box.innerHTML = ${JSON.stringify(HOST_PROBE_MARKUP.join(""))};
+		document.body.append(box);
+		return true;
 	})()`;
 }
 
-/** Host probe styles on the test page in a fresh browser that has no extension. */
-async function hostProbeStylesWithoutExtension(ctx: ScenarioContext): Promise<unknown> {
-	const opened = await openBrowser(ctx.browser, []);
-	try {
-		await opened.driver.goto(ctx.pageUrl);
-		return await opened.driver.evaluate(hostProbeStylesScript());
-	} finally {
-		await closeBrowser(opened);
-	}
+/**
+ * JS: every computed property of every probe element, and of its ::before and ::after, keyed by
+ * "<index> <tag>.<class> <pseudo> <property>". Nothing is picked by hand.
+ */
+function hostProbeStylesScript(): string {
+	return `(() => {
+		const out = {};
+		const elements = [...document.querySelectorAll(${JSON.stringify(`#${HOST_PROBE_ID} *`)})];
+		elements.forEach((el, index) => {
+			for (const pseudo of ["", "::before", "::after"]) {
+				const style = getComputedStyle(el, pseudo || null);
+				for (const name of style) out[index + " " + el.tagName + "." + el.className + " " + pseudo + " " + name] = style.getPropertyValue(name);
+			}
+		});
+		return out;
+	})()`;
+}
+
+/** The properties whose computed value differs between two probe snapshots, as "key: before -> after". */
+export function probeDifferences(before: Record<string, string>, after: Record<string, string>): string[] {
+	const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
+	return [...keys].filter((key) => before[key] !== after[key]).map((key) => `${key}: ${before[key]} -> ${after[key]}`);
 }
 
 const hostUntouched: Scenario = {
 	name: "host-untouched",
-	description: "the test page's host probes keep their computed styles with the settings window open",
+	description:
+		"the test page's host probes keep every computed style (and ::before/::after) with the settings window open",
 	async run(ctx) {
-		const withoutExtension = await hostProbeStylesWithoutExtension(ctx);
+		await ctx.act(installHostProbesScript());
+		const before = await ctx.evaluate<Record<string, string>>(hostProbeStylesScript());
 		await openSettings(ctx);
 		await ctx.until(shownScript(WINDOW), "the settings window");
-		const withExtension = await ctx.evaluate<unknown>(hostProbeStylesScript());
+		const after = await ctx.evaluate<Record<string, string>>(hostProbeStylesScript());
+		expect(Object.keys(before).length > 0, "the host probes are on the page");
+		const differences = probeDifferences(before, after);
 		expect(
-			JSON.stringify(withoutExtension) === JSON.stringify(withExtension),
-			`probe styles differ: without ${JSON.stringify(withoutExtension)} with ${JSON.stringify(withExtension)}`,
+			differences.length === 0,
+			`${differences.length} probe styles differ, first: ${differences.slice(0, 20).join(" | ")}`,
 		);
 	},
 };
@@ -436,10 +458,14 @@ export function scenarioContext(d: Driver, browser: BrowserName, pageUrl: string
 		},
 		async until(expression, label) {
 			const deadline = Date.now() + STEP_TIMEOUT_MS;
+			let lastError: unknown = null;
 			for (;;) {
-				const value = await evaluate<unknown>(expression).catch(() => false);
+				const value = await evaluate<unknown>(expression).catch((error) => {
+					lastError = error;
+					return false;
+				});
 				if (value) return;
-				if (Date.now() >= deadline) throw new Error(`Timed out waiting for ${label}`);
+				if (Date.now() >= deadline) throw new Error(`Timed out waiting for ${label}${lastErrorNote(lastError)}`);
 				await Bun.sleep(50);
 			}
 		},

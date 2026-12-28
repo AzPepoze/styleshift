@@ -1,6 +1,6 @@
 /// <reference types="bun" />
 import { readFileSync } from "fs";
-import { evaluateInExtension } from "./firefox-rdp";
+import { type RdpPacket, captureTabPng, evaluateInExtension, openTabConsole, type TabConsole } from "./firefox-rdp";
 import { portProcessIds, waitFor } from "./launch";
 
 // ============================
@@ -9,6 +9,7 @@ import { portProcessIds, waitFor } from "./launch";
 
 const CALL_TIMEOUT_MS = 15000;
 const CHROMIUM_EXTENSION_PREFIX = "chrome-extension://";
+const FIREFOX_EXTENSION_PREFIX = "moz-extension://";
 const CHROME_KEYS: Record<string, { key: string; code: string; keyCode: number }> = {
 	Escape: { key: "Escape", code: "Escape", keyCode: 27 },
 	Enter: { key: "Enter", code: "Enter", keyCode: 13 },
@@ -48,8 +49,8 @@ export interface Driver {
 	/** Runs an expression in the background page of the extension with this manifest name. */
 	extensionEvaluate<T>(expression: string): Promise<T>;
 	consoleLines(): ConsoleLine[];
-	/** Moves the driver to the tab whose address contains `urlPart` (Firefox only; the tab is opened by the page). */
-	switchToTab?(urlPart: string): Promise<void>;
+	/** Moves the driver to the tab whose address contains `urlPart`. Later calls run in that tab. */
+	switchToTab(urlPart: string): Promise<void>;
 	close(): Promise<void>;
 }
 
@@ -174,12 +175,16 @@ function consoleFromCdp(method: string, params: any, target: string): ConsoleLin
 	return null;
 }
 
-export async function connectChromium(port: number, extensionName: string | null): Promise<Driver> {
-	const pages = (await listTargets(port)).filter((target) => target.type === "page");
-	const created =
-		pages[0] ?? (await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: "PUT" })).json());
-	const ws = await openSocket(created.webSocketDebuggerUrl);
-	const lines: ConsoleLine[] = [];
+/** One attached page: its request sender and the contexts it has. */
+interface ChromiumPage {
+	send: CdpSend;
+	contexts: ContextMap;
+	close(): void;
+}
+
+/** Opens a socket to one page and turns on the domains the driver uses. Console lines of every page go to `lines`. */
+async function attachChromiumPage(wsUrl: string, lines: ConsoleLine[]): Promise<ChromiumPage> {
+	const ws = await openSocket(wsUrl);
 	const contexts: ContextMap = new Map();
 	const pending = new Map<number, Pending>();
 	let nextId = 0;
@@ -202,6 +207,15 @@ export async function connectChromium(port: number, extensionName: string | null
 
 	await send("Emulation.setDeviceMetricsOverride", { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
 	for (const domain of ["Page", "Runtime", "Log"]) await send(`${domain}.enable`);
+	return { send, contexts, close: () => ws.close() };
+}
+
+export async function connectChromium(port: number, extensionName: string | null): Promise<Driver> {
+	const pages = (await listTargets(port)).filter((target) => target.type === "page");
+	const created =
+		pages[0] ?? (await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: "PUT" })).json());
+	const lines: ConsoleLine[] = [];
+	let page = await attachChromiumPage(created.webSocketDebuggerUrl, lines);
 
 	const waitLoaded = () =>
 		waitFor(async () => (await driver.evaluate<string>("document.readyState")) === "complete", "the page to load");
@@ -209,15 +223,15 @@ export async function connectChromium(port: number, extensionName: string | null
 	const driver: Driver = {
 		browser: "chromium",
 		async goto(url) {
-			await send("Page.navigate", { url });
+			await page.send("Page.navigate", { url });
 			await waitLoaded();
 		},
 		async reload() {
-			await send("Page.reload");
+			await page.send("Page.reload");
 			await waitLoaded();
 		},
 		async evaluate<T>(expression: string) {
-			const result = await send("Runtime.evaluate", {
+			const result = await page.send("Runtime.evaluate", {
 				expression,
 				returnByValue: true,
 				awaitPromise: true,
@@ -228,16 +242,20 @@ export async function connectChromium(port: number, extensionName: string | null
 		},
 		async key(name) {
 			const keyInfo = CHROME_KEYS[name] ?? { key: name, code: name, keyCode: name.charCodeAt(0) };
-			await send("Input.dispatchKeyEvent", { type: "keyDown", windowsVirtualKeyCode: keyInfo.keyCode, ...keyInfo });
-			await send("Input.dispatchKeyEvent", { type: "keyUp", windowsVirtualKeyCode: keyInfo.keyCode, ...keyInfo });
+			await page.send("Input.dispatchKeyEvent", {
+				type: "keyDown",
+				windowsVirtualKeyCode: keyInfo.keyCode,
+				...keyInfo,
+			});
+			await page.send("Input.dispatchKeyEvent", { type: "keyUp", windowsVirtualKeyCode: keyInfo.keyCode, ...keyInfo });
 		},
 		async screenshot(file) {
-			const shot = await send("Page.captureScreenshot", { format: "png" });
+			const shot = await page.send("Page.captureScreenshot", { format: "png" });
 			await Bun.write(file, Buffer.from(shot.data, "base64"));
 		},
 		async extensionEvaluate<T>(expression: string) {
 			if (!extensionName) throw new Error("This browser has no extension loaded");
-			await wakeWorker(send, contexts, extensionName);
+			await wakeWorker(page.send, page.contexts, extensionName);
 			const wsUrl = await waitFor(
 				() => findChromiumWorker(port, extensionName).catch(() => null),
 				"the extension background worker",
@@ -247,8 +265,18 @@ export async function connectChromium(port: number, extensionName: string | null
 		consoleLines() {
 			return [...lines];
 		},
+		async switchToTab(urlPart) {
+			const target = await waitFor(
+				async () =>
+					(await listTargets(port)).find((entry) => entry.type === "page" && entry.url.includes(urlPart)) ?? null,
+				`a tab with ${urlPart}`,
+			);
+			page.close();
+			page = await attachChromiumPage(target.webSocketDebuggerUrl!, lines);
+			await waitLoaded();
+		},
 		async close() {
-			ws.close();
+			page.close();
 		},
 	};
 	await waitLoaded();
@@ -282,12 +310,34 @@ function findDebuggerPort(browserPort: number): number {
 	throw new Error(`Could not find the Firefox debugger port of the browser on port ${browserPort}`);
 }
 
+/** The console line of one packet from a tab's console. Returns null for other packets. */
+function consoleLineFromRdp(packet: RdpPacket): ConsoleLine | null {
+	if (packet.type === "consoleAPICall") {
+		const message = packet.message;
+		const args: any[] = message.arguments ?? [];
+		const text = args
+			.map((arg) => (typeof arg === "object" && arg !== null ? JSON.stringify(arg) : String(arg)))
+			.join(" ");
+		return { time: message.timeStamp, target: "tab", level: message.level, text };
+	}
+	if (packet.type === "pageError") {
+		return { time: packet.pageError.timeStamp, target: "tab", level: "exception", text: packet.pageError.errorMessage };
+	}
+	return null;
+}
+
+/** The BiDi tab entry whose address contains `urlPart`, or null. */
+function findContext(tree: any, urlPart: string): any {
+	return tree.contexts.find((entry: any) => entry.url.includes(urlPart)) ?? null;
+}
+
 export async function connectFirefox(port: number, extensionName: string | null): Promise<Driver> {
 	const ws = await openSocket(`ws://127.0.0.1:${port}/session`);
 	const lines: ConsoleLine[] = [];
 	const pending = new Map<number, Pending>();
 	let nextId = 0;
 	let context = "";
+	let tab: TabConsole | null = null;
 	ws.onmessage = (event) => {
 		const message = JSON.parse(String(event.data));
 		if (message.id && pending.has(message.id)) pending.get(message.id)!(message);
@@ -300,6 +350,10 @@ export async function connectFirefox(port: number, extensionName: string | null)
 				text: params.text ?? "",
 			});
 		}
+	};
+	const onTabPacket = (packet: RdpPacket) => {
+		const line = consoleLineFromRdp(packet);
+		if (line) lines.push(line);
 	};
 	const send = (method: string, params: Record<string, unknown> = {}) => {
 		const id = ++nextId;
@@ -328,6 +382,7 @@ export async function connectFirefox(port: number, extensionName: string | null)
 			await send("browsingContext.reload", { context, wait: "complete" });
 		},
 		async evaluate<T>(expression: string) {
+			if (tab) return (await tab.evaluate(expression)) as T;
 			const result = await send("script.evaluate", {
 				expression,
 				target: { context },
@@ -353,6 +408,10 @@ export async function connectFirefox(port: number, extensionName: string | null)
 			await send("input.performActions", { context, actions });
 		},
 		async screenshot(file) {
+			if (tab) {
+				await Bun.write(file, await captureTabPng(findDebuggerPort(port), tab.browsingContextID));
+				return;
+			}
 			const shot = await send("browsingContext.captureScreenshot", { context });
 			await Bun.write(file, Buffer.from(shot.data, "base64"));
 		},
@@ -364,13 +423,18 @@ export async function connectFirefox(port: number, extensionName: string | null)
 			return [...lines];
 		},
 		async switchToTab(urlPart) {
-			const tree = await waitFor(async () => {
-				const reply = await send("browsingContext.getTree", {});
-				return reply.contexts.some((entry: any) => entry.url.includes(urlPart)) ? reply : null;
-			}, `a tab with ${urlPart}`);
-			context = tree.contexts.find((entry: any) => entry.url.includes(urlPart)).context;
+			const entry = await waitFor(
+				async () => findContext(await send("browsingContext.getTree", {}), urlPart),
+				`a tab with ${urlPart}`,
+			);
+			context = entry.context;
+			tab?.close();
+			tab = entry.url.startsWith(FIREFOX_EXTENSION_PREFIX)
+				? await openTabConsole(findDebuggerPort(port), urlPart, onTabPacket)
+				: null;
 		},
 		async close() {
+			tab?.close();
 			await send("session.end", {}).catch(() => {});
 			ws.close();
 		},

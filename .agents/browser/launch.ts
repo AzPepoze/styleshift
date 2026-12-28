@@ -22,17 +22,28 @@ export type BrowserName = "chromium" | "firefox";
 // Helpers
 // ============================
 
-/** Polls `check` until it returns a value. Rejects after `timeoutMs`. Errors thrown by `check` count as "not yet". */
+/** The message of the last error a poll saw, or an empty string when it saw none. Polls keep retrying through errors. */
+export function lastErrorNote(error: unknown): string {
+	if (error === null) return "";
+	return ` (last error: ${String((error as Error).message ?? error)})`;
+}
+
+/** Polls `check` until it returns a value. Rejects after `timeoutMs`, naming the last error. Errors thrown by `check` count as "not yet". */
 export async function waitFor<T>(
 	check: () => Promise<T | null | undefined | false>,
 	label: string,
 	timeoutMs = PROCESS_TIMEOUT_MS,
 ): Promise<T> {
 	const deadline = Date.now() + timeoutMs;
+	let lastError: unknown = null;
 	for (;;) {
-		const value = await check().catch(() => null);
+		const value = await check().catch((error) => {
+			lastError = error;
+			return null;
+		});
 		if (value) return value;
-		if (Date.now() >= deadline) throw new Error(`Timed out after ${timeoutMs}ms waiting for ${label}`);
+		if (Date.now() >= deadline)
+			throw new Error(`Timed out after ${timeoutMs}ms waiting for ${label}${lastErrorNote(lastError)}`);
 		await Bun.sleep(POLL_MS);
 	}
 }

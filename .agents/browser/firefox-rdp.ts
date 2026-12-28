@@ -1,4 +1,6 @@
 /// <reference types="bun" />
+import { waitFor } from "./launch";
+
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // ============================
@@ -106,8 +108,11 @@ export function parseExtensionResult(text: string): unknown {
 // Connection
 // ============================
 
-/** Opens the debugger socket and waits for the greeting. */
-export async function connectRdp(port: number): Promise<RdpConnection> {
+/** Opens the debugger socket and waits for the greeting. `onPacket` sees every packet as it arrives. */
+export async function connectRdp(
+	port: number,
+	onPacket: (packet: RdpPacket) => void = () => {},
+): Promise<RdpConnection> {
 	const inbox: RdpPacket[] = [];
 	const reader = new FrameReader();
 	const socket = await Bun.connect({
@@ -115,7 +120,10 @@ export async function connectRdp(port: number): Promise<RdpConnection> {
 		port,
 		socket: {
 			data(_socket, chunk) {
-				inbox.push(...reader.push(new Uint8Array(chunk)));
+				for (const packet of reader.push(new Uint8Array(chunk))) {
+					onPacket(packet);
+					inbox.push(packet);
+				}
 			},
 			error() {},
 			close() {},
@@ -171,6 +179,80 @@ async function findBackgroundConsole(rdp: RdpConnection, addon: AddonTarget): Pr
 		TARGET_TIMEOUT_MS,
 	);
 	return available.target.consoleActor;
+}
+
+// ============================
+// Tab console
+// ============================
+
+/** A console of one tab. Firefox refuses script.evaluate on extension pages, so the tab is run through its console actor. */
+export interface TabConsole {
+	browsingContextID: number;
+	evaluate(expression: string): Promise<unknown>;
+	close(): void;
+}
+
+/** The tab whose address contains `urlPart`. Polls the tab list until that tab is open. */
+async function findTab(rdp: RdpConnection, urlPart: string): Promise<{ actor: string; browsingContextID: number }> {
+	return waitFor(async () => {
+		rdp.send({ to: "root", type: "listTabs" });
+		const listing = await rdp.take((packet) => Array.isArray(packet.tabs), "the tab list");
+		return listing.tabs.find((tab: any) => tab.url?.includes(urlPart)) ?? null;
+	}, `a tab with ${urlPart}`);
+}
+
+const PNG_DATA_URL_PREFIX = "data:image/png;base64,";
+
+/** A PNG of one tab, taken by the screenshot actor of the root. Works where BiDi needs system access. */
+export async function captureTabPng(debuggerPort: number, browsingContextID: number): Promise<Buffer> {
+	const rdp = await connectRdp(debuggerPort);
+	try {
+		rdp.send({ to: "root", type: "getRoot" });
+		const root = await rdp.take((packet) => packet.screenshotActor !== undefined, "the root actor");
+		rdp.send({ to: root.screenshotActor, type: "capture", args: { browsingContextID, fullpage: false } });
+		const reply = await rdp.take((packet) => packet.from === root.screenshotActor, "the window screenshot");
+		const data = reply.value?.data;
+		if (typeof data !== "string") throw new Error(`The screenshot reply had no data: ${JSON.stringify(reply)}`);
+		return Buffer.from(data.replace(PNG_DATA_URL_PREFIX, ""), "base64");
+	} finally {
+		rdp.close();
+	}
+}
+
+/** The console actor of a tab. */
+async function tabConsoleActor(rdp: RdpConnection, tabActor: string): Promise<string> {
+	rdp.send({ to: tabActor, type: "getTarget" });
+	const reply = await rdp.take((packet) => packet.from === tabActor, "the tab target");
+	return reply.frame.consoleActor;
+}
+
+/**
+ * Opens the console of the tab whose address contains `urlPart` and starts its page error and console
+ * listeners. Every packet of that console goes to `onPacket`. Close it with `close`.
+ */
+export async function openTabConsole(
+	debuggerPort: number,
+	urlPart: string,
+	onPacket: (packet: RdpPacket) => void,
+): Promise<TabConsole> {
+	const rdp = await connectRdp(debuggerPort, onPacket);
+	const tab = await findTab(rdp, urlPart);
+	const consoleActor = await tabConsoleActor(rdp, tab.actor);
+	rdp.send({ to: consoleActor, type: "startListeners", listeners: ["PageError", "ConsoleAPI"] });
+	await rdp.take(
+		(packet) => packet.from === consoleActor && packet.startedListeners !== undefined,
+		"the tab console listeners",
+	);
+	return {
+		browsingContextID: tab.browsingContextID,
+		async evaluate(expression: string) {
+			const result = await evaluateAt(rdp, consoleActor, extensionScript(expression));
+			return parseExtensionResult(await readText(rdp, result));
+		},
+		close() {
+			rdp.close();
+		},
+	};
 }
 
 // ============================
