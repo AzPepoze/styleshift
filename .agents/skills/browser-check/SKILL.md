@@ -32,7 +32,9 @@ Engine class names are built with the project id as prefix (`styleshift-` become
 
 ## Scenarios
 
-Defined in `.agents/browser/scenarios.ts` (saves in `scenarios-saves.ts`, multi-extension in `scenarios-multi.ts`, app page in `scenarios-app.ts`): `settings-open`, `setting-applies`, `settings-nav`, `themes`, `customize`, `tutorial`, `options-page`, `ui-isolated`, `host-untouched`, `two-extensions`, `two-extensions-page`, `app-page`. A scenario fails on any error line in the console.
+Defined in `.agents/browser/scenarios.ts` (saves in `scenarios-saves.ts`, multi-extension in `scenarios-multi.ts`, app page in `scenarios-app.ts`, packs in `scenarios-packs.ts`): `settings-open`, `setting-applies`, `settings-nav`, `themes`, `customize`, `tutorial`, `options-page`, `ui-isolated`, `host-untouched`, `two-extensions`, `two-extensions-page`, `app-page`, `pack-runs`, `pack-restart`. A scenario fails on any error line in the console.
+
+`pack-runs` installs the starter pack, runs it in the test page and checks its setting, its settings window and its storage key. `pack-restart` does the same with the extension background stopped first, then checks the setting is saved and a pack command still reaches the pack. The background stop is `driver.stopBackground()`, which only Chromium has; on Firefox `pack-restart` reports `SKIP` (a scenario throws `ScenarioSkipped` to skip itself, and the run prints it as skipped).
 
 A scenario can set `builds`: a list of `{ project, id?, name? }`. Without `id` or `name` the project folder is built in place. With either, a copy outside the repo gets that change in its config, is built, and is deleted after the run. Each distinct entry is built once per run. The default is the test project. The first entry is the default extension; the plain steps (`ctx.command`, `ctx.evaluate`, `ctx.storage()`, `ctx.prefix`) use it.
 
