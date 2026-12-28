@@ -31,8 +31,12 @@ export type StyleShiftConfig = {
 	id: string;
 	name: string;
 	version: string;
+	description?: string;
 	matches: string[];
-	entry: string;
+	/** Project code: a file that calls defineExtension. Use exactly one of entry or data. */
+	entry?: string;
+	/** JSON file with { items, defaults?, presets? } for a project without code. Use exactly one of entry or data. */
+	data?: string;
 	runAt?: "document_start" | "document_idle";
 	allFrames?: boolean;
 	workers?: Record<string, string>;

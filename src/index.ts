@@ -1,6 +1,8 @@
 // Public API for a StyleShift project. A project imports only from this file.
 
 export { defineConfig } from "./api/config";
+export { parsePack } from "./api/pack";
+export type { PackData, PackItem, StyleShiftPack } from "./api/pack";
 export { defineExtension, startExtension } from "./api/extension";
 export type {
 	ExtensionDefinition,
