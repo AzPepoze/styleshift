@@ -284,7 +284,7 @@
 		flex-direction: column;
 	}
 
-	:global(.quick-group-list) {
+	:global(.styleshift-main) :global(.quick-group-list) {
 		gap: 10px;
 		padding: 12px;
 	}

@@ -50,6 +50,8 @@ export interface Driver {
 	/** Runs an expression in the background page of the extension with this manifest name. */
 	extensionEvaluate<T>(expression: string): Promise<T>;
 	consoleLines(): ConsoleLine[];
+	/** Moves the driver to the tab whose address contains `urlPart` (Firefox only; the tab is opened by the page). */
+	switchToTab?(urlPart: string): Promise<void>;
 	close(): Promise<void>;
 }
 
@@ -399,6 +401,13 @@ export async function connectFirefox(port: number, extensionName: string | null)
 			await open();
 			const { element } = await dialog;
 			await send("input.setFiles", { context, element: { sharedId: element.sharedId }, files });
+		},
+		async switchToTab(urlPart) {
+			const tree = await waitFor(async () => {
+				const reply = await send("browsingContext.getTree", {});
+				return reply.contexts.some((entry: any) => entry.url.includes(urlPart)) ? reply : null;
+			}, `a tab with ${urlPart}`);
+			context = tree.contexts.find((entry: any) => entry.url.includes(urlPart)).context;
 		},
 		async close() {
 			await send("session.end", {}).catch(() => {});

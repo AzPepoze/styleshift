@@ -56,7 +56,7 @@
 		}
 	}
 
-	:global(.mini) .control-btn {
+	:global(.styleshift-main) :global(.mini) .control-btn {
 		width: 24px;
 		height: 24px;
 		border-radius: 4px;

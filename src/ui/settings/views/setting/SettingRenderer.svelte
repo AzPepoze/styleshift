@@ -363,10 +363,11 @@
 		opacity: 0.6 !important;
 	}
 
-	:global(
-		.styleshift-setting-frame.styleshift-setting-requirement-warning:not(.styleshift-setting-hard-locked)
-			.styleshift-setting-row-content
-	) {
+	:global(.styleshift-main)
+		:global(
+			.styleshift-setting-frame.styleshift-setting-requirement-warning:not(.styleshift-setting-hard-locked)
+				.styleshift-setting-row-content
+		) {
 		pointer-events: all;
 		opacity: 1;
 	}

@@ -202,7 +202,7 @@
 		}
 	}
 
-	:global(.highlight-flash) {
+	:global(.styleshift-main) :global(.highlight-flash) {
 		animation: flash-animation 2s ease-out;
 	}
 

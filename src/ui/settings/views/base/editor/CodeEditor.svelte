@@ -137,7 +137,7 @@
 		z-index: 10000000 !important;
 	}
 
-	:global(.cm-tooltip-header) {
+	:global(.styleshift-main) :global(.cm-tooltip-header) {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
@@ -148,14 +148,14 @@
 		padding-bottom: 8px;
 	}
 
-	:global(.cm-tooltip-title) {
+	:global(.styleshift-main) :global(.cm-tooltip-title) {
 		font-weight: bold;
 		font-size: 18px;
 		color: #f8f8f2;
 		line-height: 1.2;
 	}
 
-	:global(.cm-tooltip-badge) {
+	:global(.styleshift-main) :global(.cm-tooltip-badge) {
 		flex: 1 1 100%;
 		font-family: "Fira Code", monospace;
 		font-size: 13px;
@@ -169,7 +169,7 @@
 		overflow-x: auto;
 	}
 
-	:global(.cm-tooltip-info) {
+	:global(.styleshift-main) :global(.cm-tooltip-info) {
 		word-break: break-word;
 		font-size: 14px;
 		line-height: 1.6;
@@ -177,37 +177,37 @@
 		margin-top: 10px;
 	}
 
-	:global(.cm-metadata-doc) {
+	:global(.styleshift-main) :global(.cm-metadata-doc) {
 		display: grid;
 		gap: 10px;
 	}
 
-	:global(.cm-metadata-summary) {
+	:global(.styleshift-main) :global(.cm-metadata-summary) {
 		white-space: pre-wrap;
 		font-size: 14px;
 		line-height: 1.6;
 		color: #f1f2f8;
 	}
 
-	:global(.cm-metadata-tags) {
+	:global(.styleshift-main) :global(.cm-metadata-tags) {
 		display: grid;
 		gap: 8px;
 	}
 
-	:global(.cm-metadata-tag-row) {
+	:global(.styleshift-main) :global(.cm-metadata-tag-row) {
 		display: grid;
 		grid-template-columns: 85px 1fr;
 		gap: 10px;
 		align-items: start;
 	}
 
-	:global(.cm-metadata-example-row) {
+	:global(.styleshift-main) :global(.cm-metadata-example-row) {
 		display: flex;
 		flex-direction: column;
 		gap: 6px;
 	}
 
-	:global(.cm-metadata-tag) {
+	:global(.styleshift-main) :global(.cm-metadata-tag) {
 		font-family: monospace;
 		font-size: 13px;
 		padding: 3px 0;
@@ -223,7 +223,7 @@
 		box-sizing: border-box;
 	}
 
-	:global(.cm-metadata-type-badge) {
+	:global(.styleshift-main) :global(.cm-metadata-type-badge) {
 		font-family: "Fira Code", monospace;
 		font-size: 12px;
 		padding: 2px 8px;
@@ -237,7 +237,7 @@
 		font-weight: 500;
 	}
 
-	:global(.cm-metadata-tag-body) {
+	:global(.styleshift-main) :global(.cm-metadata-tag-body) {
 		white-space: pre-wrap;
 		font-size: 14px;
 		line-height: 1.5;
@@ -246,7 +246,7 @@
 		box-sizing: border-box;
 	}
 
-	:global(.cm-metadata-example) {
+	:global(.styleshift-main) :global(.cm-metadata-example) {
 		font-family: "Fira Code", monospace;
 		background: rgba(0, 0, 0, 0.2);
 		padding: 8px;
@@ -256,12 +256,12 @@
 		display: block;
 	}
 
-	:global(.cm-tooltip) {
+	:global(.styleshift-main) :global(.cm-tooltip) {
 		border: none !important;
 		z-index: 10000000 !important;
 	}
 
-	:global(.cm-completionInfo) {
+	:global(.styleshift-main) :global(.cm-completionInfo) {
 		max-width: min(88ch, 66vw);
 		max-height: 52vh;
 		overflow: auto;
@@ -275,7 +275,7 @@
 		color: #e6e6f2;
 	}
 
-	:global(.cm-tooltip-autocomplete) {
+	:global(.styleshift-main) :global(.cm-tooltip-autocomplete) {
 		z-index: 10000001 !important;
 		min-width: 480px;
 		max-width: min(86ch, 62vw);
@@ -285,7 +285,7 @@
 		box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55) !important;
 	}
 
-	:global(.cm-tooltip.cm-tooltip-autocomplete > ul) {
+	:global(.styleshift-main) :global(.cm-tooltip.cm-tooltip-autocomplete > ul) {
 		max-height: 320px;
 		overflow-y: auto;
 		background: #1f2330;
@@ -294,7 +294,7 @@
 		margin: 0;
 	}
 
-	:global(.cm-tooltip.cm-tooltip-autocomplete > ul > li) {
+	:global(.styleshift-main) :global(.cm-tooltip.cm-tooltip-autocomplete > ul > li) {
 		font-size: 14px;
 		line-height: 1.45;
 		padding: 8px 12px;
@@ -305,22 +305,22 @@
 		border-bottom: 1px solid rgba(98, 114, 164, 0.15);
 	}
 
-	:global(.cm-tooltip.cm-tooltip-autocomplete > ul > li:last-child) {
+	:global(.styleshift-main) :global(.cm-tooltip.cm-tooltip-autocomplete > ul > li:last-child) {
 		border-bottom: none;
 	}
 
-	:global(.cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]) {
+	:global(.styleshift-main) :global(.cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]) {
 		background: rgba(189, 147, 249, 0.15);
 		outline: 1px solid #bd93f9;
 	}
 
-	:global(.cm-completionLabel) {
+	:global(.styleshift-main) :global(.cm-completionLabel) {
 		font-weight: 600;
 		font-size: 14px;
 		color: #f8f8f2;
 	}
 
-	:global(.cm-completionDetail) {
+	:global(.styleshift-main) :global(.cm-completionDetail) {
 		font-size: 13px;
 		opacity: 1;
 		color: #d7d9e4;
@@ -331,19 +331,19 @@
 		text-overflow: ellipsis;
 	}
 
-	:global(.cm-completionIcon) {
+	:global(.styleshift-main) :global(.cm-completionIcon) {
 		width: 20px;
 		height: 20px;
 		flex-shrink: 0;
 	}
 
-	:global(.cm-panels) {
+	:global(.styleshift-main) :global(.cm-panels) {
 		background: #1a1f2b;
 		border-bottom: 1px solid rgba(98, 114, 164, 0.45);
 		color: #e6e6f2;
 	}
 
-	:global(.cm-panels-top) {
+	:global(.styleshift-main) :global(.cm-panels-top) {
 		position: absolute;
 		top: 10px;
 		right: 10px;
@@ -356,14 +356,14 @@
 		pointer-events: none;
 	}
 
-	:global(.cm-panels-top .cm-panel.cm-search) {
+	:global(.styleshift-main) :global(.cm-panels-top .cm-panel.cm-search) {
 		pointer-events: auto;
 		margin: 0;
 		border: 1px solid rgba(98, 114, 164, 0.6);
 		border-radius: 10px;
 	}
 
-	:global(.cm-panel.cm-search) {
+	:global(.styleshift-main) :global(.cm-panel.cm-search) {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
@@ -375,14 +375,14 @@
 		border-top: 1px solid rgba(98, 114, 164, 0.3);
 	}
 
-	:global(.cm-panel.cm-search label) {
+	:global(.styleshift-main) :global(.cm-panel.cm-search label) {
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;
 		color: #d7d9e4;
 	}
 
-	:global(.cm-textfield) {
+	:global(.styleshift-main) :global(.cm-textfield) {
 		height: 34px;
 		min-width: 200px;
 		padding: 0 11px;
@@ -399,28 +399,28 @@
 			background-color 0.16s ease;
 	}
 
-	:global(.cm-textfield:hover) {
+	:global(.styleshift-main) :global(.cm-textfield:hover) {
 		border-color: rgba(139, 233, 253, 0.6);
 	}
 
-	:global(.cm-textfield::placeholder) {
+	:global(.styleshift-main) :global(.cm-textfield::placeholder) {
 		color: rgba(230, 230, 242, 0.48);
 	}
 
-	:global(.cm-textfield:focus),
-	:global(.cm-textfield:focus-visible) {
+	:global(.styleshift-main) :global(.cm-textfield:focus),
+	:global(.styleshift-main) :global(.cm-textfield:focus-visible) {
 		border-color: #bd93f9;
 		box-shadow:
 			0 0 0 2px rgba(189, 147, 249, 0.22),
 			0 4px 16px rgba(0, 0, 0, 0.32);
 	}
 
-	:global(.cm-textfield.cm-invalid) {
+	:global(.styleshift-main) :global(.cm-textfield.cm-invalid) {
 		border-color: rgba(255, 85, 85, 0.85);
 		box-shadow: 0 0 0 2px rgba(255, 85, 85, 0.2);
 	}
 
-	:global(.cm-panel.cm-search input[type="text"]) {
+	:global(.styleshift-main) :global(.cm-panel.cm-search input[type="text"]) {
 		height: 32px;
 		min-width: 180px;
 		padding: 0 10px;
@@ -431,16 +431,16 @@
 		outline: none;
 	}
 
-	:global(.cm-panel.cm-search input[type="text"]:focus) {
+	:global(.styleshift-main) :global(.cm-panel.cm-search input[type="text"]:focus) {
 		border-color: #bd93f9;
 		box-shadow: 0 0 0 2px rgba(189, 147, 249, 0.2);
 	}
 
-	:global(.cm-panel.cm-search input[type="checkbox"]) {
+	:global(.styleshift-main) :global(.cm-panel.cm-search input[type="checkbox"]) {
 		accent-color: #bd93f9;
 	}
 
-	:global(.cm-panel.cm-search button) {
+	:global(.styleshift-main) :global(.cm-panel.cm-search button) {
 		height: 32px;
 		padding: 0 10px;
 		border-radius: 8px;
@@ -451,16 +451,16 @@
 		cursor: pointer;
 	}
 
-	:global(.cm-panel.cm-search button:hover) {
+	:global(.styleshift-main) :global(.cm-panel.cm-search button:hover) {
 		background: #2a3248;
 		border-color: rgba(189, 147, 249, 0.7);
 	}
 
-	:global(.cm-panel.cm-search button:active) {
+	:global(.styleshift-main) :global(.cm-panel.cm-search button:active) {
 		transform: translateY(1px);
 	}
 
-	:global(.cm-panel.cm-search button[name="close"]) {
+	:global(.styleshift-main) :global(.cm-panel.cm-search button[name="close"]) {
 		margin-left: auto;
 		width: 32px;
 		padding: 0;
@@ -468,12 +468,12 @@
 		line-height: 1;
 	}
 
-	:global(.cm-searchMatch) {
+	:global(.styleshift-main) :global(.cm-searchMatch) {
 		background: rgba(255, 184, 108, 0.3);
 		outline: 1px solid rgba(255, 184, 108, 0.65);
 	}
 
-	:global(.cm-searchMatch.cm-searchMatch-selected) {
+	:global(.styleshift-main) :global(.cm-searchMatch.cm-searchMatch-selected) {
 		background: rgba(255, 121, 198, 0.32);
 		outline-color: rgba(255, 121, 198, 0.75);
 	}
