@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { sequencedTask } from "#runtime/helpers/utilities";
-	import { getFromStorage, getRootValue } from "#runtime/storage/manager";
+	import { getRootValue } from "#runtime/storage/manager";
+	import { followSettingValue } from "./settingValue.svelte.ts";
 	import { triggerSettingUpdate } from "#runtime/settings/engine/functions";
 	import type { Setting } from "#runtime/settings/types/styleshiftTypes";
 	import { openSelectorPicker, closeSelectorPicker } from "../../../highlight/selectorPicker";
@@ -19,14 +20,13 @@
 	let value = $state("");
 	let isPicking = $state(false);
 
-	async function init() {
-		value = (setting.value as string) || "";
-		if (setting.id) {
-			const storedValue = await getFromStorage(setting.id);
-			if (storedValue !== undefined && storedValue !== null) value = storedValue;
-		}
-	}
-	init();
+	value = (setting.value as string) || "";
+	followSettingValue(
+		() => setting.id,
+		(storedValue) => {
+			value = storedValue;
+		},
+	);
 
 	$effect(() => {
 		if (!setting.id && setting.value !== undefined) {

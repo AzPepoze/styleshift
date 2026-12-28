@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { getFromStorage } from "#runtime/storage/manager";
+	import { followSettingValue } from "./settingValue.svelte.ts";
 	import { triggerSettingUpdate } from "#runtime/settings/engine/functions";
 	import type { Setting } from "#runtime/settings/types/styleshiftTypes";
 	import { setAndSave } from "../../settingsApi";
@@ -19,18 +19,13 @@
 
 	const isLocked = $derived(disabled || (setting.lock?.condition ?? false));
 
-	async function init() {
-		if (isLocked) {
-			value = false;
-			return;
-		}
-		if (setting.id) {
-			value = await getFromStorage(setting.id);
-		} else {
-			value = setting.value;
-		}
-	}
-	init();
+	if (!setting.id) value = setting.value;
+	followSettingValue(
+		() => setting.id,
+		(stored) => {
+			value = isLocked ? false : stored;
+		},
+	);
 
 	$effect(() => {
 		if (isLocked) {

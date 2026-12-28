@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { sequencedTask } from "#runtime/helpers/utilities";
-	import { getFromStorage, getRootValue } from "#runtime/storage/manager";
+	import { getRootValue } from "#runtime/storage/manager";
+	import { followSettingValue } from "./settingValue.svelte.ts";
 	import { colorObjToHex, hexToColorObj } from "#runtime/utils/colors";
 	import { triggerSettingUpdate } from "#runtime/settings/engine/functions";
 	import type { Setting } from "#runtime/settings/types/styleshiftTypes";
@@ -17,18 +18,13 @@
 	let hex = $state("#ffffff");
 	let alpha = $state(100);
 
-	async function init() {
-		let value;
-		if (setting.id) {
-			value = await getFromStorage(setting.id);
-		} else {
-			value = setting.value;
-		}
+	function showColor(value: string | undefined) {
 		const colorObj = hexToColorObj(value || "#ffffff");
 		hex = colorObj.hex;
 		alpha = colorObj.alpha;
 	}
-	init();
+	showColor(setting.id ? undefined : setting.value);
+	followSettingValue(() => setting.id, showColor);
 
 	$effect(() => {
 		if (!setting.id && setting.value !== undefined) {

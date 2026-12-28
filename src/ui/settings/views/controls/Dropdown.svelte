@@ -5,7 +5,7 @@
 	import { scale } from "svelte/transition";
 	import Description from "../base/Description.svelte";
 
-	import { getFromStorage } from "#runtime/storage/manager";
+	import { followSettingValue } from "./settingValue.svelte.ts";
 	import { triggerSettingUpdate } from "#runtime/settings/engine/functions";
 	import { setAndSave } from "../../settingsApi";
 	import { applyThemeToElement } from "../../../themes/theme";
@@ -28,21 +28,18 @@
 
 	let value = $state("");
 
-	async function init() {
-		value = setting.value ?? "";
-		logger.debug("ui", `[Dropdown] Initializing for setting: ${setting.id || "no-id"}`, {
-			initialValue: setting.value,
-			optionsCount: setting.options?.length,
-		});
-		if (setting.id) {
-			const storedValue = await getFromStorage(setting.id);
-			if (storedValue !== undefined && storedValue !== null) {
-				logger.debug("ui", `[Dropdown] Loaded stored value: ${storedValue} for ${setting.id}`);
-				value = storedValue;
-			}
-		}
-	}
-	init();
+	value = setting.value ?? "";
+	logger.debug("ui", `[Dropdown] Initializing for setting: ${setting.id || "no-id"}`, {
+		initialValue: setting.value,
+		optionsCount: setting.options?.length,
+	});
+	followSettingValue(
+		() => setting.id,
+		(storedValue) => {
+			logger.debug("ui", `[Dropdown] Loaded stored value: ${storedValue} for ${setting.id}`);
+			value = storedValue;
+		},
+	);
 
 	$effect(() => {
 		if (!setting.id && setting.value !== undefined) {
