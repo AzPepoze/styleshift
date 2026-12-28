@@ -1,0 +1,85 @@
+body {
+	margin: 0;
+	font-family: Georgia, serif;
+	font-size: 16px;
+	color: #222222;
+	background: #fafafa;
+}
+.site-header {
+	padding: 16px 24px;
+	background: #e8e8e8;
+}
+.site-header nav a {
+	margin-right: 12px;
+	color: #1a4b8c;
+}
+main {
+	padding: 24px;
+}
+.cards {
+	display: flex;
+	gap: 12px;
+}
+.card {
+	padding: 12px;
+	border: 1px solid #cccccc;
+	background: #ffffff;
+	flex: 1;
+}
+.sample-form {
+	margin: 24px 0;
+	display: grid;
+	gap: 8px;
+	max-width: 320px;
+}
+.dark-section {
+	padding: 16px;
+	background: #181818;
+	color: #eeeeee;
+}
+.light-section {
+	padding: 16px;
+	background: #ffffff;
+	color: #111111;
+}
+.host-probes > * {
+	margin: 6px 0;
+	display: block;
+}
+.host-probes .cm-editor {
+	font-family: monospace;
+	font-size: 13px;
+	padding: 4px;
+	background: #101010;
+	color: #f0f0f0;
+}
+.host-probes .material-icons {
+	font-family: monospace;
+	font-size: 20px;
+}
+.host-probes .arrow-icon {
+	color: #444444;
+	padding: 2px;
+}
+.host-probes .fullscreen {
+	position: relative;
+	padding: 8px;
+	background: #dddddd;
+}
+.host-probes .mini {
+	position: absolute;
+	top: 0;
+	right: 0;
+	padding: 3px;
+	background: #eeeeee;
+}
+.host-probes .control-btn {
+	padding: 5px 9px;
+	color: #000000;
+}
+.host-probes .below-tooltip {
+	position: relative;
+	top: 2px;
+	padding: 4px;
+	color: #333333;
+}

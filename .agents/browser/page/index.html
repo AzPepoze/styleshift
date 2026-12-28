@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>Neutral test page</title>
+		<link rel="icon" href="data:," />
+		<link rel="stylesheet" href="page.css" />
+	</head>
+	<body>
+		<header class="site-header">
+			<h1>Test site</h1>
+			<nav>
+				<a href="#one">One</a>
+				<a href="#two">Two</a>
+				<a href="#three">Three</a>
+			</nav>
+		</header>
+
+		<main>
+			<section class="cards">
+				<article class="card">
+					<h2>Card one</h2>
+					<p>Some text in a card.</p>
+				</article>
+				<article class="card">
+					<h2>Card two</h2>
+					<p>Some more text in a card.</p>
+				</article>
+				<article class="card">
+					<h2>Card three</h2>
+					<p>Last card text.</p>
+				</article>
+			</section>
+
+			<form class="sample-form" onsubmit="return false;">
+				<label>Name <input type="text" name="name" /></label>
+				<label
+					>Choice
+					<select name="choice">
+						<option>Alpha</option>
+						<option>Beta</option>
+					</select>
+				</label>
+				<label><input type="checkbox" name="agree" /> Agree</label>
+				<button type="submit">Send</button>
+			</form>
+
+			<section class="dark-section" data-theme="dark">
+				<p>Dark section text.</p>
+			</section>
+			<section class="light-section" data-theme="light">
+				<p>Light section text.</p>
+			</section>
+
+			<section class="host-probes" aria-label="Host probes">
+				<div class="cm-editor"><div class="cm-content">Editor text</div></div>
+				<span class="material-icons">home</span>
+				<span class="arrow-icon">&#9660;</span>
+				<div class="fullscreen">Fullscreen box</div>
+				<div class="mini">Mini box</div>
+				<button class="control-btn">Control</button>
+				<div class="below-tooltip">Tooltip text</div>
+			</section>
+		</main>
+	</body>
+</html>

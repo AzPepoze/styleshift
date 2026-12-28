@@ -1,0 +1,247 @@
+/// <reference types="bun" />
+import path from "path";
+import { SCENARIOS, type Scenario, type ScenarioResult, isErrorLine, scenarioContext } from "./scenarios";
+import { type BrowserName, REPO, killBrowser, waitFor } from "./launch";
+import { DAEMON_FILE, type SessionInfo, callSession, readSession, removeSession, sessionAlive } from "./session";
+import { closeBrowser, openBrowser, projectIdOf, startPageServer } from "./runner";
+
+/** The extension logs this line when its page boot has finished. Scenarios wait for it before they start. */
+const READY_LOG = "bootstrap complete";
+
+// ============================
+// Config
+// ============================
+
+const DEFAULT_PROJECT = path.join(REPO, "app");
+const TEST_PROJECT = path.join(import.meta.dir, "project");
+const START_TIMEOUT_MS = 90000;
+const STOP_TIMEOUT_MS = 30000;
+const USAGE = `usage: bun .agents/browser/cli.ts <command> [--firefox] [--project <dir>]
+  start | stop | status
+  open <url|page> | eval <js> | ext-eval <js> | click <selector> | key <name> | reload
+  screenshot <name> | logs [--errors]
+  scenario <name|all>`;
+
+// ============================
+// Types
+// ============================
+
+interface Options {
+	command: string;
+	positional: string[];
+	/** "both" runs the scenarios on Chromium and Firefox at the same time. */
+	browser: BrowserName | "both";
+	project: string;
+	errors: boolean;
+}
+
+// ============================
+// Arguments
+// ============================
+
+export function parseOptions(argv: string[]): Options {
+	const positional: string[] = [];
+	let browser: BrowserName | "both" = "chromium";
+	let project = DEFAULT_PROJECT;
+	let errors = false;
+	for (let index = 0; index < argv.length; index++) {
+		const arg = argv[index];
+		if (arg === "--firefox") browser = "firefox";
+		else if (arg === "--both") browser = "both";
+		else if (arg === "--errors") errors = true;
+		else if (arg === "--project") project = path.resolve(argv[++index] ?? "");
+		else positional.push(arg);
+	}
+	const [command = "", ...rest] = positional;
+	return { command, positional: rest, browser, project, errors };
+}
+
+// ============================
+// Session commands
+// ============================
+
+async function startSession(options: Options): Promise<SessionInfo> {
+	const existing = readSession(options.browser);
+	if (existing && (await sessionAlive(existing))) return existing;
+	const daemon = Bun.spawn(["bun", DAEMON_FILE, "--browser", options.browser, "--project", options.project], {
+		stdin: "ignore",
+		stdout: "ignore",
+		stderr: "ignore",
+	});
+	daemon.unref();
+	return waitFor(
+		async () => {
+			const session = readSession(options.browser);
+			return session && (await sessionAlive(session)) ? session : null;
+		},
+		"the session to start",
+		START_TIMEOUT_MS,
+	);
+}
+
+/** Stops a running session. If its command port is gone, kills what is left of its browser. */
+async function stopSession(browser: BrowserName): Promise<void> {
+	const session = readSession(browser);
+	if (!session) return;
+	if (await sessionAlive(session)) {
+		await callSession(session, "stop");
+		await waitFor(async () => !(await sessionAlive(session)), "the session to stop", STOP_TIMEOUT_MS);
+	} else {
+		await killBrowser([], session.profile);
+	}
+	removeSession(browser);
+}
+
+async function runSessionCommand(options: Options): Promise<unknown> {
+	const session = readSession(options.browser);
+	if (!session || !(await sessionAlive(session))) throw new Error(`No ${options.browser} session. Run start first.`);
+	return callSession(session, opFor(options.command, options.positional[0] ?? ""), commandArgs(options));
+}
+
+/** The session command for a CLI command. `open page` opens the test page the session started with. */
+function opFor(command: string, value: string): string {
+	if (command === "open") return value === "page" ? "page" : "goto";
+	if (command === "screenshot") return "shot";
+	return command;
+}
+
+function commandArgs(options: Options): Record<string, unknown> {
+	const [value = ""] = options.positional;
+	switch (options.command) {
+		case "open":
+			return { url: value };
+		case "eval":
+		case "ext-eval":
+			return { js: value };
+		case "click":
+			return { selector: value };
+		case "key":
+			return { name: value };
+		case "screenshot":
+			return { name: value };
+		case "logs":
+			return { errors: String(options.errors) };
+		default:
+			return {};
+	}
+}
+
+// ============================
+// Scenarios
+// ============================
+
+/** Builds the test project for one browser and returns the build folder. */
+async function buildProject(project: string): Promise<void> {
+	const proc = Bun.spawn(["bun", path.join(REPO, "cli/build.ts"), "--project", project], {
+		cwd: REPO,
+		stdout: "pipe",
+		stderr: "pipe",
+	});
+	const [code, output] = await Promise.all([proc.exited, new Response(proc.stderr).text()]);
+	if (code !== 0) throw new Error(`Build of ${project} failed: ${output}`);
+}
+
+async function runOneScenario(
+	scenario: Scenario,
+	browser: BrowserName,
+	pageUrl: string,
+	buildDirs: string[],
+	prefix: string,
+): Promise<ScenarioResult> {
+	const started = performance.now();
+	const opened = await openBrowser(browser, buildDirs);
+	try {
+		await opened.driver.goto(pageUrl);
+		await waitFor(
+			async () => opened.driver.consoleLines().some((line) => line.text.includes(READY_LOG)),
+			"the extension to finish booting on the page",
+		);
+		await scenario.run(scenarioContext(opened.driver, browser, pageUrl, prefix));
+		const errors = opened.driver.consoleLines().filter(isErrorLine);
+		if (errors.length > 0) throw new Error(`Logged errors: ${errors.map((line) => line.text).join(" | ")}`);
+		return { name: scenario.name, browser, ok: true, ms: performance.now() - started };
+	} catch (error) {
+		return {
+			name: scenario.name,
+			browser,
+			ok: false,
+			ms: performance.now() - started,
+			error: String((error as Error).message ?? error),
+		};
+	} finally {
+		await closeBrowser(opened);
+	}
+}
+
+/** Runs the named scenarios (or all) on a fresh browser each, then prints one table with times. */
+async function runScenarios(name: string, browser: BrowserName | "both"): Promise<boolean> {
+	const selected = name === "all" ? SCENARIOS : SCENARIOS.filter((scenario) => scenario.name === name);
+	if (selected.length === 0)
+		throw new Error(`No scenario "${name}". Known: ${SCENARIOS.map((s) => s.name).join(", ")}`);
+	const browsers: BrowserName[] = browser === "both" ? ["chromium", "firefox"] : [browser];
+	const started = performance.now();
+	await buildProject(TEST_PROJECT);
+	const prefix = `${await projectIdOf(TEST_PROJECT)}-`;
+	const page = startPageServer();
+	const byBrowser = await Promise.all(browsers.map((name) => runBrowserScenarios(selected, name, page.url, prefix)));
+	page.stop();
+	const results = byBrowser.flat();
+	printResults(results, performance.now() - started);
+	return results.every((result) => result.ok);
+}
+
+async function runBrowserScenarios(selected: Scenario[], browser: BrowserName, pageUrl: string, prefix: string) {
+	const buildDirs = [path.join(TEST_PROJECT, "out", browser)];
+	const results: ScenarioResult[] = [];
+	for (const scenario of selected) results.push(await runOneScenario(scenario, browser, pageUrl, buildDirs, prefix));
+	return results;
+}
+
+function printResults(results: ScenarioResult[], totalMs: number): void {
+	for (const result of results) {
+		const status = result.ok ? "PASS" : "FAIL";
+		const detail = result.error ? `  ${result.error}` : "";
+		console.log(
+			`${result.browser.padEnd(9)} ${result.name.padEnd(14)} ${status} ${(result.ms / 1000).toFixed(2)}s${detail}`,
+		);
+	}
+	const slowest = [...results].sort((a, b) => b.ms - a.ms)[0];
+	console.log(
+		`total ${(totalMs / 1000).toFixed(2)}s, slowest ${slowest?.name ?? "-"} ${((slowest?.ms ?? 0) / 1000).toFixed(2)}s`,
+	);
+	console.log(`${results.filter((result) => result.ok).length}/${results.length} passed`);
+}
+
+// ============================
+// Entry point
+// ============================
+
+async function main(): Promise<void> {
+	const options = parseOptions(process.argv.slice(2));
+	if (options.command === "start") {
+		const session = await startSession(options);
+		console.log(JSON.stringify(session, null, 2));
+	} else if (options.command === "stop") {
+		await stopSession(options.browser);
+		console.log("stopped");
+	} else if (options.command === "status") {
+		const session = readSession(options.browser);
+		console.log(session && (await sessionAlive(session)) ? "live" : "not running");
+	} else if (options.command === "scenario") {
+		const ok = await runScenarios(options.positional[0] ?? "all", options.browser);
+		if (!ok) process.exit(1);
+	} else if (options.command) {
+		const value = await runSessionCommand(options);
+		console.log(typeof value === "string" ? value : JSON.stringify(value, null, 2));
+	} else {
+		console.log(USAGE);
+		process.exit(1);
+	}
+}
+
+if (import.meta.main) {
+	main().catch((error) => {
+		console.error(String((error as Error).message ?? error));
+		process.exit(1);
+	});
+}
