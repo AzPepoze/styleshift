@@ -4,6 +4,7 @@ import * as fs from "fs";
 import * as path from "path";
 import type { Plugin } from "esbuild";
 import { PACK_FORMAT, PACK_RUNTIME_GLOBAL, parsePack, type StyleShiftPack } from "../../src/api/pack";
+import { assertVariableNames } from "../../src/api/config";
 import { listValueExports } from "./exports";
 import { INDEX_FILE, ROOT, ensureDir, readPackageJson } from "./paths";
 import type { StyleShiftConfig } from "../../src/api/types";
@@ -121,9 +122,16 @@ function assetsField(project: Project) {
 // Main logic
 // ============================
 
+/** A pack without code keeps its data's explicit variable names to the project prefix or the kept names. */
+function assertDataVariableNames(project: Project): void {
+	if (project.data === undefined) return;
+	assertVariableNames(project.config.id, project.data.items, project.config.keepVariables);
+}
+
 /** Builds the pack object for a project and checks it against the pack format. */
 export async function buildPack(project: Project): Promise<StyleShiftPack> {
 	if (project.config.workers !== undefined) throw new Error(WORKERS_ERROR);
+	assertDataVariableNames(project);
 	const pack = { ...packHeader(project), ...(await packContent(project)), ...assetsField(project) };
 	return parsePack(pack);
 }

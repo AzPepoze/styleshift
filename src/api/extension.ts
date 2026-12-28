@@ -30,7 +30,9 @@ import { toggleCustomize } from "#ui/highlight/highlight";
 import { syncAllThemes } from "#ui/themes/theme";
 import { extensionSettingsUi, extensionSettingsUiPromise } from "#ui/window/extensionSettings";
 import { updateAllUiComponents } from "#ui/window/windowFactory";
-import { projectName } from "../runtime/names";
+import { projectKeepVariables, projectName } from "../runtime/names";
+import { STYLESHIFT_PROJECT_ID } from "../runtime/theme/projectId";
+import { assertVariableNames } from "./config";
 import { sleep } from "../runtime/helpers/utilities";
 import type { AppCommand } from "../platform/commands";
 import type { ExtensionDefinition } from "./types";
@@ -188,6 +190,8 @@ export async function startExtension(): Promise<void> {
 
 /** Declares the project and starts it on the page. Call once from the project entry. */
 export function defineExtension(definition: ExtensionDefinition): void {
+	const ownItems = [...definition.items, ...(definition.addOnItems ?? []), ...(definition.developerItems ?? [])];
+	assertVariableNames(STYLESHIFT_PROJECT_ID, ownItems, projectKeepVariables);
 	setProject(definition);
 	void startExtension();
 }
