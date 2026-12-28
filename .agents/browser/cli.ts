@@ -16,6 +16,7 @@ import {
 	buildEntries,
 	buildKey,
 	closeBrowser,
+	ScenarioSkipped,
 	makeBuildTempRoot,
 	openBrowser,
 	startPageServer,
@@ -40,6 +41,9 @@ const USAGE = `usage: bun .agents/browser/cli.ts <command> [--firefox] [--projec
 // ============================
 // Types
 // ============================
+
+/** A scenario result. A skipped scenario is ok, with the reason in `skipped`. */
+type RunResult = ScenarioResult & { skipped?: string };
 
 interface Options {
 	command: string;
@@ -155,7 +159,7 @@ async function runOneScenario(
 	browser: BrowserName,
 	pageUrl: string,
 	builds: BuiltProject[],
-): Promise<ScenarioResult> {
+): Promise<RunResult> {
 	const started = performance.now();
 	const buildDirs = builds.map((build) => path.join(build.dir, "out", browser));
 	const opened = await openBrowser(browser, buildDirs);
@@ -170,6 +174,9 @@ async function runOneScenario(
 		if (errors.length > 0) throw new Error(`Logged errors: ${errors.map((line) => line.text).join(" | ")}`);
 		return { name: scenario.name, browser, ok: true, ms: performance.now() - started };
 	} catch (error) {
+		if (error instanceof ScenarioSkipped) {
+			return { name: scenario.name, browser, ok: true, ms: performance.now() - started, skipped: error.message };
+		}
 		return {
 			name: scenario.name,
 			browser,
@@ -180,6 +187,11 @@ async function runOneScenario(
 	} finally {
 		await closeBrowser(opened);
 	}
+}
+
+/** Set when a browser fails to open. The other browser then stops after its current scenario. */
+interface RunState {
+	failed: boolean;
 }
 
 /** Runs the named scenarios (or all) on a fresh browser each, then prints one table with times. */
@@ -193,14 +205,41 @@ async function runScenarios(name: string, browser: BrowserName | "both"): Promis
 	try {
 		const entries = selected.flatMap((scenario) => scenario.builds ?? DEFAULT_BUILDS);
 		const built = await buildEntries(entries, tempRoot);
-		const page = startPageServer();
-		const byBrowser = await Promise.all(browsers.map((name) => runBrowserScenarios(selected, name, page.url, built)));
-		page.stop();
-		const results = byBrowser.flat();
+		const results = await runOnEachBrowser(selected, browsers, built);
 		printResults(results, performance.now() - started);
 		return results.every((result) => result.ok);
 	} finally {
 		rmSync(tempRoot, { recursive: true, force: true });
+	}
+}
+
+/** Runs the scenarios on every browser at once. Every browser is closed before a failure is thrown. */
+async function runOnEachBrowser(
+	selected: Scenario[],
+	browsers: BrowserName[],
+	built: Map<string, BuiltProject>,
+): Promise<RunResult[]> {
+	const page = startPageServer();
+	const state: RunState = { failed: false };
+	try {
+		const outcomes = await Promise.allSettled(
+			browsers.map(async (name) => {
+				try {
+					return await runBrowserScenarios(selected, name, page.url, built, state);
+				} catch (error) {
+					state.failed = true;
+					throw error;
+				}
+			}),
+		);
+		const results: RunResult[] = [];
+		for (const outcome of outcomes) {
+			if (outcome.status === "rejected") throw outcome.reason;
+			results.push(...outcome.value);
+		}
+		return results;
+	} finally {
+		page.stop();
 	}
 }
 
@@ -209,26 +248,32 @@ async function runBrowserScenarios(
 	browser: BrowserName,
 	pageUrl: string,
 	built: Map<string, BuiltProject>,
+	state: RunState,
 ) {
-	const results: ScenarioResult[] = [];
-	for (const scenario of selected)
+	const results: RunResult[] = [];
+	for (const scenario of selected) {
+		if (state.failed) break;
 		results.push(await runOneScenario(scenario, browser, pageUrl, buildsOf(scenario, built)));
+	}
 	return results;
 }
 
-function printResults(results: ScenarioResult[], totalMs: number): void {
+function printResults(results: RunResult[], totalMs: number): void {
 	for (const result of results) {
-		const status = result.ok ? "PASS" : "FAIL";
-		const detail = result.error ? `  ${result.error}` : "";
+		const status = result.skipped ? "SKIP" : result.ok ? "PASS" : "FAIL";
+		const detail = result.skipped ?? result.error ?? "";
+		const reason = detail ? `  ${detail}` : "";
 		console.log(
-			`${result.browser.padEnd(9)} ${result.name.padEnd(14)} ${status} ${(result.ms / 1000).toFixed(2)}s${detail}`,
+			`${result.browser.padEnd(9)} ${result.name.padEnd(14)} ${status} ${(result.ms / 1000).toFixed(2)}s${reason}`,
 		);
 	}
 	const slowest = [...results].sort((a, b) => b.ms - a.ms)[0];
 	console.log(
 		`total ${(totalMs / 1000).toFixed(2)}s, slowest ${slowest?.name ?? "-"} ${((slowest?.ms ?? 0) / 1000).toFixed(2)}s`,
 	);
-	console.log(`${results.filter((result) => result.ok).length}/${results.length} passed`);
+	const passed = results.filter((result) => result.ok && !result.skipped).length;
+	const skipped = results.filter((result) => result.skipped).length;
+	console.log(`${passed}/${results.length} passed, ${skipped} skipped`);
 }
 
 // ============================

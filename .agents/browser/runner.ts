@@ -51,6 +51,9 @@ export interface OpenedBrowser {
 	browserPort: number;
 }
 
+/** Thrown by a scenario that cannot run on this browser. The run reports it as skipped, not as passed. */
+export class ScenarioSkipped extends Error {}
+
 /**
  * One project a scenario loads. Without `id` or `name` the project folder is built in place. With either,
  * a copy outside the repo gets that change in its config, and the copy is built.
@@ -283,43 +286,48 @@ async function allowUserScripts(
 	}
 }
 
-/** Turns user scripts on, and kills the browser when that fails, so a failed setup leaves nothing running. */
-async function allowUserScriptsOrKill(
-	browser: BrowserName,
-	port: number,
-	driver: Driver,
-	buildDirs: string[],
-	started: { procs: Bun.Subprocess[]; profile: string },
-): Promise<void> {
-	try {
-		await allowUserScripts(browser, port, driver, buildDirs);
-	} catch (error) {
-		await killBrowser(started.procs, started.profile);
-		throw error;
-	}
-}
-
 /**
- * Starts a fresh browser with `buildDir` loaded (none when null) and returns a driver once the page is ready.
- * Builds that declare userScripts get it turned on first. The browser process is killed by killBrowser, not here.
+ * Starts the browser on its port, connects a driver and turns on user scripts. Every process it starts goes into `procs`.
+ * The first build (if any) names the extension the driver reads from.
  */
-export async function openBrowser(browser: BrowserName, buildDirs: string[]): Promise<OpenedBrowser> {
-	const profile = freshProfile(browser);
-	const browserPort = freePort();
+async function startAndConnect(
+	browser: BrowserName,
+	browserPort: number,
+	profile: string,
+	buildDirs: string[],
+	procs: Bun.Subprocess[],
+): Promise<Driver> {
 	const extensionName = buildDirs.length > 0 ? manifestNameOf(buildDirs[0]) : null;
-	const procs: Bun.Subprocess[] = [];
 	if (browser === "chromium") {
 		procs.push(startChromium(browserPort, profile, buildDirs));
 		await waitFor(() => portOpen(browserPort), "the Chromium debug port", BROWSER_START_TIMEOUT_MS);
 		const driver = await connectChromium(browserPort, extensionName);
-		await allowUserScriptsOrKill(browser, browserPort, driver, buildDirs, { procs, profile });
-		return { driver, procs, profile, browserPort };
+		await allowUserScripts(browser, browserPort, driver, buildDirs);
+		return driver;
 	}
 	procs.push(startFirefox(browserPort, profile, buildDirs[0] ?? null));
 	await waitFor(() => portOpen(browserPort), "the Firefox debug port", BROWSER_START_TIMEOUT_MS);
 	const driver = await connectFirefox(browserPort, extensionName, buildDirs.slice(1));
-	await allowUserScriptsOrKill(browser, browserPort, driver, buildDirs, { procs, profile });
-	return { driver, procs, profile, browserPort };
+	await allowUserScripts(browser, browserPort, driver, buildDirs);
+	return driver;
+}
+
+/**
+ * Starts a fresh browser with the builds loaded and returns a driver once the page is ready.
+ * Builds that declare userScripts get it turned on first. When any step fails, every process it started is killed
+ * before the error is thrown, so a failed open leaves nothing running.
+ */
+export async function openBrowser(browser: BrowserName, buildDirs: string[]): Promise<OpenedBrowser> {
+	const profile = freshProfile(browser);
+	const browserPort = freePort();
+	const procs: Bun.Subprocess[] = [];
+	try {
+		const driver = await startAndConnect(browser, browserPort, profile, buildDirs, procs);
+		return { driver, procs, profile, browserPort };
+	} catch (error) {
+		await killBrowser(procs, profile);
+		throw error;
+	}
 }
 
 /** Kills an opened browser and removes its profile. */
