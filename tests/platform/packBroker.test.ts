@@ -92,7 +92,7 @@ test("only extension pages count as manager senders", () => {
 
 test("list packs never returns tokens", async () => {
 	const store = memoryStore([pack("a", "tok-a")]);
-	const list = await runManagerCommand(store, "listPacks", {});
+	const list = await runManagerCommand(createPackBroker(store), "listPacks", {});
 	expect(list.length).toBe(1);
 	expect(JSON.stringify(list)).not.toContain("tok-a");
 });

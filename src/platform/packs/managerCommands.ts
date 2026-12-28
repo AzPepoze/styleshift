@@ -1,8 +1,10 @@
 import { parsePack } from "../../api/pack";
+import { isAppCommand, type AppCommand } from "../commands";
 import type { InstalledPack } from "../../manager/types";
 import { names } from "../../runtime/names";
 import { extensionApi } from "./api";
 import { registerPack, unregisterPack } from "./registry";
+import type { PackBroker } from "./broker";
 import type { PackStore } from "./store";
 
 // ============================
@@ -11,7 +13,7 @@ import type { PackStore } from "./store";
 
 const LOCAL_REPO = "local";
 const NO_ID = 0;
-const MANAGER_COMMANDS = ["installPack", "removePack", "listPacks"] as const;
+const MANAGER_COMMANDS = ["installPack", "removePack", "listPacks", "sendPackCommand"] as const;
 
 // ============================
 // Types
@@ -30,7 +32,7 @@ async function sha256Hex(text: string): Promise<string> {
 
 type Origin = { repo: string; ownerId: number; repoId: number };
 
-function isNumericId(value: unknown): value is number {
+function isInteger(value: unknown): value is number {
 	return typeof value === "number" && Number.isInteger(value);
 }
 
@@ -40,8 +42,8 @@ function readOrigin(data: Record<string, unknown>): Origin {
 	const ownerId = data.ownerId ?? NO_ID;
 	const repoId = data.repoId ?? NO_ID;
 	if (typeof repo !== "string") throw new Error("repo must be a string");
-	if (!isNumericId(ownerId)) throw new Error("ownerId must be an integer");
-	if (!isNumericId(repoId)) throw new Error("repoId must be an integer");
+	if (!isInteger(ownerId)) throw new Error("ownerId must be an integer");
+	if (!isInteger(repoId)) throw new Error("repoId must be an integer");
 	return { repo, ownerId, repoId };
 }
 
@@ -109,15 +111,26 @@ async function listPacks(store: PackStore) {
 	return (await store.list()).map((pack) => ({ ...pack, token: undefined }));
 }
 
+/** Sends one app command to one pack, in one tab only. Other packs and other tabs get nothing. */
+function sendPackCommand(broker: PackBroker, data: Record<string, unknown>): boolean {
+	if (typeof data.id !== "string") throw new Error("id must be a string");
+	if (!isInteger(data.tabId)) throw new Error("tabId must be an integer");
+	if (!isAppCommand(data.command)) throw new Error("command must be an app command");
+	broker.pushCommandToPack(data.id, data.tabId, data.command as AppCommand);
+	return true;
+}
+
 /** Runs one manager command. The caller checks the sender first. */
-export async function runManagerCommand(store: PackStore, command: ManagerCommand, data: unknown): Promise<unknown> {
+export async function runManagerCommand(broker: PackBroker, command: ManagerCommand, data: unknown): Promise<unknown> {
 	const input = (data ?? {}) as Record<string, unknown>;
 	switch (command) {
 		case "installPack":
-			return installPack(store, input);
+			return installPack(broker.store, input);
 		case "removePack":
-			return removePack(store, input);
+			return removePack(broker.store, input);
 		case "listPacks":
-			return listPacks(store);
+			return listPacks(broker.store);
+		case "sendPackCommand":
+			return sendPackCommand(broker, input);
 	}
 }

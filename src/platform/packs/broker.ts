@@ -41,7 +41,7 @@ export type PackBroker = {
 	store: PackStore;
 	handleRequest(raw: unknown, background: BackgroundHandler): Promise<PackReply>;
 	acceptPort(port: chrome.runtime.Port): void;
-	pushCommand(command: AppCommand, tabId: number): void;
+	pushCommandToPack(packId: string, tabId: number, command: AppCommand): void;
 	pushStorageChanges(changes: Record<string, chrome.storage.StorageChange>): void;
 };
 
@@ -203,11 +203,9 @@ export function createPackBroker(source: PackStore): PackBroker {
 			});
 		},
 
-		pushCommand(command, tabId) {
-			for (const set of ports.values()) {
-				for (const port of set) {
-					if (port.sender?.tab?.id === tabId) send(port, { command });
-				}
+		pushCommandToPack(packId, tabId, command) {
+			for (const port of ports.get(packId) ?? []) {
+				if (port.sender?.tab?.id === tabId) send(port, { command });
 			}
 		},
 

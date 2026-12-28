@@ -23,7 +23,6 @@ const NOT_ALLOWED_ERROR = "Only the extension's own pages can manage packs.";
 // ============================
 
 const packBroker = createPackBroker(createIndexedDbPackStore());
-const packStore = packBroker.store;
 
 // ============================
 // Helpers
@@ -33,7 +32,6 @@ async function forwardShortcutToActiveTab(command: AppCommand): Promise<void> {
 	const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
 	if (tab?.id) {
 		chrome.tabs.sendMessage(tab.id, command);
-		packBroker.pushCommand(command, tab.id);
 	}
 }
 
@@ -94,7 +92,7 @@ function answerManagerCommand(
 		sendResponse({ ok: false, error: NOT_ALLOWED_ERROR });
 		return;
 	}
-	runManagerCommand(packStore, command, data)
+	runManagerCommand(packBroker, command, data)
 		.then((result) => sendResponse({ ok: true, result }))
 		.catch((error) => sendResponse({ ok: false, error: errorText(error) }));
 }
@@ -142,7 +140,9 @@ function listenForPacks(): void {
 		if (area === "local") packBroker.pushStorageChanges(changes);
 	});
 	const startPacks = () => {
-		registerAllPacks(packStore).catch((error) => logger.error("packs", "Registering packs failed:", errorText(error)));
+		registerAllPacks(packBroker.store).catch((error) =>
+			logger.error("packs", "Registering packs failed:", errorText(error)),
+		);
 	};
 	chrome.runtime.onInstalled.addListener(startPacks);
 	chrome.runtime.onStartup.addListener(startPacks);
