@@ -123,13 +123,14 @@ test("parsePackData rejects script fields nested in presets", () => {
 		items: [CHECKBOX].map(() => ({ category: "Look", settings: [CHECKBOX] })),
 		presets: [
 			{
-				themeId: "t1",
-				themeName: "Theme",
-				addOnItems: [{ category: "Extra", settings: [{ ...CHECKBOX, id: "Hook", setupFunction: "x" }] }],
+				id: "p1",
+				name: "Preset",
+				settings: {},
+				items: [{ category: "Extra", settings: [{ ...CHECKBOX, id: "Hook", setupFunction: "x" }] }],
 			},
 		],
 	};
-	rejectsData(data, "data.presets[0].addOnItems[0].settings[0].setupFunction is not allowed in a pack without code");
+	rejectsData(data, "data.presets[0].items[0].settings[0].setupFunction is not allowed in a pack without code");
 });
 
 test("parsePackData accepts separators, grouped categories and presets", () => {
@@ -139,7 +140,35 @@ test("parsePackData accepts separators, grouped categories and presets", () => {
 			{ category: { icon: "palette", label: "Look" }, layout: "grid", settings: [{ type: "text", html: "Hi" }] },
 		],
 		defaults: { Toggle: true },
-		presets: [{ themeId: "t1", themeName: "Theme", currentSettings: { Toggle: true }, rating: null }],
+		presets: [{ id: "p1", name: "Preset", settings: { Toggle: true }, previewImage: "data:image/png;base64,AA==" }],
 	};
 	expect(parsePackData(data).items).toHaveLength(2);
+});
+
+test("parsePack and parsePackData reject inherited names as keys", () => {
+	for (const name of ["constructor", "toString"]) {
+		rejects({ ...CODE_PACK, [name]: 1 }, `${name} is not a known key`);
+		rejectsData(
+			{ items: [{ category: "Look", settings: [{ ...CHECKBOX, [name]: 1 }] }] },
+			`data.items[0].settings[0].${name} is not a known key`,
+		);
+	}
+});
+
+test("parsePack and parsePackData reject an own __proto__ key from JSON", () => {
+	const pack = JSON.parse(`{ ${JSON.stringify(HEADER).slice(1, -1)}, "__proto__": { "x": 1 } }`);
+	rejects(pack, "__proto__ is not a known key");
+	const data = JSON.parse(
+		'{ "items": [ { "category": "Look", "settings": [ { "type": "checkbox", "id": "A", "name": "A", "value": true, "__proto__": 1 } ] } ] }',
+	);
+	rejectsData(data, "data.items[0].settings[0].__proto__ is not a known key");
+});
+
+test("parsePackData rejects an inherited setting type name", () => {
+	for (const type of ["constructor", "toString", "__proto__"]) {
+		rejectsData(
+			{ items: [{ category: "Look", settings: [{ type, id: "A", name: "A" }] }] },
+			"data.items[0].settings[0].type must be one of",
+		);
+	}
 });

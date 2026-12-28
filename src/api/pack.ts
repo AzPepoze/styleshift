@@ -1,6 +1,7 @@
 import { ID_PATTERN } from "./config";
 import type { Category, SeparateCategory, SettingValue } from "../runtime/settings/types/styleshiftTypes";
-import type { Theme } from "../runtime/theme/manager";
+import type { SavePreset } from "../runtime/theme/saves";
+import { isScriptField } from "../runtime/theme/scriptFields";
 
 // ============================
 // Config
@@ -16,15 +17,6 @@ const FILE_MATCH_PATTERN = /^file:\/\/\/.*$/;
 const ALL_URLS = "<all_urls>";
 const DATA_URI = /^data:/;
 const RUN_AT_VALUES = ["document_start", "document_idle"] as const;
-const SCRIPT_FIELDS = new Set([
-	"clickFunction",
-	"setupFunction",
-	"updateFunction",
-	"enableFunction",
-	"disableFunction",
-	"uiFunction",
-]);
-const CSS_FIELDS = new Set(["constantCss", "varCss"]);
 const FORBIDDEN_IN_PACK = "is not allowed in a pack without code";
 
 // ============================
@@ -36,7 +28,7 @@ export type PackItem = Category | SeparateCategory;
 export type PackData = {
 	items: PackItem[];
 	defaults?: Record<string, SettingValue>;
-	presets?: Theme[];
+	presets?: SavePreset[];
 };
 
 export type StyleShiftPack = {
@@ -86,22 +78,17 @@ function byteSize(text: string): number {
 	return new TextEncoder().encode(text).length;
 }
 
-function assertNotScript(key: string, path: string) {
-	if (SCRIPT_FIELDS.has(key)) fail(childPath(path, key), FORBIDDEN_IN_PACK);
+function assertNotScript(key: string, value: unknown, path: string) {
+	if (isScriptField(key, value)) fail(childPath(path, key), FORBIDDEN_IN_PACK);
 }
 
 function assertKnownKey(key: string, shape: Shape, path: string) {
-	if (!(key in shape)) fail(childPath(path, key), "is not a known key");
-}
-
-function assertCssString(key: string, value: unknown, path: string) {
-	if (CSS_FIELDS.has(key) && typeof value !== "string") fail(childPath(path, key), FORBIDDEN_IN_PACK);
+	if (!Object.hasOwn(shape, key)) fail(childPath(path, key), "is not a known key");
 }
 
 function checkObjectKeys(value: Record<string, unknown>, shape: Shape, path: string) {
 	for (const key of presentKeys(value)) {
-		assertNotScript(key, path);
-		assertCssString(key, value[key], path);
+		assertNotScript(key, value[key], path);
 		assertKnownKey(key, shape, path);
 	}
 }
@@ -133,7 +120,7 @@ function recordRule(valueRule: Rule): Rule {
 	return (value, path) => {
 		if (!isPlainObject(value)) fail(path, "must be an object");
 		for (const key of Object.keys(value)) {
-			assertNotScript(key, path);
+			assertNotScript(key, value[key], path);
 			valueRule(value[key], childPath(path, key));
 		}
 	};
@@ -214,10 +201,6 @@ function jsonValueRule(value: unknown, path: string) {
 	if (Array.isArray(value)) return arrayRule(jsonValueRule)(value, path);
 	if (isPlainObject(value)) return recordRule(jsonValueRule)(value, path);
 	fail(path, "must be a JSON value");
-}
-
-function primitiveRule(value: unknown, path: string) {
-	eitherRule(typedRule("string"), typedRule("number"), typedRule("boolean"))(value, path);
 }
 
 // ============================
@@ -361,7 +344,8 @@ const SETTING_SCHEMAS: Record<string, { shape: Shape; required: string[] }> = {
 function settingRule(value: unknown, path: string) {
 	if (!isPlainObject(value)) fail(path, "must be an object");
 	const typeName = value.type;
-	const schema = typeof typeName === "string" ? SETTING_SCHEMAS[typeName] : undefined;
+	const schema =
+		typeof typeName === "string" && Object.hasOwn(SETTING_SCHEMAS, typeName) ? SETTING_SCHEMAS[typeName] : undefined;
 	if (!schema) fail(childPath(path, "type"), `must be one of ${Object.keys(SETTING_SCHEMAS).join(", ")}`);
 	const shape = { type: literalRule([typeName]), ...schema.shape, ...BASE_SETTING_SHAPE };
 	objectRule(shape, ["type", ...schema.required])(value, path);
@@ -397,18 +381,13 @@ function itemRule(value: unknown, path: string) {
 
 const PRESET_RULE = objectRule(
 	{
-		themeId: typedRule("string"),
-		themeName: typedRule("string"),
-		ownerId: typedRule("string"),
-		currentSettings: recordRule(primitiveRule),
-		addOnItems: arrayRule(itemRule),
-		images: arrayRule(typedRule("string")),
-		coverImage: typedRule("string"),
-		downloads: typedRule("number"),
-		rating: eitherRule(typedRule("number"), literalRule([null])),
-		ratingCount: typedRule("number"),
+		id: typedRule("string"),
+		name: typedRule("string"),
+		settings: recordRule(jsonValueRule),
+		items: arrayRule(itemRule),
+		previewImage: typedRule("string"),
 	},
-	["themeId", "themeName"],
+	["id", "name", "settings"],
 );
 
 const DATA_RULE = objectRule(

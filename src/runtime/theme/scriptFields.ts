@@ -2,7 +2,7 @@
 // Config
 // ============================
 
-const SCRIPT_FIELDS = [
+export const SCRIPT_FIELDS = [
 	"clickFunction",
 	"setupFunction",
 	"updateFunction",
@@ -10,7 +10,7 @@ const SCRIPT_FIELDS = [
 	"disableFunction",
 	"uiFunction",
 ];
-const CSS_FIELDS = ["constantCss", "varCss"];
+export const CSS_FIELDS = ["constantCss", "varCss"];
 
 // ============================
 // Helpers
@@ -22,7 +22,8 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function isScriptField(key: string, value: unknown): boolean {
+/** True for a function-valued script field, or a CSS field that is not a string. */
+export function isScriptField(key: string, value: unknown): boolean {
 	if (SCRIPT_FIELDS.includes(key)) return true;
 	return CSS_FIELDS.includes(key) && typeof value !== "string";
 }

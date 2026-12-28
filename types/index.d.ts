@@ -1,5 +1,3 @@
-import { Component } from "svelte";
-
 declare const PACK_FORMAT = 1;
 declare const RUN_AT_VALUES: readonly ["document_start", "document_idle"];
 declare const SHORTCUT_COMMANDS: readonly ["toggle_enable", "toggle_settings", "toggle_customize", "toggle_dev_mode"];
@@ -311,10 +309,13 @@ export type ExtensionDefinition = {
 	addOnItems?: Category[];
 	developerItems?: Category[];
 	defaults?: Record<string, SettingValue>;
-	presets?: Theme[];
+	/** Saves the project ships with. They show in the Theme Manager and are never copied into storage. */
+	presets?: SavePreset[];
 	migrations?: SettingMoves;
+	/** Runs once on storage that has no storageVersion 1. Gets the stored root data, returns the new root data. */
+	migrateStorage?: (stored: Record<string, unknown>) => Record<string, unknown>;
 	tutorial?: ProjectTutorial;
-	themePreview?: Component;
+	themePreview?: ThemePreview;
 	themeSource?: ThemeSource;
 	hooks?: ProjectHooks;
 };
@@ -326,7 +327,7 @@ export type JsonValue = JsonPrimitive | JsonObject | JsonValue[];
 export type PackData = {
 	items: PackItem[];
 	defaults?: Record<string, SettingValue>;
-	presets?: Theme[];
+	presets?: SavePreset[];
 };
 export type PackItem = Category | SeparateCategory;
 export type PersistedCategory = Omit<Category, "settings" | "editable" | "highlightColor"> & {
@@ -375,6 +376,26 @@ export type QuickCustomizeMetadata = {
 	enabledStyles: Record<string, boolean>;
 };
 export type QuickCustomizeMode = "basic" | "advanced";
+export type Save = {
+	id: string;
+	name: string;
+	source: SaveSource;
+	storeId?: string;
+	settings: SaveSettings;
+	items?: Category[];
+	createdAt: number;
+	updatedAt: number;
+	previewImage?: string;
+};
+/** A preset the project ships with. Read from the project definition, never copied into storage. */
+export type SavePreset = {
+	id: string;
+	name: string;
+	settings: SaveSettings;
+	items?: Category[];
+	previewImage?: string;
+};
+export type SaveSettings = Record<string, SettingValue>;
 export type SeparateCategory = {
 	isHeader: boolean;
 	label: string;
@@ -627,24 +648,18 @@ export type StyleShiftPack = {
 	data?: PackData;
 	assets?: Record<string, string>;
 };
-export type Theme = {
-	themeId: string;
-	themeName: string;
-	ownerId?: string;
-	currentSettings?: {
-		[key: string]: string | number | boolean;
-	};
-	addOnItems?: any[];
-	images?: string[];
-	coverImage?: string;
-	downloads?: number;
-	rating?: number | null;
-	ratingCount?: number;
-};
+/** Where a project's saves come from besides the user. Without one, the Theme Manager has no store. */
 export type ThemeSource = {
+	/** Sites allowed to send store events to the page. */
 	origins: string[];
+	search(request: StoreSearch): Promise<StorePage>;
+	fetchTags(): Promise<Tag[]>;
+	fetchItem(id: string): Promise<StoreItem | null>;
+	fetchCreator(ownerId: string): Promise<CreatorProfile | null>;
+	themeUrl(id: string): string;
 	previewUrl(id: string): string;
-	fetchTheme(id: string): Promise<unknown>;
+	/** The store page that previews a save sent in the URL. */
+	previewPageUrl(): string;
 	reportDownload?(id: string): Promise<void>;
 	openStore(): void;
 	openSubmit?(): void;
@@ -690,6 +705,12 @@ interface TutorialStep {
 	};
 	try?: "quickCustomize" | "customize" | "themeManager";
 }
+type CreatorProfile = {
+	id: string;
+	displayName: string;
+	avatarUrl: string;
+	profileUrl: string;
+};
 type Option$1 = {
 	label: string;
 	value: string;
@@ -733,6 +754,7 @@ type PersistedSettingOptions<T extends SettingKind> =
 		: object;
 type PersistedSettingReplacedField<T extends SettingKind> =
 	PersistedExecutableSettingField | "options" | "require" | "quickCustomize" | (T extends "custom" ? "value" : never);
+type SaveSource = "user" | "preset" | "store";
 type SettingMove = {
 	from: string;
 	to: string;
@@ -748,6 +770,41 @@ type StoreEvents = {
 	ready: string;
 	installStatus: string;
 };
+type StoreItem = {
+	id: string;
+	name: string;
+	settings: SaveSettings;
+	items?: Category[];
+	previewImage?: string;
+	images?: string[];
+	ownerId?: string;
+	downloads?: number;
+	rating?: number | null;
+	ratingCount?: number;
+};
+type StorePage = {
+	items: StoreItem[];
+	total: number;
+};
+type StoreSearch = {
+	query: string;
+	tag: string;
+	offset: number;
+	limit: number;
+};
+type Tag = {
+	id: string;
+	name: string;
+	slug: string;
+	groupName: string;
+};
+type ThemePreview = (
+	target: HTMLElement,
+	props: {
+		settings: Record<string, SettingValue>;
+		backgroundImage?: string;
+	},
+) => () => void;
 type TutorialTier = "core" | "optional";
 type TutorialVisual =
 	| {
