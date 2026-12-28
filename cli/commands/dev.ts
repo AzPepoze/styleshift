@@ -5,7 +5,7 @@ import { buildExtension, type BuildOptions } from "../shared/extension-build";
 import { log } from "../shared/logger";
 import { SRC } from "../shared/paths";
 import { loadProject, type Project } from "../shared/project";
-import { WEB_EXT, startTool } from "../shared/tools";
+import { WEB_EXT, isToolInstalled, startTool } from "../shared/tools";
 
 // ============================
 // Config
@@ -17,6 +17,7 @@ const FIREFOX = "firefox";
 const CHROMIUM = "chromium";
 const FIREFOX_PREFS = ["--pref", "gfx.webrender.all=true"];
 const CHROMIUM_TARGET = ["--target=chromium"];
+const MISSING_WEB_EXT = "styleshift dev needs web-ext. Install it in your project: bun add -d web-ext";
 
 // ============================
 // Helpers
@@ -31,9 +32,14 @@ function webExtArgs(browser: string, sourceDir: string): string[] {
 	return ["run", ...target, "--source-dir", sourceDir];
 }
 
+/** web-ext must come from the project's own node_modules, so it is checked before any build starts. */
+function requireWebExt(project: Project) {
+	if (!isToolInstalled(WEB_EXT, project.dir)) throw new Error(MISSING_WEB_EXT);
+}
+
 function startBrowser(project: Project, browser: string) {
 	const sourceDir = path.join(project.outDir, browser);
-	const child = startTool(WEB_EXT, webExtArgs(browser, sourceDir), project.dir);
+	const child = startTool(WEB_EXT, webExtArgs(browser, sourceDir), project.dir, project.dir);
 	child.on("exit", (code) => process.exit(code ?? 0));
 }
 
@@ -60,6 +66,7 @@ function watchSources(project: Project, onChange: () => void) {
 /** Builds, starts the browser with web-ext, and rebuilds when the project or the framework source changes. */
 export async function runDev(args: ParsedArgs): Promise<void> {
 	const project = await loadProject(args.projectDir);
+	requireWebExt(project);
 	const browser = browserOf(args);
 	const options: BuildOptions = { project, isProduction: false };
 	await buildExtension(options);

@@ -26,14 +26,14 @@ export function isFrameworkDir(dir: string): boolean {
 	return path.resolve(dir) === ROOT;
 }
 
-/** Folder of an installed package: the first node_modules, walking up from the framework, that holds it. */
-export function packageDir(packageName: string): string {
-	let dir = ROOT;
+/** Folder of an installed package: the first node_modules, walking up from fromDir, that holds it. */
+export function packageDir(packageName: string, fromDir: string = ROOT): string {
+	let dir = path.resolve(fromDir);
 	for (;;) {
 		const candidate = path.join(dir, "node_modules", packageName);
 		if (fs.existsSync(path.join(candidate, "package.json"))) return candidate;
 		const parent = path.dirname(dir);
-		if (parent === dir) throw new Error(`Package ${packageName} was not found from ${ROOT}`);
+		if (parent === dir) throw new Error(`Package ${packageName} was not found from ${fromDir}`);
 		dir = parent;
 	}
 }
