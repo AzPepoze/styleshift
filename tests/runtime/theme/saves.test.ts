@@ -231,3 +231,48 @@ test("installStoreSave stores a store item once and replaces it on the next inst
 	expect((await savedList())[0]).toMatchObject({ source: "store", storeId: "st1" });
 	expect((await savedList())[0].settings.MainThemeColor).toBe("#fedcba");
 });
+
+test("a fresh install has no unsaved look", async () => {
+	Object.assign(roots, {
+		currentSettings: { ControlPanelTextColor: "#333333", MainThemeColor: "#ff0000" },
+		addOnItems: [],
+	});
+	expect(await saves.hasUnsavedLook()).toBe(false);
+});
+
+test("with no active save, a changed setting is an unsaved look", async () => {
+	Object.assign(roots, {
+		currentSettings: { ControlPanelTextColor: "#444444", MainThemeColor: "#ff0000" },
+		addOnItems: [],
+	});
+	expect(await saves.hasUnsavedLook()).toBe(true);
+});
+
+test("with no active save, custom items are an unsaved look", async () => {
+	Object.assign(roots, {
+		currentSettings: { ControlPanelTextColor: "#333333", MainThemeColor: "#ff0000" },
+		addOnItems: [{ label: "Mine", settings: [] }],
+	});
+	expect(await saves.hasUnsavedLook()).toBe(true);
+});
+
+test("with an active save, only a change after loading it is an unsaved look", async () => {
+	roots.saves = [record("s1", "Ocean", {})];
+	roots.activeSaveId = "s1";
+	roots.activeSaveChanged = false;
+	expect(await saves.hasUnsavedLook()).toBe(false);
+	roots.activeSaveChanged = true;
+	expect(await saves.hasUnsavedLook()).toBe(true);
+});
+
+test("a live preview writes nothing, and its restore puts the page back as it was", async () => {
+	const before = structuredClone(roots.currentSettings);
+	const restore = await saves.beginSavePreview({ settings: { ControlPanelTextColor: "#999999" } });
+	expect(writes).toBe(0);
+	expect(roots.currentSettings.ControlPanelTextColor).toBe("#999999");
+	expect(roots.activeSaveId).toBeUndefined();
+
+	await restore();
+	expect(roots.currentSettings).toEqual(before);
+	expect(writes).toBe(0);
+});

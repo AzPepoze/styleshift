@@ -138,6 +138,7 @@
 							isLoading={controller.busySaveId === save.id}
 							animationDelay={i * 50}
 							onLoad={() => controller.load(save)}
+							onLivePreview={() => controller.previewSave(save)}
 							onRename={() => controller.rename(save)}
 							onDuplicate={() => controller.duplicate(save)}
 							onUpdate={() => controller.update(save)}
@@ -175,6 +176,7 @@
 							isLoading={controller.busySaveId === item.id}
 							animationDelay={i * 50}
 							onInstallAndLoad={() => controller.installAndLoad(item)}
+							onLivePreview={() => controller.previewStoreItem(item)}
 							onSave={() => controller.saveStoreItem(item)}
 						/>
 					{/each}

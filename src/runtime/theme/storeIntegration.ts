@@ -6,6 +6,7 @@ import { postReplyToStore } from "./storeProtocol";
 import { logger } from "#shared/logger";
 import { showUserConfirmation } from "#ui/window/windowFactory";
 import { showThemeManager } from "#ui/themes/themeManagerService";
+import { removedScriptsMessage } from "#ui/themes/themeModel";
 
 // ============================
 // Helpers
@@ -32,7 +33,11 @@ async function handleInstallRequest(e: Event): Promise<void> {
 	const result = confirmed ? await installStoreItem(detail.themeId) : null;
 
 	if (result) {
-		createNotification({ icon: "check_circle", title: "Theme Installed", content: `${name} installed.` });
+		createNotification({
+			icon: "check_circle",
+			title: "Theme Installed",
+			content: removedScriptsMessage(name, result.removedScriptFields),
+		});
 	}
 	postReplyToStore(storeEvents.installStatus, { themeId: detail.themeId, isInstalled: result !== null });
 }

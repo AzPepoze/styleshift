@@ -3,7 +3,7 @@ import { createError } from "../helpers/notifications";
 import { applySettingMoves } from "../settings/migrations";
 import { logger } from "#shared/logger";
 import { getStorageKey } from "../helpers/context";
-import { STORAGE_VERSION } from "./storageKeys";
+import { migrateStorageIfNeeded } from "./migrateStorage";
 import { getPlatform } from "../../platform/platform";
 import { getProject } from "../project";
 import { EXTERNAL_STORAGE_KEYS } from "./storageKeys";
@@ -42,11 +42,10 @@ export async function initializeStorageConnection(): Promise<void> {
 
 /** Runs the project's migrateStorage once, before the first read, until the storage has the current version. */
 async function migrateStorageOnce(): Promise<void> {
-	if (cachedStorageData["storageVersion"] === STORAGE_VERSION) return;
-	const migrate = getProject().migrateStorage;
-	const migrated = migrate ? migrate({ ...cachedStorageData }) : cachedStorageData;
-	cachedStorageData = { ...migrated, storageVersion: STORAGE_VERSION };
-	await persistCachedDataToStorage();
+	cachedStorageData = await migrateStorageIfNeeded(cachedStorageData, getProject().migrateStorage, async (next) => {
+		cachedStorageData = next;
+		await persistCachedDataToStorage();
+	});
 }
 
 async function migrateStoredSettings(): Promise<void> {

@@ -3,7 +3,12 @@ import { downloadFile } from "../helpers/extensionHelpers";
 import { triggerSettingsUpdateBatch } from "../settings/engine/functions";
 import { getSettingsList, updateStyleShiftItems } from "../settings/registry/items";
 import type { Category, SettingValue } from "../settings/types/styleshiftTypes";
-import { getRootValue, persistCachedDataToStorage, saveRootValue } from "../storage/manager";
+import {
+	getRootValue,
+	persistCachedDataToStorage,
+	saveRootValue,
+	suppressStoragePersistence,
+} from "../storage/manager";
 import { EXTERNAL_STORAGE_KEYS } from "../storage/storageKeys";
 import { buildSaveFile, parseSaveFile, saveFileName } from "./saveFile";
 import { removeScriptFields } from "./scriptFields";
@@ -175,14 +180,14 @@ export function removeSaveIn(saves: Save[], id: string): Save[] {
  * Ids the project does not know are not in the result.
  */
 export function resolveSettingsForLoad(
-	save: Save,
+	look: Pick<Save, "settings">,
 	defaults: SaveSettings,
 	builtInValues: SaveSettings,
 	knownIds: string[],
 ): SaveSettings {
 	const settings: SaveSettings = {};
 	for (const id of knownIds) {
-		const value = save.settings[id] ?? defaults[id] ?? builtInValues[id];
+		const value = look.settings[id] ?? defaults[id] ?? builtInValues[id];
 		if (value !== undefined) settings[id] = value;
 	}
 	return settings;
@@ -254,21 +259,66 @@ export async function createSave(name: string): Promise<Save> {
 	return save;
 }
 
+/** Writes a look's custom items and settings to memory. Returns the setting ids it covers. */
+async function writeLookToMemory(look: { settings: SaveSettings; items?: Category[] }): Promise<string[]> {
+	await saveRootValue("addOnItems", look.items ?? getProject().addOnItems ?? [], true);
+	await updateStyleShiftItems();
+	const builtIn = builtInSettingValues();
+	const settings = resolveSettingsForLoad(look, getProject().defaults ?? {}, builtIn.values, builtIn.ids);
+	await saveRootValue("currentSettings", settings, true);
+	return builtIn.ids;
+}
+
 /** Replaces the look with the save's look in one storage write, then refreshes the page. */
 export async function loadSave(id: string): Promise<Save> {
 	const save = findSave(await listAllSaves(), id);
 	if (!save) throw new Error(`Save not found: ${id}`);
-
-	await saveRootValue("addOnItems", save.items ?? getProject().addOnItems ?? [], true);
-	await updateStyleShiftItems();
-	const builtIn = builtInSettingValues();
-	const settings = resolveSettingsForLoad(save, getProject().defaults ?? {}, builtIn.values, builtIn.ids);
-	await saveRootValue("currentSettings", settings, true);
+	const ids = await writeLookToMemory(save);
 	await setActiveSave(save.id);
 	await persistCachedDataToStorage();
-
-	await triggerSettingsUpdateBatch(builtIn.ids);
+	await triggerSettingsUpdateBatch(ids);
 	return save;
+}
+
+/**
+ * True when the current look would be lost by loading another save: the active save changed, or,
+ * with no active save, the settings or custom items differ from the project's defaults.
+ */
+export async function hasUnsavedLook(): Promise<boolean> {
+	if ((await getActiveSaveId()) !== null) return (await getRootValue("activeSaveChanged")) === true;
+	const settings = (await getRootValue("currentSettings")) ?? {};
+	const builtIn = builtInSettingValues();
+	const defaults = resolveSettingsForLoad({ settings: {} }, getProject().defaults ?? {}, builtIn.values, builtIn.ids);
+	const settingsDiffer = builtIn.ids.some((id) => JSON.stringify(settings[id]) !== JSON.stringify(defaults[id]));
+	const items = (await getRootValue("addOnItems")) ?? [];
+	const itemsDiffer = JSON.stringify(items) !== JSON.stringify(getProject().addOnItems ?? []);
+	return settingsDiffer || itemsDiffer;
+}
+
+/**
+ * Shows a look on the page without any storage write. The returned function puts the page back as it was.
+ * Nothing is persisted while the preview runs, so closing the tab leaves storage untouched.
+ */
+export async function beginSavePreview(look: {
+	settings: SaveSettings;
+	items?: Category[];
+}): Promise<() => Promise<void>> {
+	const original = {
+		currentSettings: cloneJson((await getRootValue("currentSettings")) ?? {}),
+		addOnItems: cloneJson((await getRootValue("addOnItems")) ?? []),
+		activeSaveChanged: await getRootValue("activeSaveChanged"),
+	};
+	suppressStoragePersistence(true);
+	const ids = await writeLookToMemory(look);
+	await triggerSettingsUpdateBatch(ids);
+	return async () => {
+		await saveRootValue("currentSettings", original.currentSettings, true);
+		await saveRootValue("addOnItems", original.addOnItems, true);
+		await saveRootValue("activeSaveChanged", original.activeSaveChanged, true);
+		await updateStyleShiftItems();
+		suppressStoragePersistence(false);
+		await triggerSettingsUpdateBatch(ids);
+	};
 }
 
 export async function renameSave(id: string, name: string): Promise<void> {

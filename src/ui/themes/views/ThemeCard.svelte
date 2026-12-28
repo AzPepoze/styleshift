@@ -33,6 +33,7 @@
 		onDelete,
 		onInstallAndLoad,
 		onSave,
+		onLivePreview,
 	}: {
 		name: string;
 		preview: SwatchPreview;
@@ -58,6 +59,7 @@
 		onDelete?: () => void;
 		onInstallAndLoad?: () => void;
 		onSave?: () => void;
+		onLivePreview?: () => void;
 	} = $props();
 
 	let isHovered = $state(false);
@@ -312,6 +314,10 @@
 						onSave?.();
 					})}
 				{/if}
+				{@render actionButton("web_asset", "Live preview", "live-preview-btn", (event) => {
+					event.stopPropagation();
+					onLivePreview?.();
+				})}
 				{@render actionButton("download", "Install and apply", "apply-btn", (event) => {
 					event.stopPropagation();
 					onInstallAndLoad?.();
@@ -327,6 +333,10 @@
 					},
 					isActive,
 				)}
+				{@render actionButton("web_asset", "Live preview", "live-preview-btn", (event) => {
+					event.stopPropagation();
+					onLivePreview?.();
+				})}
 				{#if isChanged}
 					{@render actionButton("save", "Update save", "update-btn", (event) => {
 						event.stopPropagation();

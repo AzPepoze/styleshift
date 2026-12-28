@@ -8,7 +8,9 @@ import {
 	deleteSave,
 	duplicateSave,
 	exportSave,
+	beginSavePreview,
 	getActiveSaveId,
+	hasUnsavedLook,
 	hasUnsavedChanges,
 	importSave,
 	listAllSaves,
@@ -20,6 +22,11 @@ import {
 import { SAVE_FILE_EXTENSION } from "#runtime/theme/saveFile";
 import { getThemeSource } from "#runtime/theme/themeSource";
 import type { CreatorProfile, StoreItem } from "#api/types";
+import type { Category, SettingValue } from "#runtime/settings/types/styleshiftTypes";
+import { removeScriptFields } from "#runtime/theme/scriptFields";
+import { mount, unmount } from "svelte";
+import LivePreviewBar from "./views/LivePreviewBar.svelte";
+import { removedScriptsMessage } from "./themeModel";
 import { groupTagsByCategory, type Tag } from "#runtime/theme/parser";
 import { showUserConfirmation } from "#ui/window/windowFactory";
 
@@ -96,7 +103,7 @@ export class ThemeManagerController {
 
 	/** Asks what to do with unsaved changes. Returns false when the user cancels. */
 	private async resolveUnsavedChanges(): Promise<boolean> {
-		if (!this.hasChanges) return true;
+		if (!(await hasUnsavedLook())) return true;
 		const choice = await chooseSelection({
 			title: "Unsaved changes",
 			message: "The current look has changes that are not in a save.",
@@ -201,8 +208,52 @@ export class ThemeManagerController {
 	}
 
 	private removedMessage(name: string, removed: number): string {
-		if (removed === 0) return `"${name}" saved.`;
-		return `"${name}" saved. ${removed} script ${removed === 1 ? "field was" : "fields were"} left out.`;
+		return removedScriptsMessage(name, removed);
+	}
+
+	// ----- Live preview -----
+
+	/** Shows a look on the page with a bar: Apply loads it (asks about unsaved looks), Cancel puts the page back. */
+	async startPreview(
+		look: { name: string; settings: Record<string, SettingValue>; items?: Category[] },
+		apply: () => Promise<void>,
+	) {
+		const restore = await beginSavePreview(look);
+		this.closeWindow?.();
+		const mountPoint = document.createElement("div");
+		mountPoint.className = "styleshift-live-preview-bar-mount";
+		document.body.appendChild(mountPoint);
+		const instance = mount(LivePreviewBar, {
+			target: mountPoint,
+			props: {
+				themeName: look.name,
+				onCancel: async () => {
+					await this.endPreview(instance, mountPoint);
+					await restore();
+					const { showThemeManager } = await import("./themeManagerService");
+					await showThemeManager();
+				},
+				onKeep: async () => {
+					await this.endPreview(instance, mountPoint);
+					await restore();
+					await apply();
+				},
+			},
+		});
+	}
+
+	private async endPreview(instance: object, mountPoint: HTMLElement) {
+		await unmount(instance, { outro: true });
+		mountPoint.remove();
+	}
+
+	previewSave(save: Save) {
+		return this.startPreview({ name: save.name, settings: save.settings, items: save.items }, () => this.load(save));
+	}
+
+	previewStoreItem(item: StoreItem) {
+		const items = removeScriptFields(item.items ?? []).value;
+		return this.startPreview({ name: item.name, settings: item.settings, items }, () => this.installAndLoad(item));
 	}
 
 	// ----- Store -----
@@ -269,7 +320,11 @@ export class ThemeManagerController {
 		await this.run(async () => {
 			const result = await installStoreItem(item.id);
 			if (result) {
-				createNotification({ icon: "save", title: "Save Added", content: `"${result.save.name}" added.` });
+				createNotification({
+					icon: "save",
+					title: "Save Added",
+					content: this.removedMessage(result.save.name, result.removedScriptFields),
+				});
 			}
 		});
 	}
@@ -279,7 +334,14 @@ export class ThemeManagerController {
 		if (!(await this.resolveUnsavedChanges())) return;
 		await this.run(async () => {
 			const result = await installStoreItem(item.id);
-			if (result) await loadSave(result.save.id);
+			if (result) {
+				createNotification({
+					icon: "download_done",
+					title: "Save Installed",
+					content: this.removedMessage(result.save.name, result.removedScriptFields),
+				});
+				await loadSave(result.save.id);
+			}
 		});
 	}
 

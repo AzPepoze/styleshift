@@ -12,6 +12,12 @@ export type PreviewTheme = {
 	addOnItems?: Category[];
 };
 
+/** The notice after a save is stored from outside data: how many script fields were left out. */
+export function removedScriptsMessage(name: string, removed: number): string {
+	if (removed === 0) return `"${name}" saved.`;
+	return `"${name}" saved. ${removed} script ${removed === 1 ? "field was" : "fields were"} left out.`;
+}
+
 export type SwatchPreview = { bgColor: string; bgImg: string };
 
 export type ThemeTab = { id: "installed" | "store"; label: string; icon: string };
