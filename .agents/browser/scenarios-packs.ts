@@ -34,6 +34,9 @@ const PACK_KEY_PREFIX = "pack:";
 const EDGE_MARGIN_PX = 24;
 /** The top of both windows when they are set side by side, in px. */
 const WINDOW_TOP_PX = 80;
+const TITLE_BUTTONS = ["minimize", "maximize", "close"];
+/** The biggest gap, in px, between the tops of the title bar buttons for them to count as one row. */
+const TITLE_ROW_TOLERANCE_PX = 2;
 
 // ============================
 // Helpers
@@ -76,6 +79,43 @@ function savedCheckbox(storage: Record<string, unknown>, pack: PackObject): bool
 	return packArea?.[pack.id]?.currentSettings?.EnableStarterCss === true;
 }
 
+/** JS: the computed background of the first window of the page (its color and image). */
+function windowBackgroundScript(): string {
+	return `(() => {
+		const style = getComputedStyle(document.querySelector(${JSON.stringify(WINDOW)}));
+		return { color: style.backgroundColor, image: style.backgroundImage };
+	})()`;
+}
+
+/** Whether a computed background paints anything: a background image, or a color with an alpha above 0. */
+export function paintsBackground(style: { color: string; image: string }): boolean {
+	if (style.image !== "none") return true;
+	if (style.color === "transparent") return false;
+	const channels = style.color
+		.replace(/^rgba?\(|\)$/g, "")
+		.split(/[\s,/]+/)
+		.filter(Boolean);
+	const alpha = channels.length === 4 ? Number(channels[3]) : 1;
+	return alpha > 0;
+}
+
+/** JS: the top edges of the minimize, maximize and close buttons in the window that holds the settings window. */
+function titleButtonTopsScript(): string {
+	return `(() => {
+		const win = document.querySelector(${JSON.stringify(SETTINGS_WINDOW)}).closest(${JSON.stringify(WINDOW)});
+		return ${JSON.stringify(TITLE_BUTTONS)}.map((name) => win.querySelector(".control-btn." + name).getBoundingClientRect().top);
+	})()`;
+}
+
+/** Checks that the title bar buttons of one window sit in one row. */
+function expectTitleRow(tops: number[], windowName: string): void {
+	const gap = Math.max(...tops) - Math.min(...tops);
+	expect(
+		gap <= TITLE_ROW_TOLERANCE_PX,
+		`the title bar buttons of ${windowName} are not in one row, tops: ${tops.join(", ")}`,
+	);
+}
+
 /** Sets the pack's settings window to the left edge and StyleShift's to the right, so both are visible in one shot. */
 async function placeSideBySide(ctx: ScenarioContext, starter: ScenarioContext): Promise<void> {
 	await starter.act(placeWindowScript(SETTINGS_WINDOW, "left"));
@@ -108,6 +148,10 @@ const packRuns: Scenario = {
 		await placeSideBySide(ctx, starter);
 		await ctx.until(shownScript(SETTINGS_WINDOW), "StyleShift's settings window beside the pack's");
 		await starter.shot("pack-beside-styleshift", SETTINGS_WINDOW);
+		const packBackground = await starter.evaluate<{ color: string; image: string }>(windowBackgroundScript());
+		expect(paintsBackground(packBackground), `the pack's window is see-through: ${JSON.stringify(packBackground)}`);
+		expectTitleRow(await starter.evaluate<number[]>(titleButtonTopsScript()), "the pack's window");
+		expectTitleRow(await ctx.evaluate<number[]>(titleButtonTopsScript()), "StyleShift's window");
 
 		await clickSettingCheckbox(starter, STARTER_CHECKBOX);
 		await starter.until(BODY_OUTLINE_SOLID, "the body outline from the pack's setting");
