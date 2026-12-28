@@ -1,28 +1,22 @@
 import * as acorn from "acorn";
-import type { PackData, StyleShiftPack } from "../api/pack";
-import type { Finding } from "./types";
+import type { Finding } from "../types";
+import { finding, isRecord, locationAt, LINE_BREAK, LINE_BREAKS } from "./shared";
+import type { RuleId } from "./shared";
 
 // ============================
 // Config
 // ============================
 
 const PARSE_OPTIONS = { ecmaVersion: "latest", sourceType: "script", locations: true } as const;
-const ALL_URLS = "<all_urls>";
-const EXCERPT_LENGTH = 160;
 const LONG_AVERAGE_LINE = 300;
 const LONG_LINE = 5000;
 const HIDDEN_MIN_LENGTH = 1000;
 const BASE64_SHARE = 0.9;
 const ESCAPE_SHARE = 0.5;
-const LINE_BREAK = /\r\n|[\n\r\u2028\u2029]/;
-const LINE_BREAKS = /\r\n|[\n\r\u2028\u2029]/g;
 const BASE64_CHARACTER = /[A-Za-z0-9+/=]/g;
 const ESCAPE_SEQUENCE = /\\x[0-9a-fA-F]{2}|\\u[0-9a-fA-F]{4}/g;
 const PASSWORD_FIELD = /\btype\s*=\s*['"]?password\b/i;
 const REMOTE_URL = /^(?:https?:)?\/\//i;
-const CSS_REMOTE_URL = /(?:url\(|@import\s+(?:url\()?)\s*['"]?\s*(?:https?:)?\/\//i;
-const MATCH_PARTS = /^(\*|[a-z]+):\/\/([^/]*)(\/.*)$/;
-const CSS_FIELD_KEYS = ["constantCss", "enableCss", "disableCss"];
 const ELEMENT_URL_NAMES = ["src", "href"];
 const KEY_EVENTS = ["keydown", "keyup", "keypress", "input"];
 const KEY_PROPERTIES = ["onkeydown", "onkeyup", "onkeypress", "oninput"];
@@ -33,67 +27,12 @@ const CALLABLE_GLOBALS = ["Function", ...TIMER_CALLS, "atob"];
 const NON_REFERENCE_PARENTS = ["Property", "MethodDefinition", "PropertyDefinition"];
 const LABEL_PARENTS = ["LabeledStatement", "BreakStatement", "ContinueStatement"];
 
-const RULES = {
-	network: {
-		severity: "warning",
-		message: "The pack can send data to other servers over the network.",
-	},
-	"run-text": {
-		severity: "danger",
-		message: "The pack can run text as code.",
-	},
-	cookies: {
-		severity: "danger",
-		message: "The pack can read or change cookies.",
-	},
-	"page-storage": {
-		severity: "warning",
-		message: "The pack can read or change data that the site keeps in your browser.",
-	},
-	passwords: {
-		severity: "danger",
-		message: "The pack looks for password fields on the page.",
-	},
-	keys: {
-		severity: "warning",
-		message: "The pack can watch what you type on the page.",
-	},
-	"hidden-code": {
-		severity: "danger",
-		message: "The pack hides code inside an encoded text string.",
-	},
-	"hard-to-read": {
-		severity: "warning",
-		message: "The code is written in a way that is hard to read.",
-	},
-	indirect: {
-		severity: "warning",
-		message: "The pack reads page properties by a name it builds while it runs.",
-	},
-	"css-url": {
-		severity: "warning",
-		message: "The styles load a file from another server.",
-	},
-	"all-sites": {
-		severity: "info",
-		message: "The pack can run on every website.",
-	},
-	"does-not-parse": {
-		severity: "danger",
-		message: "The code can't be read, so what it does can't be checked.",
-	},
-} as const;
-
 // ============================
 // Types
 // ============================
 
-export type MatchParts = { scheme: string; host: string; path: string };
-
-type RuleId = keyof typeof RULES;
 type Host = "window" | "document" | "navigator";
 type Ref = { host: Host; name: string | undefined };
-type Location = { line: number; excerpt: string };
 type Node = { type: string; start: number; end: number; loc: { start: { line: number } }; [key: string]: any };
 type Pair = [string, Node];
 type Scope = {
@@ -131,19 +70,6 @@ const WINDOW_IDENTIFIERS = new Set([
 	...REF_RULES.filter((rule) => rule.host === "window").flatMap((rule) => rule.names),
 	...CALLABLE_GLOBALS,
 ]);
-
-function finding(rule: RuleId, where: Finding["where"], location?: Location): Finding {
-	const info = RULES[rule];
-	return { rule, severity: info.severity, message: info.message, where, ...location };
-}
-
-function locationAt(line: number, lines: string[]): Location {
-	return { line, excerpt: (lines[line - 1] ?? "").slice(0, EXCERPT_LENGTH) };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null;
-}
 
 function staticString(node: Node): string | undefined {
 	if (node.type === "Literal" && typeof node.value === "string") return node.value;
@@ -291,6 +217,10 @@ function buildScope(nodes: Node[], code: string, lines: string[]): Scope {
 	collectAtobNames(nodes, scope);
 	return scope;
 }
+
+// ============================
+// Main logic
+// ============================
 
 // ============================
 // Main logic
@@ -470,7 +400,7 @@ function errorLine(error: unknown): number {
 	return location === undefined ? 1 : location.line;
 }
 
-function checkCode(code: string): Finding[] {
+export function checkCode(code: string): Finding[] {
 	const lines = code.split(LINE_BREAK);
 	let ast: Node;
 	try {
@@ -479,66 +409,4 @@ function checkCode(code: string): Finding[] {
 		return [finding("does-not-parse", "code", locationAt(errorLine(error), lines))];
 	}
 	return scanCode(ast, code, lines);
-}
-
-function lineOfIndex(text: string, index: number): number {
-	return text.slice(0, index).split(LINE_BREAK).length;
-}
-
-function checkCss(css: string): Finding[] {
-	const match = CSS_REMOTE_URL.exec(css);
-	if (match === null) return [];
-	const lines = css.split(LINE_BREAK);
-	return [finding("css-url", "css", locationAt(lineOfIndex(css, match.index), lines))];
-}
-
-/** Every CSS string in the data: the constantCss, enableCss and disableCss fields, at any depth. */
-export function cssFieldsOf(value: unknown): string[] {
-	if (Array.isArray(value)) return value.flatMap(cssFieldsOf);
-	if (!isRecord(value)) return [];
-	return Object.entries(value).flatMap(([key, child]) => {
-		if (CSS_FIELD_KEYS.includes(key) && typeof child === "string") return [child];
-		return cssFieldsOf(child);
-	});
-}
-
-function checkDataCss(data: PackData): Finding[] {
-	const remote = cssFieldsOf(data).some((css) => CSS_REMOTE_URL.test(css));
-	return remote ? [finding("css-url", "data")] : [];
-}
-
-export function parseMatchPattern(pattern: string): MatchParts | undefined {
-	const match = MATCH_PARTS.exec(pattern);
-	if (match === null) return undefined;
-	return { scheme: match[1], host: match[2], path: match[3] };
-}
-
-function isAllSites(pattern: string): boolean {
-	if (pattern === ALL_URLS) return true;
-	const parts = parseMatchPattern(pattern);
-	return parts !== undefined && parts.host === "*";
-}
-
-function checkMatches(matches: string[]): Finding[] {
-	return matches.some(isAllSites) ? [finding("all-sites", "code")] : [];
-}
-
-/** Every finding a pack's code, css, data and match patterns can give. */
-export function checkPack(pack: StyleShiftPack): Finding[] {
-	const findings: Finding[] = [];
-	if (pack.code !== undefined) findings.push(...checkCode(pack.code));
-	if (pack.css !== undefined) findings.push(...checkCss(pack.css));
-	if (pack.data !== undefined) findings.push(...checkDataCss(pack.data));
-	findings.push(...checkMatches(pack.matches));
-	return findings;
-}
-
-/** Findings in after whose rule and place are not in before. Line numbers do not count. */
-export function newFindings(before: Finding[], after: Finding[]): Finding[] {
-	const known = new Set(before.map(findingKey));
-	return after.filter((item) => !known.has(findingKey(item)));
-}
-
-function findingKey(item: Finding): string {
-	return `${item.rule}\n${item.where}`;
 }
