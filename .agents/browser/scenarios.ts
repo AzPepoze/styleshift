@@ -4,6 +4,7 @@ import type { ConsoleLine, Driver } from "./driver";
 import { OUT_DIR, type BrowserName, lastErrorNote, waitFor } from "./launch";
 import { type BuildEntry, type ExtensionInfo, TEST_PROJECT, appCommandScript } from "./runner";
 import { SAVES_SCENARIOS } from "./scenarios-saves";
+import { EDITOR_SCENARIOS } from "./scenarios-editor";
 import { MULTI_SCENARIOS } from "./scenarios-multi";
 import { APP_SCENARIOS } from "./scenarios-app";
 
@@ -466,6 +467,7 @@ const hostUntouched: Scenario = {
 
 export const SCENARIOS: Scenario[] = [
 	...SAVES_SCENARIOS,
+	...EDITOR_SCENARIOS,
 	settingsOpen,
 	settingApplies,
 	settingsNav,
