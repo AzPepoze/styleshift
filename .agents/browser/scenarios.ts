@@ -2,8 +2,10 @@
 import path from "path";
 import type { ConsoleLine, Driver } from "./driver";
 import { OUT_DIR, type BrowserName, lastErrorNote, waitFor } from "./launch";
-import { appCommandScript } from "./runner";
+import { type BuildEntry, type ExtensionInfo, TEST_PROJECT, appCommandScript } from "./runner";
 import { SAVES_SCENARIOS } from "./scenarios-saves";
+import { MULTI_SCENARIOS } from "./scenarios-multi";
+import { APP_SCENARIOS } from "./scenarios-app";
 
 // ============================
 // Config
@@ -13,13 +15,13 @@ const STEP_TIMEOUT_MS = 15000;
 const LOGGER_ERROR_TAG = "[ERROR]";
 export const ENGINE_TOKEN = "styleshift-";
 const TUTORIAL_MAX_STEPS = 30;
-const SETTINGS_WINDOW = ".styleshift-settings-main";
-const WINDOW = ".styleshift-window-container";
-const SIDEBAR_ITEM = ".styleshift-sidebar-item-wrapper";
-const DEMO_CSS_SETTING = "Enable demo CSS";
+export const SETTINGS_WINDOW = ".styleshift-settings-main";
+export const WINDOW = ".styleshift-window-container";
+export const SIDEBAR_ITEM = ".styleshift-sidebar-item-wrapper";
+export const DEMO_CSS_SETTING = "Enable demo CSS";
 const DEMO_CSS_ID = "EnableDemoCss";
-const STORED_SETTINGS_SCRIPT = `chrome.storage.local.get(null).then((all) => JSON.stringify(all))`;
-const DEMO_COLOR_SETTING = "Demo color";
+export const STORED_SETTINGS_SCRIPT = `chrome.storage.local.get(null).then((all) => JSON.stringify(all))`;
+export const DEMO_COLOR_SETTING = "Demo color";
 const DEMO_MODE_SETTING = "Demo mode";
 const PROJECT_SETTINGS = [DEMO_CSS_SETTING, DEMO_COLOR_SETTING, DEMO_MODE_SETTING];
 
@@ -32,6 +34,12 @@ export interface ScenarioContext {
 	browser: BrowserName;
 	pageUrl: string;
 	origin: string;
+	/** Selector prefix of this extension: its project id and a dash. Engine class names are written "styleshift-..." in steps. */
+	prefix: string;
+	/** The stored settings of this extension, as JSON. */
+	storage(): Promise<string>;
+	/** The context of another extension in this scenario (by project id). Its steps run with its own prefix and app commands. */
+	extension(id: string): ScenarioContext;
 	/** Waits until `selector` is shown (visible, in view, opacity 1, its animations done), then writes out/browser/<browser>-<name>.png. */
 	shot(name: string, selector: string): Promise<string>;
 	/** Sends an app command (toggle_settings, toggle_customize, toggle_dev_mode) from the extension background. */
@@ -47,8 +55,13 @@ export interface ScenarioContext {
 export interface Scenario {
 	name: string;
 	description: string;
+	/** The projects to load, in order (the first is the default extension). Defaults to the test project. */
+	builds?: BuildEntry[];
 	run(ctx: ScenarioContext): Promise<void>;
 }
+
+/** The projects a scenario loads when it names none. */
+export const DEFAULT_BUILDS: BuildEntry[] = [{ project: TEST_PROJECT }];
 
 export interface ScenarioResult {
 	name: string;
@@ -72,7 +85,7 @@ export function isErrorLine(line: ConsoleLine): boolean {
 }
 
 /** JS: true when the first element matching `selector` is drawn on screen. */
-function visibleScript(selector: string): string {
+export function visibleScript(selector: string): string {
 	return `(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; })()`;
 }
 
@@ -105,11 +118,11 @@ export function clickByTextScript(selector: string, text: string): string {
 }
 
 /** JS: the innermost setting frame whose text contains `name` (outer frames contain the whole window). */
-function settingFrameScript(name: string): string {
+export function settingFrameScript(name: string): string {
 	return `[...document.querySelectorAll(".styleshift-setting-frame")].filter((frame) => frame.textContent.includes(${JSON.stringify(name)})).sort((a, b) => a.textContent.length - b.textContent.length)[0]`;
 }
 
-const BUTTON = ".styleshift-button";
+export const BUTTON = ".styleshift-button";
 /** JS: true when a visible leaf element of the settings window reads "Version ...". */
 const VERSION_LINE_SCRIPT = `[...document.querySelectorAll(${JSON.stringify(`${WINDOW} *`)})].some((el) => el.children.length === 0 && el.textContent.trim().startsWith("Version ") && el.getBoundingClientRect().height > 0)`;
 const HIGHLIGHT_LAYER = ".styleshift-highlight-layer";
@@ -122,16 +135,16 @@ function sidebarLabelsScript(): string {
 // Steps used by many scenarios
 // ============================
 
-async function openSettings(ctx: ScenarioContext): Promise<void> {
+export async function openSettings(ctx: ScenarioContext): Promise<void> {
 	await ctx.command("toggle_settings");
 	await ctx.until(visibleScript(SETTINGS_WINDOW), "the settings window");
 }
 
-async function clickSettingCheckbox(ctx: ScenarioContext, name: string): Promise<void> {
+export async function clickSettingCheckbox(ctx: ScenarioContext, name: string): Promise<void> {
 	await ctx.act(`${settingFrameScript(name)}.querySelector(".styleshift-switch-input").click()`);
 }
 
-async function setSettingColor(ctx: ScenarioContext, name: string, hex: string): Promise<void> {
+export async function setSettingColor(ctx: ScenarioContext, name: string, hex: string): Promise<void> {
 	await ctx.act(
 		`(() => { const input = ${settingFrameScript(name)}.querySelector(".styleshift-color-input"); input.value = ${JSON.stringify(hex)}; input.dispatchEvent(new Event("input", { bubbles: true })); input.dispatchEvent(new Event("change", { bubbles: true })); return true; })()`,
 	);
@@ -143,7 +156,7 @@ async function pickDropdownItem(ctx: ScenarioContext, settingName: string, itemT
 	await ctx.act(clickByTextScript(".styleshift-dropdown-item", itemText));
 }
 
-const BODY_OUTLINE_SOLID = `getComputedStyle(document.body).outlineStyle === "solid"`;
+export const BODY_OUTLINE_SOLID = `getComputedStyle(document.body).outlineStyle === "solid"`;
 
 // ============================
 // Scenarios
@@ -409,17 +422,27 @@ export function probeDifferences(before: Record<string, string>, after: Record<s
 	return [...keys].filter((key) => before[key] !== after[key]).map((key) => `${key}: ${before[key]} -> ${after[key]}`);
 }
 
-/** Waits for the fonts, then measures until two measurements in a row are equal. Fonts that load late change glyph widths. */
-async function settledHostProbeStyles(ctx: ScenarioContext): Promise<Record<string, string>> {
-	await ctx.evaluate(`document.fonts.ready.then(() => true)`);
-	let previous = await ctx.evaluate<Record<string, string>>(hostProbeStylesScript());
+/**
+ * Waits for the fonts, then reads the values of `script` until two reads in a row are equal.
+ * Fonts that load late change glyph widths.
+ */
+export async function settledValues(
+	evaluate: <T>(expression: string) => Promise<T>,
+	script: string,
+): Promise<Record<string, string>> {
+	await evaluate(`document.fonts.ready.then(() => true)`);
+	let previous = await evaluate<Record<string, string>>(script);
 	const deadline = Date.now() + STEP_TIMEOUT_MS;
 	for (;;) {
-		const current = await ctx.evaluate<Record<string, string>>(hostProbeStylesScript());
+		const current = await evaluate<Record<string, string>>(script);
 		if (probeDifferences(previous, current).length === 0) return current;
-		if (Date.now() >= deadline) throw new Error("The host probe styles did not settle");
+		if (Date.now() >= deadline) throw new Error("The values did not settle");
 		previous = current;
 	}
+}
+
+async function settledHostProbeStyles(ctx: ScenarioContext): Promise<Record<string, string>> {
+	return settledValues(ctx.evaluate, hostProbeStylesScript());
 }
 
 const hostUntouched: Scenario = {
@@ -452,6 +475,8 @@ export const SCENARIOS: Scenario[] = [
 	optionsPage,
 	uiIsolated,
 	hostUntouched,
+	...MULTI_SCENARIOS,
+	...APP_SCENARIOS,
 ];
 
 // ============================
@@ -463,14 +488,43 @@ export function scopedExpression(expression: string, prefix: string): string {
 	return expression.replaceAll(ENGINE_TOKEN, prefix);
 }
 
-export function scenarioContext(d: Driver, browser: BrowserName, pageUrl: string, prefix: string): ScenarioContext {
+/** The context of one extension: the first one is the default that the plain steps drive. */
+export function scenarioContext(
+	d: Driver,
+	browser: BrowserName,
+	pageUrl: string,
+	extensions: ExtensionInfo[],
+): ScenarioContext {
+	return contextFor(d, browser, pageUrl, extensions, extensions[0]);
+}
+
+function extensionNamed(extensions: ExtensionInfo[], id: string): ExtensionInfo {
+	const found = extensions.find((extension) => extension.id === id);
+	if (!found) throw new Error(`No extension "${id}" in this scenario`);
+	return found;
+}
+
+function contextFor(
+	d: Driver,
+	browser: BrowserName,
+	pageUrl: string,
+	extensions: ExtensionInfo[],
+	own: ExtensionInfo,
+): ScenarioContext {
 	const origin = new URL(pageUrl).origin;
-	const evaluate = <T>(expression: string) => d.evaluate<T>(scopedExpression(expression, prefix));
+	const evaluate = <T>(expression: string) => d.evaluate<T>(scopedExpression(expression, own.prefix));
 	return {
 		d,
 		browser,
 		pageUrl,
 		origin,
+		prefix: own.prefix,
+		extension(id) {
+			return contextFor(d, browser, pageUrl, extensions, extensionNamed(extensions, id));
+		},
+		async storage() {
+			return d.extensionEvaluate<string>(STORED_SETTINGS_SCRIPT, own.name);
+		},
 		evaluate,
 		async shot(name, selector) {
 			await this.until(shownScript(selector), `${selector} to be shown`);
@@ -480,7 +534,7 @@ export function scenarioContext(d: Driver, browser: BrowserName, pageUrl: string
 			return file;
 		},
 		async command(name) {
-			await d.extensionEvaluate(appCommandScript(origin, name));
+			await d.extensionEvaluate(appCommandScript(origin, name), own.name);
 		},
 		async until(expression, label) {
 			const deadline = Date.now() + STEP_TIMEOUT_MS;
