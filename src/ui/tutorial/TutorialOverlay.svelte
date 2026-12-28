@@ -4,6 +4,8 @@
 	import TourCard from "./tour/TourCard.svelte";
 	import TourSpotlight from "./tour/TourSpotlight.svelte";
 	import { playCelebration } from "./celebrationService";
+	import { getProject } from "#runtime/project";
+	import { DEFAULT_CELEBRATION_MESSAGE } from "./tour/celebrationOptions";
 	import { cleanupTourModes, isPanelOpenAndVisible, openPanelAt, runStepShow, runStepTry } from "./tutorialNavigation";
 	import {
 		cardPlacementFor,
@@ -22,6 +24,7 @@
 	} from "./tour/tourPosition";
 	import { getTutorialSteps, hasSpotlight, needsDeveloperMode, requiresSettingsPanel } from "./tutorialSteps";
 	const TUTORIAL_STEPS = getTutorialSteps();
+	const celebrationMessage = getProject().tutorial?.celebrationMessage ?? DEFAULT_CELEBRATION_MESSAGE;
 	import { isThemeManagerOpen } from "../themes/themeManagerService";
 	import { markTutorialSeen } from "./tutorialStorage";
 	import type { ShortcutMap } from "./tutorialShortcuts";
@@ -186,7 +189,7 @@
 		if (!canProceed) return;
 		if (isLastStep) {
 			close();
-			void playCelebration({ accent: currentStep.accent });
+			void playCelebration({ accent: currentStep.accent, message: celebrationMessage });
 		} else void goTo(currentIndex + 1);
 	}
 

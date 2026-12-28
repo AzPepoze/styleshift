@@ -1,5 +1,9 @@
 import { getProject } from "#runtime/project";
+import type { ProjectTutorial } from "#api/types";
 import type { ShortcutCommand } from "./tutorialShortcuts";
+
+const OPEN_SETTINGS_ACCENT = "#8b7cf6";
+const OPEN_SETTINGS_STEP_ID = "open-settings";
 
 export type TutorialTier = "core" | "optional";
 
@@ -70,7 +74,28 @@ export function needsDeveloperMode(step: TutorialStep): boolean {
 	return step.requiresDeveloperMode === true;
 }
 
-/** The steps the project defines. Empty when the project has no tutorial. */
+/**
+ * The first step: how to open the settings. The project's hint gives its text and optional spotlight
+ * selector (no selector means a centred card). Without a hint the step shows the toggle_settings shortcut.
+ */
+export function openSettingsStep(hint: ProjectTutorial["openSettingsHint"]): TutorialStep {
+	const base = {
+		id: OPEN_SETTINGS_STEP_ID,
+		tier: "core" as const,
+		title: "Open the settings",
+		accent: OPEN_SETTINGS_ACCENT,
+		bullets: [],
+	};
+	if (hint) return { ...base, body: hint.text, targetSelector: hint.selector };
+	return {
+		...base,
+		body: "Press the shortcut below to open the settings.",
+		visual: { kind: "keys", items: [{ command: "toggle_settings", label: "Open the settings" }] },
+	};
+}
+
+/** The steps shown in the tutorial: the open-settings step, then the steps the project defines. */
 export function getTutorialSteps(): TutorialStep[] {
-	return getProject().tutorial?.steps ?? [];
+	const tutorial = getProject().tutorial;
+	return [openSettingsStep(tutorial?.openSettingsHint), ...(tutorial?.steps ?? [])];
 }

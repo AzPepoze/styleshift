@@ -16,11 +16,21 @@ test("a step that names a panel category needs the settings panel", () => {
 	expect(requiresSettingsPanel(BASE_STEP)).toBe(false);
 });
 
-test("the tutorial steps are the ones the project defines, and none without a tutorial", async () => {
+test("the tutorial starts with the open-settings step, then the project's steps", async () => {
 	const { setProject } = await import("#runtime/project");
 	const { getTutorialSteps } = await import("#ui/tutorial/tutorialSteps");
 	setProject({ items: [] });
-	expect(getTutorialSteps()).toEqual([]);
+	expect(getTutorialSteps().map((step) => step.id)).toEqual(["open-settings"]);
 	setProject({ items: [], tutorial: { steps: [BASE_STEP] } });
-	expect(getTutorialSteps()).toEqual([BASE_STEP]);
+	expect(getTutorialSteps().map((step) => step.id)).toEqual(["open-settings", BASE_STEP.id]);
+});
+
+test("the open-settings hint sets the text and the spotlight selector; no selector means no spotlight", async () => {
+	const { openSettingsStep, hasSpotlight } = await import("#ui/tutorial/tutorialSteps");
+	const spotlit = openSettingsStep({ selector: "#gear", text: "Click the gear." });
+	expect(spotlit.body).toBe("Click the gear.");
+	expect(hasSpotlight(spotlit)).toBe(true);
+	const centred = openSettingsStep({ text: "Use the shortcut." });
+	expect(centred.body).toBe("Use the shortcut.");
+	expect(hasSpotlight(centred)).toBe(false);
 });

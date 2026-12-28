@@ -16,10 +16,12 @@ export interface ResolvedCelebrationOptions {
 	mode: ConfettiMode;
 }
 
+export const DEFAULT_CELEBRATION_MESSAGE = "Have fun.";
+
 const DEFAULT_CELEBRATION_OPTIONS: ResolvedCelebrationOptions = {
 	accent: "#8b7cf6",
 	title: "You're all set!",
-	message: "Have fun.",
+	message: DEFAULT_CELEBRATION_MESSAGE,
 	yayLabel: "Yay!",
 	mode: "cannons",
 };
