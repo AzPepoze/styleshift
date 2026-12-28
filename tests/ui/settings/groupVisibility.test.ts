@@ -8,6 +8,7 @@ const smooth = { type: "numberSlide", id: "Smooth", hideWhenUnmet: true };
 const toggle = { type: "checkbox", id: "Ambient" };
 const performance = { type: "subText", text: "Performance" };
 const engine = { type: "dropdown", id: "Engine" };
+const version = { type: "subText", text: "Version 1.0.0" };
 
 const hiddenIds = (hidden: string[]) => (setting: any) => hidden.includes(setting.id);
 
@@ -41,6 +42,16 @@ test("header with no settings below it is hidden", () => {
 test("settings above the first header never make a header visible", () => {
 	const shown = visibleGroupHeaders([toggle, look, blur], hiddenIds(["Blur"]));
 	expect(shown.size).toBe(0);
+});
+
+test("a category of only headers shows them", () => {
+	const shown = visibleGroupHeaders([version], () => false);
+	expect(shown.has(version)).toBe(true);
+});
+
+test("a hidden group stays hidden when its category has other settings", () => {
+	const shown = visibleGroupHeaders([look, blur], hiddenIds(["Blur"]));
+	expect(shown.has(look)).toBe(false);
 });
 
 test("a setting that starts out hidden counts as hidden until it reports in", () => {
