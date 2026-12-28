@@ -49,8 +49,8 @@ export interface Driver {
 	screenshot(file: string): Promise<void>;
 	/** Runs `open` (a click that opens a file dialog) and answers that dialog with these files. */
 	setFiles(open: () => Promise<void>, files: string[]): Promise<void>;
-	/** Runs an expression in the background page of the extension with this manifest name. */
-	extensionEvaluate<T>(expression: string): Promise<T>;
+	/** Runs an expression in the background page of the extension with this manifest name (the first extension when omitted). */
+	extensionEvaluate<T>(expression: string, extensionName?: string): Promise<T>;
 	consoleLines(): ConsoleLine[];
 	/** Moves the driver to the tab whose address contains `urlPart`. Later calls run in that tab. */
 	switchToTab(urlPart: string): Promise<void>;
@@ -277,11 +277,11 @@ export async function connectChromium(port: number, extensionName: string | null
 			const shot = await page.send("Page.captureScreenshot", { format: "png" });
 			await Bun.write(file, Buffer.from(shot.data, "base64"));
 		},
-		async extensionEvaluate<T>(expression: string) {
-			if (!extensionName) throw new Error("This browser has no extension loaded");
-			await wakeWorker(page.send, page.contexts, extensionName);
+		async extensionEvaluate<T>(expression: string, name = extensionName) {
+			if (!name) throw new Error("This browser has no extension loaded");
+			await wakeWorker(page.send, page.contexts, name);
 			const wsUrl = await waitFor(
-				() => findChromiumWorker(port, extensionName).catch(() => null),
+				() => findChromiumWorker(port, name).catch(() => null),
 				"the extension background worker",
 			);
 			return evaluateInTarget<T>(wsUrl, expression);
@@ -350,7 +350,12 @@ function findContext(tree: any, urlPart: string): any {
 	return tree.contexts.find((entry: any) => entry.url.includes(urlPart)) ?? null;
 }
 
-export async function connectFirefox(port: number, extensionName: string | null): Promise<Driver> {
+/** Connects to Firefox. `installDirs` are extra extension folders installed over BiDi (web-ext loads the first one). */
+export async function connectFirefox(
+	port: number,
+	extensionName: string | null,
+	installDirs: string[],
+): Promise<Driver> {
 	const ws = await openSocket(`ws://127.0.0.1:${port}/session`);
 	const lines: ConsoleLine[] = [];
 	const pending = new Map<number, Pending>();
@@ -388,6 +393,7 @@ export async function connectFirefox(port: number, extensionName: string | null)
 	context = tree.contexts[0].context;
 	await send("session.subscribe", { events: ["log.entryAdded"], contexts: [context] });
 	await send("browsingContext.setViewport", { context, viewport: { width: 1920, height: 1080 } });
+	for (const dir of installDirs) await send("webExtension.install", { extensionData: { type: "path", path: dir } });
 
 	const driver: Driver = {
 		browser: "firefox",
@@ -433,9 +439,9 @@ export async function connectFirefox(port: number, extensionName: string | null)
 			const shot = await send("browsingContext.captureScreenshot", { context });
 			await Bun.write(file, Buffer.from(shot.data, "base64"));
 		},
-		async extensionEvaluate<T>(expression: string) {
-			if (!extensionName) throw new Error("This browser has no extension loaded");
-			return (await evaluateInExtension(findDebuggerPort(port), extensionName, expression)) as T;
+		async extensionEvaluate<T>(expression: string, name = extensionName) {
+			if (!name) throw new Error("This browser has no extension loaded");
+			return (await evaluateInExtension(findDebuggerPort(port), name, expression)) as T;
 		},
 		consoleLines() {
 			return [...lines];

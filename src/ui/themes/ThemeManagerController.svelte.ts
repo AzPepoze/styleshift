@@ -19,7 +19,7 @@ import {
 	updateSave,
 	type Save,
 } from "#runtime/theme/saves";
-import { SAVE_FILE_EXTENSION } from "#runtime/theme/saveFile";
+import { SAVE_FILE_EXTENSION, SaveFileError } from "#runtime/theme/saveFile";
 import { getThemeSource } from "#runtime/theme/themeSource";
 import type { CreatorProfile, StoreItem } from "#api/types";
 import type { Category, SettingValue } from "#runtime/settings/types/styleshiftTypes";
@@ -130,7 +130,8 @@ export class ThemeManagerController {
 		try {
 			await action();
 		} catch (error) {
-			logger.error("themeManager", "Save action failed", error);
+			if (error instanceof SaveFileError) logger.warn("themeManager", "Save file refused", error);
+			else logger.error("themeManager", "Save action failed", error);
 			createError(errorMessage(error));
 		}
 		await this.refresh();

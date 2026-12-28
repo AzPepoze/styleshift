@@ -128,6 +128,7 @@
 						clickFunction: openApiReference,
 					}}
 					variant="subtle"
+					size="footer"
 					iconSize={14}
 					fontSize={12}
 					style="padding: 6px 12px; border-radius: 8px; white-space: nowrap;"
@@ -142,6 +143,7 @@
 							color: "#7f5db7",
 							clickFunction: handleRunScript,
 						}}
+						size="footer"
 						iconSize={14}
 						fontSize={12}
 						style="padding: 6px 14px; border-radius: 8px; white-space: nowrap; background: var(--styleshift-theme-0); border-color: var(--styleshift-theme-0); color: #fff;"

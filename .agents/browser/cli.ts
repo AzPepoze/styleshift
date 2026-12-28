@@ -1,9 +1,25 @@
 /// <reference types="bun" />
 import path from "path";
-import { SCENARIOS, type Scenario, type ScenarioResult, isErrorLine, scenarioContext } from "./scenarios";
+import {
+	DEFAULT_BUILDS,
+	SCENARIOS,
+	type Scenario,
+	type ScenarioResult,
+	isErrorLine,
+	scenarioContext,
+} from "./scenarios";
+import { rmSync } from "fs";
 import { type BrowserName, REPO, killBrowser, waitFor } from "./launch";
 import { DAEMON_FILE, type SessionInfo, callSession, readSession, removeSession, sessionAlive } from "./session";
-import { closeBrowser, openBrowser, projectIdOf, startPageServer } from "./runner";
+import {
+	type BuiltProject,
+	buildEntries,
+	buildKey,
+	closeBrowser,
+	makeBuildTempRoot,
+	openBrowser,
+	startPageServer,
+} from "./runner";
 
 /** The extension logs this line when its page boot has finished. Scenarios wait for it before they start. */
 const READY_LOG = "bootstrap complete";
@@ -13,7 +29,6 @@ const READY_LOG = "bootstrap complete";
 // ============================
 
 const DEFAULT_PROJECT = path.join(REPO, "app");
-const TEST_PROJECT = path.join(import.meta.dir, "project");
 const START_TIMEOUT_MS = 90000;
 const STOP_TIMEOUT_MS = 30000;
 const USAGE = `usage: bun .agents/browser/cli.ts <command> [--firefox] [--project <dir>]
@@ -130,33 +145,27 @@ function commandArgs(options: Options): Record<string, unknown> {
 // Scenarios
 // ============================
 
-/** Builds the test project for one browser and returns the build folder. */
-async function buildProject(project: string): Promise<void> {
-	const proc = Bun.spawn(["bun", path.join(REPO, "cli/main.ts"), "build", "--project", project], {
-		cwd: REPO,
-		stdout: "pipe",
-		stderr: "pipe",
-	});
-	const [code, output] = await Promise.all([proc.exited, new Response(proc.stderr).text()]);
-	if (code !== 0) throw new Error(`Build of ${project} failed: ${output}`);
+/** The projects a scenario loads, as built for this run. */
+function buildsOf(scenario: Scenario, built: Map<string, BuiltProject>): BuiltProject[] {
+	return (scenario.builds ?? DEFAULT_BUILDS).map((entry) => built.get(buildKey(entry))!);
 }
 
 async function runOneScenario(
 	scenario: Scenario,
 	browser: BrowserName,
 	pageUrl: string,
-	buildDirs: string[],
-	prefix: string,
+	builds: BuiltProject[],
 ): Promise<ScenarioResult> {
 	const started = performance.now();
+	const buildDirs = builds.map((build) => path.join(build.dir, "out", browser));
 	const opened = await openBrowser(browser, buildDirs);
 	try {
 		await opened.driver.goto(pageUrl);
 		await waitFor(
-			async () => opened.driver.consoleLines().some((line) => line.text.includes(READY_LOG)),
-			"the extension to finish booting on the page",
+			async () => opened.driver.consoleLines().filter((line) => line.text.includes(READY_LOG)).length >= builds.length,
+			"every extension to finish booting on the page",
 		);
-		await scenario.run(scenarioContext(opened.driver, browser, pageUrl, prefix));
+		await scenario.run(scenarioContext(opened.driver, browser, pageUrl, builds));
 		const errors = opened.driver.consoleLines().filter(isErrorLine);
 		if (errors.length > 0) throw new Error(`Logged errors: ${errors.map((line) => line.text).join(" | ")}`);
 		return { name: scenario.name, browser, ok: true, ms: performance.now() - started };
@@ -180,20 +189,30 @@ async function runScenarios(name: string, browser: BrowserName | "both"): Promis
 		throw new Error(`No scenario "${name}". Known: ${SCENARIOS.map((s) => s.name).join(", ")}`);
 	const browsers: BrowserName[] = browser === "both" ? ["chromium", "firefox"] : [browser];
 	const started = performance.now();
-	await buildProject(TEST_PROJECT);
-	const prefix = `${await projectIdOf(TEST_PROJECT)}-`;
-	const page = startPageServer();
-	const byBrowser = await Promise.all(browsers.map((name) => runBrowserScenarios(selected, name, page.url, prefix)));
-	page.stop();
-	const results = byBrowser.flat();
-	printResults(results, performance.now() - started);
-	return results.every((result) => result.ok);
+	const tempRoot = makeBuildTempRoot();
+	try {
+		const entries = selected.flatMap((scenario) => scenario.builds ?? DEFAULT_BUILDS);
+		const built = await buildEntries(entries, tempRoot);
+		const page = startPageServer();
+		const byBrowser = await Promise.all(browsers.map((name) => runBrowserScenarios(selected, name, page.url, built)));
+		page.stop();
+		const results = byBrowser.flat();
+		printResults(results, performance.now() - started);
+		return results.every((result) => result.ok);
+	} finally {
+		rmSync(tempRoot, { recursive: true, force: true });
+	}
 }
 
-async function runBrowserScenarios(selected: Scenario[], browser: BrowserName, pageUrl: string, prefix: string) {
-	const buildDirs = [path.join(TEST_PROJECT, "out", browser)];
+async function runBrowserScenarios(
+	selected: Scenario[],
+	browser: BrowserName,
+	pageUrl: string,
+	built: Map<string, BuiltProject>,
+) {
 	const results: ScenarioResult[] = [];
-	for (const scenario of selected) results.push(await runOneScenario(scenario, browser, pageUrl, buildDirs, prefix));
+	for (const scenario of selected)
+		results.push(await runOneScenario(scenario, browser, pageUrl, buildsOf(scenario, built)));
 	return results;
 }
 

@@ -32,7 +32,13 @@ Engine class names are built with the project id as prefix (`styleshift-` become
 
 ## Scenarios
 
-Defined in `.agents/browser/scenarios.ts`: `settings-open`, `setting-applies`, `settings-nav`, `themes`, `customize`, `tutorial`, `options-page`, `ui-isolated`, `host-untouched`. A scenario fails on any error line in the console.
+Defined in `.agents/browser/scenarios.ts` (saves in `scenarios-saves.ts`, multi-extension in `scenarios-multi.ts`, app page in `scenarios-app.ts`): `settings-open`, `setting-applies`, `settings-nav`, `themes`, `customize`, `tutorial`, `options-page`, `ui-isolated`, `host-untouched`, `two-extensions`, `two-extensions-page`, `app-page`. A scenario fails on any error line in the console.
+
+A scenario can set `builds`: a list of `{ project, id?, name? }`. Without `id` or `name` the project folder is built in place. With either, a copy outside the repo gets that change in its config, is built, and is deleted after the run. Each distinct entry is built once per run. The default is the test project. The first entry is the default extension; the plain steps (`ctx.command`, `ctx.evaluate`, `ctx.storage()`, `ctx.prefix`) use it.
+
+`ctx.extension(id)` returns the context of another extension in the scenario (by project id). It has its own `prefix` (selector prefix), `storage()` (its stored settings as JSON), `command(name)` (its app command) and the same `evaluate`, `act` and `until` steps. Chromium loads every build with the browser; Firefox loads the first with web-ext and installs the others over BiDi.
+
+Run a single scenario on both browsers at once with `scenario <name> --both`.
 
 `options-page` opens the settings page from the settings window, changes a value there, checks it is in extension storage, then reloads the normal page and checks it shows the value. The driver moves between tabs with `switchToTab(urlPart)`.
 
