@@ -46,15 +46,20 @@ export function isThemeManagerOpen(): boolean {
 }
 
 /**
+ * Starts closing a Theme Manager window and forgets it at once, so a new one can open before the closing animation ends.
+ */
+function closeManagerWindow(state: ActiveThemeWindow): void {
+	if (activeManagerWindow !== state) return;
+	activeManagerWindow = null;
+	notifyThemeManagerOpen();
+	void state.windowInstance?.closeWindowHandler?.();
+}
+
+/**
  * Closes the Theme Manager window if open. Used to end the tutorial trial.
  */
 export function closeThemeManager(): void {
-	try {
-		activeManagerWindow?.windowInstance?.closeWindowHandler?.();
-	} finally {
-		activeManagerWindow = null;
-		notifyThemeManagerOpen();
-	}
+	if (activeManagerWindow) closeManagerWindow(activeManagerWindow);
 }
 
 /**
@@ -73,8 +78,10 @@ export async function showThemeManager(tab: ThemeTabId = "installed", onClose?: 
 		height: "85%",
 		center: true,
 		onWindowClosed: () => {
-			activeManagerWindow = null;
-			notifyThemeManagerOpen();
+			if (activeManagerWindow === activeState) {
+				activeManagerWindow = null;
+				notifyThemeManagerOpen();
+			}
 			onClose?.();
 		},
 	});
@@ -89,7 +96,7 @@ export async function showThemeManager(tab: ThemeTabId = "installed", onClose?: 
 	settingsUi.renderComponent(
 		ThemeManager,
 		{
-			closeWindow: themeWindow.closeWindowHandler,
+			closeWindow: () => closeManagerWindow(activeState),
 			initialTab: tab,
 			onRegisterSetTab: (setTabFn: (t: ThemeTabId) => void) => {
 				activeState.setTab = setTabFn;
