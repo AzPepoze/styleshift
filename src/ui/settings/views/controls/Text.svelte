@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { getJustifyContent } from "../../utils";
+	import { sanitizeHtml } from "#shared/utils/sanitizeHtml";
 
 	let {
 		html = "",
@@ -12,6 +13,7 @@
 	} = $props();
 
 	const justifyContent = $derived(getJustifyContent(textAlign));
+	const safeHtml = $derived(sanitizeHtml(html));
 </script>
 
 <div
@@ -23,7 +25,7 @@
 	style:color
 >
 	{#if html}
-		{@html html}
+		{@html safeHtml}
 	{:else}
 		{text}
 	{/if}
