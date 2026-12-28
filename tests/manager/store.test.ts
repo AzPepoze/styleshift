@@ -118,3 +118,20 @@ test("indexedDb store rejects when the database cannot open", async () => {
 	const store = createIndexedDbStore(failing);
 	await expect(store.get("starter")).rejects.toThrow("blocked");
 });
+
+test("a failed open is tried again on the next request", async () => {
+	const working = createFakeIndexedDb();
+	let opens = 0;
+	const flaky = {
+		open(...args) {
+			opens += 1;
+			if (opens > 1) return working.open(...args);
+			const request = { error: new Error("disk error") };
+			queueMicrotask(() => request.onerror());
+			return request;
+		},
+	};
+	const store = createIndexedDbStore(flaky);
+	await expect(store.list()).rejects.toThrow("disk error");
+	expect(await store.list()).toEqual([]);
+});

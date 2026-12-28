@@ -112,7 +112,7 @@ async function listTargets(port: number): Promise<DevToolsTarget[]> {
 }
 
 /** Runs one expression in a DevTools target over its own socket and returns the value. */
-async function evaluateInTarget<T>(wsUrl: string, expression: string): Promise<T> {
+export async function evaluateInTarget<T>(wsUrl: string, expression: string): Promise<T> {
 	const ws = await openSocket(wsUrl);
 	try {
 		const reply = new Promise<any>((resolve) => {
@@ -297,6 +297,8 @@ export async function connectChromium(port: number, extensionName: string | null
 			);
 			page.close();
 			page = await attachChromiumPage(target.webSocketDebuggerUrl!, lines);
+			// A hidden tab draws no frames, so windows and animations in it would never start.
+			await page.send("Page.bringToFront");
 			await waitLoaded();
 		},
 		async setFiles(open, files) {
@@ -459,6 +461,8 @@ export async function connectFirefox(
 				`a tab with ${urlPart}`,
 			);
 			context = entry.context;
+			// A background tab draws few or no frames. Firefox refuses to activate extension pages this way.
+			if (!entry.url.startsWith("moz-extension:")) await send("browsingContext.activate", { context });
 		},
 		async close() {
 			await send("session.end", {}).catch(() => {});

@@ -71,6 +71,8 @@ export function createExtensionPlatform(): Platform {
 		},
 		assetUrl: (path) => chrome.runtime.getURL(path),
 		storage: createStorageArea(),
+		// The browser clears the runtime id when the extension is updated or removed.
+		isActive: () => chrome.runtime?.id !== undefined,
 		send: (command, data) => sendBackgroundCommand(command, data),
 		onCommand(callback) {
 			const listener = (message: unknown) => {

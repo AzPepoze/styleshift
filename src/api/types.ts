@@ -41,6 +41,8 @@ export type StyleShiftConfig = {
 	allFrames?: boolean;
 	workers?: Record<string, string>;
 	assets?: string;
+	/** Builds the shared pack runtime (runtime/pack-runtime.js) that installed packs run on. */
+	packs?: boolean;
 	store?: StoreConfig;
 	manifest?: Record<string, unknown>;
 	/** CSS variable names the project keeps, such as "--accent". A setting whose id matches a kept name also keeps it as its default name. */

@@ -130,7 +130,7 @@ function registerThemeListeners(): void {
 
 function listenForVisibilityChanges(): void {
 	document.addEventListener("visibilitychange", async () => {
-		if (document.visibilityState !== "visible") return;
+		if (document.visibilityState !== "visible" || !getPlatform().isActive()) return;
 		logger.info("lifecycle", "Visibility changed to visible, reloading settings...");
 		await initializeStorageConnection();
 		await updateStyleShiftItems();

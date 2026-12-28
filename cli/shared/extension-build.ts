@@ -24,6 +24,16 @@ const CONTENT_SCRIPT_NAME = "styleshift.js";
 const CSS_NAME = "style.css";
 const BUILD_DIR_NAME = "build";
 const TEMP_DIR_NAME = "temp";
+const PACK_RUNTIME_ENTRY = path.join(ENTRYPOINTS, "pack-runtime.ts");
+const BACKGROUND_ENTRY = "background.ts";
+const PACK_BACKGROUND_ENTRY = "background-packs.ts";
+const PACK_RUNTIME_DIR_NAME = "runtime";
+const PACK_RUNTIME_NAME = "pack-runtime.js";
+const USER_SCRIPTS_PERMISSION = "userScripts";
+const CHROME_PACK_MIN_VERSION = "133";
+const FIREFOX_PACK_MIN_VERSION = "136.0";
+/** The engine's own names. The pack runtime keeps them: each pack scopes them when it registers. */
+const FRAMEWORK_ID = "styleshift";
 
 // ============================
 // Types
@@ -77,6 +87,12 @@ function writeContentEntry(options: BuildOptions, tempDir: string): string {
 	return entryPath;
 }
 
+/** A project with packs gets the background that answers packs; every other project gets the plain one. */
+function backgroundEntryPath(project: Project): string {
+	const name = project.config.packs === true ? PACK_BACKGROUND_ENTRY : BACKGROUND_ENTRY;
+	return path.join(ENTRYPOINTS, name);
+}
+
 function commonBuildOptions(options: BuildOptions) {
 	const { config } = options.project;
 	return {
@@ -94,13 +110,13 @@ function commonBuildOptions(options: BuildOptions) {
 	};
 }
 
-/** Framework files load with the project's names: scripts through the plugin, .svelte files before their compile. */
-function frameworkPlugins(options: BuildOptions) {
+/** Framework files load with the given id's names: scripts through the plugin, .svelte files before their compile. */
+function frameworkPlugins(id: string) {
 	return [
-		scopeNamesPlugin(options.project.config.id),
+		scopeNamesPlugin(id),
 		esbuildSvelte({
 			compilerOptions: createSvelteCompilerOptions(),
-			preprocess: scopeNamesPreprocessor(options.project.config.id),
+			preprocess: scopeNamesPreprocessor(id),
 		}),
 	];
 }
@@ -112,7 +128,7 @@ async function bundleContentScript(options: BuildOptions, tempDir: string, build
 		outfile: path.join(buildDir, CONTENT_SCRIPT_NAME),
 		format: "iife",
 		external: EXTERNALS,
-		plugins: frameworkPlugins(options),
+		plugins: frameworkPlugins(options.project.config.id),
 		loader: LOADERS,
 		assetNames: "assets/[name]",
 	});
@@ -121,9 +137,25 @@ async function bundleContentScript(options: BuildOptions, tempDir: string, build
 async function bundleBackground(options: BuildOptions, buildDir: string) {
 	await esbuild.build({
 		...commonBuildOptions(options),
-		entryPoints: [path.join(ENTRYPOINTS, "background.ts")],
-		plugins: frameworkPlugins(options),
+		entryPoints: [backgroundEntryPath(options.project)],
+		plugins: frameworkPlugins(options.project.config.id),
 		outfile: path.join(buildDir, "background.js"),
+	});
+}
+
+/** The shared pack runtime: one iife with the whole engine, names left as the framework's own. */
+async function bundlePackRuntime(options: BuildOptions, buildDir: string) {
+	const runtimeDir = path.join(buildDir, PACK_RUNTIME_DIR_NAME);
+	ensureDir(runtimeDir);
+	await esbuild.build({
+		bundle: true,
+		platform: "browser",
+		format: "iife",
+		minify: options.isProduction,
+		entryPoints: [PACK_RUNTIME_ENTRY],
+		external: EXTERNALS,
+		plugins: frameworkPlugins(FRAMEWORK_ID),
+		outfile: path.join(runtimeDir, PACK_RUNTIME_NAME),
 	});
 }
 
@@ -219,10 +251,38 @@ function buildCss(options: BuildOptions, buildDir: string, tempDir: string) {
 	if (status !== 0) throw new Error("CSS build failed");
 }
 
+/** What a packs project adds to the manifest: Chromium asks for userScripts, Firefox makes it optional. */
+export function withPackPermissions(manifest: Record<string, any>, isFirefox: boolean): Record<string, any> {
+	if (!isFirefox) {
+		const permissions = [...(manifest.permissions ?? []).filter((item: string) => item !== USER_SCRIPTS_PERMISSION)];
+		return {
+			...manifest,
+			permissions: [...permissions, USER_SCRIPTS_PERMISSION],
+			minimum_chrome_version: CHROME_PACK_MIN_VERSION,
+		};
+	}
+	const settings = manifest.browser_specific_settings ?? {};
+	return {
+		...manifest,
+		optional_permissions: [USER_SCRIPTS_PERMISSION],
+		browser_specific_settings: {
+			...settings,
+			gecko: { ...settings.gecko, strict_min_version: FIREFOX_PACK_MIN_VERSION },
+		},
+	};
+}
+
+function rewriteManifest(targetDir: string, update: (manifest: Record<string, any>) => Record<string, any>) {
+	const manifestPath = path.join(targetDir, "manifest.json");
+	const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+	fs.writeFileSync(manifestPath, JSON.stringify(update(manifest), null, "\t"), "utf8");
+}
+
 /** Converts the built folder into one browser target: Firefox gets scripts instead of service_worker. */
-function writeBrowserFolder(buildDir: string, targetDir: string, isFirefox: boolean) {
+function writeBrowserFolder(buildDir: string, targetDir: string, isFirefox: boolean, packs: boolean) {
 	fs.emptyDirSync(targetDir);
 	fs.copySync(buildDir, targetDir);
+	if (packs) rewriteManifest(targetDir, (manifest) => withPackPermissions(manifest, isFirefox));
 	if (!isFirefox) return;
 	const manifestPath = path.join(targetDir, "manifest.json");
 	const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
@@ -267,11 +327,13 @@ export async function buildExtension(options: BuildOptions) {
 	buildMetadata(buildDir);
 	await bundleBackground(options, buildDir);
 	await bundleContentScript(options, tempDir, buildDir);
+	if (project.config.packs) await bundlePackRuntime(options, buildDir);
 	await bundleWorkers(options, buildDir);
 	writeManifest(options, buildDir);
 
-	writeBrowserFolder(buildDir, path.join(project.outDir, CHROMIUM_DIR), false);
-	writeBrowserFolder(buildDir, path.join(project.outDir, FIREFOX_DIR), true);
+	const packs = project.config.packs === true;
+	writeBrowserFolder(buildDir, path.join(project.outDir, CHROMIUM_DIR), false, packs);
+	writeBrowserFolder(buildDir, path.join(project.outDir, FIREFOX_DIR), true, packs);
 	fs.removeSync(tempDir);
 	log.success(`Built ${project.config.name} into ${project.outDir}`);
 }

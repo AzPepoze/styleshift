@@ -1,0 +1,124 @@
+/// <reference types="bun" />
+import { APP_PROJECT } from "./runner";
+import {
+	type Scenario,
+	type ScenarioContext,
+	BODY_OUTLINE_SOLID,
+	SETTINGS_WINDOW,
+	WINDOW,
+	clickSettingCheckbox,
+	expect,
+	openSettings,
+	shownScript,
+	visibleScript,
+} from "./scenarios";
+import {
+	STARTER_PROJECT,
+	buildPack,
+	installPack,
+	openManagerPage,
+	packContext,
+	packForTestPage,
+	readAllStorage,
+	sendPackCommand,
+} from "./packs";
+
+// ============================
+// Config
+// ============================
+
+const STARTER_CHECKBOX = "Enable starter CSS";
+const PACK_KEY_PREFIX = "pack:";
+/** The gap between a window and the page edge it is set against, in px. */
+const EDGE_MARGIN_PX = 24;
+/** The top of both windows when they are set side by side, in px. */
+const WINDOW_TOP_PX = 80;
+
+// ============================
+// Helpers
+// ============================
+
+/** Opens StyleShift's own settings window only when it is not open, so a toggle does not close it. */
+async function ensureSettingsWindow(ctx: ScenarioContext): Promise<void> {
+	const shown = await ctx.evaluate<boolean>(visibleScript(SETTINGS_WINDOW));
+	if (!shown) await openSettings(ctx);
+}
+
+/** Lists the storage keys whose value differs between two snapshots. */
+function changedKeys(before: Record<string, unknown>, after: Record<string, unknown>): string[] {
+	const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
+	return [...keys].filter((key) => JSON.stringify(before[key]) !== JSON.stringify(after[key]));
+}
+
+/** JS: moves the window that holds the first match of `selector` to the left or right edge of the page, at the same top. */
+function placeWindowScript(selector: string, edge: "left" | "right"): string {
+	const left = edge === "left" ? `${EDGE_MARGIN_PX}` : `innerWidth - win.offsetWidth - ${EDGE_MARGIN_PX}`;
+	return `(() => {
+		const win = document.querySelector(${JSON.stringify(selector)}).closest(${JSON.stringify(WINDOW)});
+		win.style.transition = "none";
+		win.style.translate = "0px 0px";
+		const base = win.getBoundingClientRect();
+		const target = ${left};
+		win.style.translate = (target - base.left) + "px " + (${WINDOW_TOP_PX} - base.top) + "px";
+		win.getBoundingClientRect();
+		win.style.transition = "";
+		return true;
+	})()`;
+}
+
+/** Sets the pack's settings window to the left edge and StyleShift's to the right, so both are visible in one shot. */
+async function placeSideBySide(ctx: ScenarioContext, starter: ScenarioContext): Promise<void> {
+	await starter.act(placeWindowScript(SETTINGS_WINDOW, "left"));
+	await ctx.act(placeWindowScript(SETTINGS_WINDOW, "right"));
+}
+
+// ============================
+// Scenarios
+// ============================
+
+const packRuns: Scenario = {
+	name: "pack-runs",
+	description:
+		"the starter pack installs and boots, its setting changes the page and survives a reload, its settings window opens next to StyleShift's, and its data is only under pack:<id>",
+	builds: [{ project: APP_PROJECT }],
+	async run(ctx) {
+		const pack = packForTestPage(await buildPack(STARTER_PROJECT));
+		const starter = packContext(ctx, pack);
+		const before = await readAllStorage(ctx);
+
+		await openManagerPage(ctx);
+		await installPack(ctx, pack);
+		await ctx.d.reload();
+
+		await sendPackCommand(ctx, pack.id, "toggle_settings");
+		await starter.until(visibleScript(SETTINGS_WINDOW), "the pack's settings window");
+		await ensureSettingsWindow(ctx);
+		await ctx.shot("pack-runs", SETTINGS_WINDOW);
+		await starter.until(shownScript(SETTINGS_WINDOW), "the pack's settings window to finish opening");
+		await placeSideBySide(ctx, starter);
+		await ctx.until(shownScript(SETTINGS_WINDOW), "StyleShift's settings window beside the pack's");
+		await starter.shot("pack-beside-styleshift", SETTINGS_WINDOW);
+
+		await clickSettingCheckbox(starter, STARTER_CHECKBOX);
+		await starter.until(BODY_OUTLINE_SOLID, "the body outline from the pack's setting");
+		await ctx.d.reload();
+		await starter.until(BODY_OUTLINE_SOLID, "the body outline from the pack's setting after reload");
+
+		const after = await readAllStorage(ctx);
+		const changed = changedKeys(before, after);
+		expect(
+			JSON.stringify(changed) === JSON.stringify([`${PACK_KEY_PREFIX}${pack.id}`]),
+			`only pack:${pack.id} may change, changed: ${changed.join(", ")}`,
+		);
+		const packArea = after[`${PACK_KEY_PREFIX}${pack.id}`] as Record<
+			string,
+			{ currentSettings?: Record<string, unknown> }
+		>;
+		expect(
+			packArea?.[pack.id]?.currentSettings?.EnableStarterCss === true,
+			"the pack saved its checkbox under its own key",
+		);
+	},
+};
+
+export const PACK_SCENARIOS: Scenario[] = [packRuns];

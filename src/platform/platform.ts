@@ -22,6 +22,8 @@ export interface Platform {
 	version: string;
 	assetUrl(path: string): string;
 	storage: StorageArea;
+	/** False when this copy was removed or replaced while the page stayed open. It must then do nothing more. */
+	isActive(): boolean;
 	send<T>(command: BackgroundCommand, data?: unknown): Promise<T>;
 	onCommand(callback: (command: AppCommand) => void): () => void;
 	importModule(name: "jszip" | "codemirror"): Promise<any>;

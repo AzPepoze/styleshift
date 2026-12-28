@@ -2,7 +2,7 @@
 import { cpSync, existsSync, mkdtempSync, readFileSync, renameSync, symlinkSync, writeFileSync } from "fs";
 import os from "os";
 import path from "path";
-import { type Driver, connectChromium, connectFirefox } from "./driver";
+import { type Driver, connectChromium, connectFirefox, evaluateInTarget } from "./driver";
 import {
 	REPO,
 	type BrowserName,
@@ -33,6 +33,10 @@ const BASE_CONFIG_NAME = "base.config";
 const OUT_NAME = "out";
 const FRAMEWORK_LINK = "framework";
 const BUILD_TEMP_PREFIX = "styleshift-builds-";
+const USER_SCRIPTS_PERMISSION = "userScripts";
+const CHROMIUM_EXTENSIONS_PAGE = "chrome://extensions";
+const GRANT_BUTTON_ID = "styleshift-grant-user-scripts";
+const GRANT_ANSWER_SCRIPT = `document.getElementById(${JSON.stringify(GRANT_BUTTON_ID)})?.dataset.answer ?? null`;
 const CLI_MAIN = path.join(REPO, "cli/main.ts");
 
 // ============================
@@ -62,6 +66,14 @@ export interface ExtensionInfo {
 	id: string;
 	prefix: string;
 	name: string;
+}
+
+/** The manifest fields the harness reads from a built folder. */
+export interface ManifestLike {
+	name: string;
+	permissions?: string[];
+	optional_permissions?: string[];
+	options_page?: string;
 }
 
 /** A built entry: the folder holding out/<browser>, and what its extension is called. */
@@ -188,9 +200,108 @@ export function startPageServer(): { url: string; stop: () => void } {
 	return { url: `http://127.0.0.1:${server.port}/`, stop: () => server.stop(true) };
 }
 
+/** The manifest of a built browser folder. */
+function readManifest(buildDir: string): ManifestLike {
+	return JSON.parse(readFileSync(path.join(buildDir, "manifest.json"), "utf8"));
+}
+
+/** JS for chrome://extensions: turns on "Allow User Scripts" for the extension with this name. Resolves false until it is listed. */
+function allowUserScriptsScript(extensionName: string): string {
+	return `(async () => {
+		const extensions = await chrome.developerPrivate.getExtensionsInfo();
+		const found = extensions.find((item) => item.name === ${JSON.stringify(extensionName)});
+		if (!found) return false;
+		await chrome.developerPrivate.updateExtensionConfiguration({ extensionId: found.id, userScriptsAccess: true });
+		return true;
+	})()`;
+}
+
+/** Chromium: opens chrome://extensions in a tab of its own, turns on "Allow User Scripts", and closes the tab. */
+async function allowChromiumUserScripts(port: number, extensionName: string): Promise<void> {
+	const tab = await (
+		await fetch(`http://127.0.0.1:${port}/json/new?${CHROMIUM_EXTENSIONS_PAGE}`, { method: "PUT" })
+	).json();
+	try {
+		await waitFor(
+			() => evaluateInTarget<boolean>(tab.webSocketDebuggerUrl, allowUserScriptsScript(extensionName)),
+			`the Allow User Scripts switch of ${extensionName}`,
+		);
+	} finally {
+		await fetch(`http://127.0.0.1:${port}/json/close/${tab.id}`);
+	}
+}
+
+/** Firefox: opens the extension's options page and asks for the optional userScripts permission there (a user gesture). */
+async function grantFirefoxUserScripts(driver: Driver, manifest: ManifestLike): Promise<void> {
+	if (!manifest.options_page) throw new Error(`${manifest.name} needs an options page to ask for userScripts`);
+	const optionsUrl = await driver.extensionEvaluate<string>(
+		`browser.runtime.getURL(${JSON.stringify(manifest.options_page)})`,
+		manifest.name,
+	);
+	await driver.goto(optionsUrl);
+	await driver.evaluate(grantButtonScript());
+	await driver.key("Enter");
+	const answer = await waitFor(
+		async () => (await driver.evaluate<string | null>(GRANT_ANSWER_SCRIPT)) ?? false,
+		`the userScripts answer of ${manifest.name}`,
+	);
+	if (answer !== "true") throw new Error(`Firefox did not grant userScripts to ${manifest.name}: ${answer}`);
+}
+
+/** JS: a button on the options page that asks for userScripts when clicked. The key press below is the user gesture. */
+function grantButtonScript(): string {
+	return `(() => {
+		const button = document.createElement("button");
+		button.id = ${JSON.stringify(GRANT_BUTTON_ID)};
+		button.addEventListener("click", () => {
+			browser.permissions.request({ permissions: [${JSON.stringify(USER_SCRIPTS_PERMISSION)}] }).then(
+				(granted) => { button.dataset.answer = String(granted); },
+				(error) => { button.dataset.answer = "error: " + error.message; },
+			);
+		});
+		document.body.append(button);
+		button.focus();
+		return true;
+	})()`;
+}
+
+/** Turns on user scripts for every build whose manifest declares the permission (required before packs can register). */
+async function allowUserScripts(
+	browser: BrowserName,
+	port: number,
+	driver: Driver,
+	buildDirs: string[],
+): Promise<void> {
+	for (const buildDir of buildDirs) {
+		const manifest = readManifest(buildDir);
+		if (browser === "chromium" && manifest.permissions?.includes(USER_SCRIPTS_PERMISSION)) {
+			await allowChromiumUserScripts(port, manifest.name);
+		}
+		if (browser === "firefox" && manifest.optional_permissions?.includes(USER_SCRIPTS_PERMISSION)) {
+			await grantFirefoxUserScripts(driver, manifest);
+		}
+	}
+}
+
+/** Turns user scripts on, and kills the browser when that fails, so a failed setup leaves nothing running. */
+async function allowUserScriptsOrKill(
+	browser: BrowserName,
+	port: number,
+	driver: Driver,
+	buildDirs: string[],
+	started: { procs: Bun.Subprocess[]; profile: string },
+): Promise<void> {
+	try {
+		await allowUserScripts(browser, port, driver, buildDirs);
+	} catch (error) {
+		await killBrowser(started.procs, started.profile);
+		throw error;
+	}
+}
+
 /**
  * Starts a fresh browser with `buildDir` loaded (none when null) and returns a driver once the page is ready.
- * The browser process is killed by killBrowser, not here.
+ * Builds that declare userScripts get it turned on first. The browser process is killed by killBrowser, not here.
  */
 export async function openBrowser(browser: BrowserName, buildDirs: string[]): Promise<OpenedBrowser> {
 	const profile = freshProfile(browser);
@@ -201,11 +312,13 @@ export async function openBrowser(browser: BrowserName, buildDirs: string[]): Pr
 		procs.push(startChromium(browserPort, profile, buildDirs));
 		await waitFor(() => portOpen(browserPort), "the Chromium debug port", BROWSER_START_TIMEOUT_MS);
 		const driver = await connectChromium(browserPort, extensionName);
+		await allowUserScriptsOrKill(browser, browserPort, driver, buildDirs, { procs, profile });
 		return { driver, procs, profile, browserPort };
 	}
 	procs.push(startFirefox(browserPort, profile, buildDirs[0] ?? null));
 	await waitFor(() => portOpen(browserPort), "the Firefox debug port", BROWSER_START_TIMEOUT_MS);
 	const driver = await connectFirefox(browserPort, extensionName, buildDirs.slice(1));
+	await allowUserScriptsOrKill(browser, browserPort, driver, buildDirs, { procs, profile });
 	return { driver, procs, profile, browserPort };
 }
 

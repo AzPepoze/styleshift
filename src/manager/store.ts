@@ -15,6 +15,7 @@ const READ_WRITE = "readwrite";
 // Types
 // ============================
 
+/** Installed packs by id. Tokens are kept here: content scripts can read chrome.storage, never this database. */
 export type PackStore = {
 	get(id: string): Promise<InstalledPack | undefined>;
 	list(): Promise<InstalledPack[]>;
@@ -41,13 +42,25 @@ function openDatabase(factory: IDBFactory): Promise<IDBDatabase> {
 	});
 }
 
+/** Opens the database on the first request and keeps it. A failed open is tried again on the next request. */
+function openOnFirstUse(factory: IDBFactory | undefined): () => Promise<IDBDatabase> {
+	let database: Promise<IDBDatabase> | undefined;
+	return () => {
+		database ??= openDatabase(factory ?? indexedDB).catch((error) => {
+			database = undefined;
+			throw error;
+		});
+		return database;
+	};
+}
+
 /** Runs one request in its own transaction. Resolves when the transaction commits, so a write is on disk before it resolves. */
 function runInTransaction<T>(
-	database: Promise<IDBDatabase>,
+	openOnce: () => Promise<IDBDatabase>,
 	mode: Mode,
 	operation: (store: IDBObjectStore) => IDBRequest<T>,
 ): Promise<T> {
-	return database.then(
+	return openOnce().then(
 		(db) =>
 			new Promise<T>((resolve, reject) => {
 				const transaction = db.transaction(STORE_NAME, mode);
@@ -84,12 +97,12 @@ export function createMemoryStore(): PackStore {
 }
 
 /** The installed packs in the extension's IndexedDB. Pass another IDBFactory to test it without a browser. */
-export function createIndexedDbStore(factory: IDBFactory = indexedDB): PackStore {
-	const database = openDatabase(factory);
+export function createIndexedDbStore(factory?: IDBFactory): PackStore {
+	const openOnce = openOnFirstUse(factory);
 	return {
-		get: (id) => runInTransaction(database, READ_ONLY, (store) => store.get(id)),
-		list: () => runInTransaction(database, READ_ONLY, (store) => store.getAll()),
-		put: (pack) => runInTransaction(database, READ_WRITE, (store) => store.put(pack)).then(() => undefined),
-		remove: (id) => runInTransaction(database, READ_WRITE, (store) => store.delete(id)).then(() => undefined),
+		get: (id) => runInTransaction(openOnce, READ_ONLY, (store) => store.get(id)),
+		list: () => runInTransaction(openOnce, READ_ONLY, (store) => store.getAll()),
+		put: (pack) => runInTransaction(openOnce, READ_WRITE, (store) => store.put(pack)).then(() => undefined),
+		remove: (id) => runInTransaction(openOnce, READ_WRITE, (store) => store.delete(id)).then(() => undefined),
 	};
 }
