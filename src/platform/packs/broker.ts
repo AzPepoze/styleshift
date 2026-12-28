@@ -43,6 +43,8 @@ export type PackBroker = {
 	acceptPort(port: chrome.runtime.Port): void;
 	pushCommandToPack(packId: string, tabId: number, command: AppCommand): void;
 	pushStorageChanges(changes: Record<string, chrome.storage.StorageChange>): void;
+	/** Disconnects every open port of one pack and forgets them. */
+	disconnectPack(packId: string): void;
 };
 
 // ============================
@@ -203,6 +205,11 @@ export function createPackBroker(source: PackStore): PackBroker {
 			for (const port of ports.get(packId) ?? []) {
 				if (port.sender?.tab?.id === tabId) send(port, { command });
 			}
+		},
+
+		disconnectPack(packId) {
+			for (const port of ports.get(packId) ?? []) port.disconnect();
+			ports.delete(packId);
 		},
 
 		pushStorageChanges(changes) {

@@ -81,9 +81,11 @@ function fakePort(tabId) {
 		name: PACK_PORT_NAME,
 		sender: { tab: { id: tabId } },
 		posted: [],
+		disconnected: false,
 		onMessage: { addListener: (listener) => void (port.listener = listener) },
 		onDisconnect: { addListener: () => {} },
 		postMessage: (message) => void port.posted.push(message),
+		disconnect: () => void (port.disconnected = true),
 	};
 	return port;
 }
@@ -114,4 +116,35 @@ test("sendPackCommand refuses bad fields", async () => {
 	await expect(
 		runManagerCommand(broker, "sendPackCommand", { id: "a", tabId: 1, command: "installPack" }),
 	).rejects.toThrow("command must be an app command");
+});
+
+test("removePack deletes the pack's storage key and leaves other packs' data", async () => {
+	const store = memoryStore([installedPack("notes", "tok-notes"), installedPack("other", "tok-other")]);
+	stored["pack:notes"] = { kept: true };
+	stored["pack:other"] = { kept: true };
+	await runManagerCommand(createPackBroker(store), "removePack", { id: "notes" });
+	expect(stored["pack:notes"]).toBeUndefined();
+	expect(stored["pack:other"]).toEqual({ kept: true });
+	expect(await store.get("notes")).toBeUndefined();
+});
+
+test("removePack disconnects the removed pack's ports and no other pack's", async () => {
+	const broker = createPackBroker(memoryStore([installedPack("a", "tok-a"), installedPack("b", "tok-b")]));
+	const portA = await connectPack(broker, "tok-a", 1);
+	const portB = await connectPack(broker, "tok-b", 1);
+	await runManagerCommand(broker, "removePack", { id: "a" });
+	expect(portA.disconnected).toBe(true);
+	expect(portB.disconnected).toBe(false);
+	await runManagerCommand(broker, "sendPackCommand", { id: "a", tabId: 1, command: "toggle_settings" });
+	expect(portA.posted).toEqual([]);
+});
+
+test("a pack installed again under a removed id starts with no data and no old port", async () => {
+	const broker = createPackBroker(memoryStore([installedPack("a", "tok-old")]));
+	const oldPort = await connectPack(broker, "tok-old", 1);
+	stored["pack:a"] = { secret: "old" };
+	await runManagerCommand(broker, "removePack", { id: "a" });
+	await runManagerCommand(broker, "installPack", { pack: packData("a"), repo: "local" });
+	expect(oldPort.disconnected).toBe(true);
+	expect(stored["pack:a"]).toBeUndefined();
 });

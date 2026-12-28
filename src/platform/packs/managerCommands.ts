@@ -3,6 +3,7 @@ import { isAppCommand, type AppCommand } from "../commands";
 import type { InstalledPack } from "../../manager/types";
 import { names } from "../../runtime/names";
 import { extensionApi } from "./api";
+import { packStorageKey } from "./constants";
 import { registerPack, unregisterPack } from "./registry";
 import type { PackBroker } from "./broker";
 import type { PackStore } from "./store";
@@ -84,9 +85,12 @@ async function installPack(store: PackStore, data: Record<string, unknown>) {
 	return { id: installed.id, version: installed.pack.version };
 }
 
-async function removePack(store: PackStore, data: { id?: unknown }) {
+/** Removes the pack, its data and its open ports, so a pack installed later under this id starts with nothing. */
+async function removePack(broker: PackBroker, data: { id?: unknown }) {
 	if (typeof data.id !== "string") throw new Error("id must be a string");
-	await store.remove(data.id);
+	await broker.store.remove(data.id);
+	broker.disconnectPack(data.id);
+	await extensionApi().storage.local.remove(packStorageKey(data.id));
 	await unregisterPack(data.id);
 	return true;
 }
@@ -127,7 +131,7 @@ export async function runManagerCommand(broker: PackBroker, command: ManagerComm
 		case "installPack":
 			return installPack(broker.store, input);
 		case "removePack":
-			return removePack(broker.store, input);
+			return removePack(broker, input);
 		case "listPacks":
 			return listPacks(broker.store);
 		case "sendPackCommand":
