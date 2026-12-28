@@ -339,13 +339,16 @@
 	}
 
 	.size-footer {
-		gap: 6px;
 		width: auto;
 		height: 36px;
 		padding: 0 14px;
 		border-radius: 10px;
 		font-weight: 600;
 		box-sizing: border-box;
+
+		.styleshift-button-body {
+			gap: 6px;
+		}
 
 		:global(.styleshift-icon.styleshift-button-icon) {
 			margin-right: 0;
