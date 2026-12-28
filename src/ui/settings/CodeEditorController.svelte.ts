@@ -2,6 +2,7 @@ import { codemirrorInstance, globalMetadataCache } from "#runtime/execution/cont
 import { splitDetail } from "../docs/apiReferenceData";
 import { logger } from "#shared/logger";
 import { buildReadonlyExtensions } from "./codeEditorExtensions";
+import { applyThemeToElement } from "#ui/themes/theme";
 
 function splitTopLevel(text: string): string[] {
 	const parts: string[] = [];
@@ -52,6 +53,8 @@ export interface CodeEditorOptions {
  */
 export class CodeEditorController {
 	#view: any = null;
+	/** Tooltips are mounted here, under an engine class, so the editor's tooltip styles never reach the host page. */
+	#tooltipHost: HTMLElement | null = null;
 	#fallbackMode = $state(false);
 	#editorWrapper: HTMLDivElement | null = null;
 	#options: CodeEditorOptions;
@@ -91,11 +94,24 @@ export class CodeEditorController {
 		}
 	}
 
+	#getTooltipHost(): HTMLElement {
+		if (!this.#tooltipHost) {
+			const host = document.createElement("div");
+			host.className = "styleshift-main";
+			document.body.appendChild(host);
+			void applyThemeToElement(host);
+			this.#tooltipHost = host;
+		}
+		return this.#tooltipHost;
+	}
+
 	destroy() {
 		if (this.#view) {
 			this.#view.destroy();
 			this.#view = null;
 		}
+		this.#tooltipHost?.remove();
+		this.#tooltipHost = null;
 	}
 
 	setValue(newVal: string) {
@@ -150,7 +166,7 @@ export class CodeEditorController {
 			...cm.basicSetup,
 			cm.dracula,
 			cm.search({ top: true }),
-			cm.tooltips({ parent: document.body }),
+			cm.tooltips({ parent: this.#getTooltipHost() }),
 			this.#createUpdateListener(cm),
 			this.#createBlurHandler(cm),
 			this.#createHoverTooltip(cm),
