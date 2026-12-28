@@ -2,27 +2,9 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { createPackBroker } from "#platform/packs/broker";
 import { isExtensionPageSender, runManagerCommand } from "#platform/packs/managerCommands";
+import { installedPack as pack, memoryStore } from "./packFixtures";
 
 const EXTENSION_ORIGIN = "chrome-extension://engine/";
-
-function memoryStore(installed) {
-	const packs = new Map(installed.map((pack) => [pack.id, pack]));
-	return {
-		get: async (id) => packs.get(id),
-		list: async () => [...packs.values()],
-		put: async (pack) => void packs.set(pack.id, pack),
-		remove: async (id) => void packs.delete(id),
-	};
-}
-
-function pack(id, token) {
-	return {
-		id,
-		token,
-		enabled: true,
-		pack: { id, name: id, version: "1.0.0", matches: [], runAt: "document_idle", allFrames: false },
-	};
-}
 
 let stored;
 
@@ -113,4 +95,30 @@ test("list packs never returns tokens", async () => {
 	const list = await runManagerCommand(store, "listPacks", {});
 	expect(list.length).toBe(1);
 	expect(JSON.stringify(list)).not.toContain("tok-a");
+});
+
+test("a removed pack's token is refused at once", async () => {
+	const broker = createPackBroker(memoryStore([pack("a", "tok-a")]));
+	const read = { token: "tok-a", command: "storageGet", data: { key: "pack:a", field: "x" } };
+	expect(await broker.handleRequest(read, noBackground)).toEqual({ ok: true, result: undefined });
+	await broker.store.remove("a");
+	expect(await broker.handleRequest(read, noBackground)).toEqual({ ok: false, error: "unknown token" });
+});
+
+test("a disabled pack's token is refused at once", async () => {
+	const broker = createPackBroker(memoryStore([pack("a", "tok-a")]));
+	await broker.handleRequest({ token: "tok-a", command: "boot" }, noBackground);
+	await broker.store.put(pack("a", "tok-a", { enabled: false }));
+	const reply = await broker.handleRequest({ token: "tok-a", command: "boot" }, noBackground);
+	expect(reply).toEqual({ ok: false, error: "unknown token" });
+});
+
+test("token lookups reuse the index instead of listing every pack each time", async () => {
+	const source = memoryStore([pack("a", "tok-a")]);
+	let listCalls = 0;
+	const counted = { ...source, list: async () => ((listCalls += 1), source.list()) };
+	const broker = createPackBroker(counted);
+	await broker.handleRequest({ token: "tok-a", command: "boot" }, noBackground);
+	await broker.handleRequest({ token: "tok-a", command: "boot" }, noBackground);
+	expect(listCalls).toBe(1);
 });

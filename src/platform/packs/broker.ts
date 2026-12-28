@@ -1,5 +1,4 @@
 import { logger } from "#shared/logger";
-import type { InstalledPack } from "../../manager/types";
 import type { AppCommand, BackgroundCommand } from "../commands";
 import { extensionApi } from "./api";
 import { PACK_PORT_NAME, packStorageKey } from "./constants";
@@ -34,7 +33,12 @@ export type BackgroundHandler = (command: BackgroundCommand) => Promise<unknown>
 
 type PortPush = { command: AppCommand } | { changes: Record<string, unknown> };
 
+/** What a token stands for. */
+type PackIdentity = { id: string; version: string };
+
 export type PackBroker = {
+	/** The store the manager writes through: a put or a remove drops the token index. */
+	store: PackStore;
 	handleRequest(raw: unknown, background: BackgroundHandler): Promise<PackReply>;
 	acceptPort(port: chrome.runtime.Port): void;
 	pushCommand(command: AppCommand, tabId: number): void;
@@ -58,9 +62,13 @@ function errorText(error: unknown): string {
 	return error instanceof Error ? error.message : String(error);
 }
 
-async function findPackByToken(store: PackStore, token: unknown): Promise<InstalledPack | undefined> {
-	if (typeof token !== "string") return undefined;
-	return (await store.list()).find((pack) => pack.token === token);
+/** Token -> pack for every enabled pack. Built from the store, so a lookup does not read every pack each time. */
+async function buildTokenIndex(store: PackStore): Promise<Map<string, PackIdentity>> {
+	const index = new Map<string, PackIdentity>();
+	for (const pack of await store.list()) {
+		if (pack.enabled) index.set(pack.token, { id: pack.id, version: pack.pack.version });
+	}
+	return index;
 }
 
 async function readStorageObject(key: string): Promise<Record<string, unknown>> {
@@ -103,11 +111,45 @@ function changedFields(oldValue: unknown, newValue: unknown): Record<string, unk
 // ============================
 
 /** Answers pack requests and holds the ports of the packs. The pack id comes from the token only. */
-export function createPackBroker(store: PackStore): PackBroker {
+export function createPackBroker(source: PackStore): PackBroker {
 	const ports = new Map<string, Set<chrome.runtime.Port>>();
+	let tokenIndex: Map<string, PackIdentity> | undefined;
+	let indexGeneration = 0;
 
-	async function runCommand(pack: InstalledPack, command: PackCommand, data: unknown, background: BackgroundHandler) {
-		if (command === "boot") return { id: pack.id, version: pack.pack.version };
+	function dropTokenIndex(): void {
+		indexGeneration += 1;
+		tokenIndex = undefined;
+	}
+
+	/** Builds the index once; a change made while it was building leaves it unset, so the next lookup rebuilds it. */
+	async function currentTokenIndex(): Promise<Map<string, PackIdentity>> {
+		if (tokenIndex) return tokenIndex;
+		const generation = indexGeneration;
+		const index = await buildTokenIndex(source);
+		if (generation === indexGeneration) tokenIndex = index;
+		return index;
+	}
+
+	async function findPackByToken(token: unknown): Promise<PackIdentity | undefined> {
+		if (typeof token !== "string") return undefined;
+		return (await currentTokenIndex()).get(token);
+	}
+
+	const store: PackStore = {
+		get: (id) => source.get(id),
+		list: () => source.list(),
+		async put(pack) {
+			await source.put(pack);
+			dropTokenIndex();
+		},
+		async remove(id) {
+			await source.remove(id);
+			dropTokenIndex();
+		},
+	};
+
+	async function runCommand(pack: PackIdentity, command: PackCommand, data: unknown, background: BackgroundHandler) {
+		if (command === "boot") return { id: pack.id, version: pack.version };
 		if (command === "openSettingPage" || command === "getCommands" || command === "editCommands") {
 			return background(command);
 		}
@@ -132,9 +174,10 @@ export function createPackBroker(store: PackStore): PackBroker {
 	}
 
 	return {
+		store,
 		async handleRequest(raw, background) {
 			const request = (raw ?? {}) as Partial<PackRequest>;
-			const pack = await findPackByToken(store, request.token);
+			const pack = await findPackByToken(request.token);
 			if (!pack) return refuse(UNKNOWN_TOKEN);
 			if (!isPackCommand(request.command)) return refuse(UNKNOWN_COMMAND);
 			try {
@@ -149,7 +192,7 @@ export function createPackBroker(store: PackStore): PackBroker {
 			let attached = false;
 			port.onMessage.addListener(async (message: { token?: unknown }) => {
 				if (attached) return;
-				const pack = await findPackByToken(store, message?.token);
+				const pack = await findPackByToken(message?.token);
 				if (!pack) {
 					logger.error("packs", "Refused a pack port: unknown token");
 					port.disconnect();

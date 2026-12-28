@@ -1,5 +1,6 @@
 import { parsePack } from "../../api/pack";
 import type { InstalledPack } from "../../manager/types";
+import { names } from "../../runtime/names";
 import { extensionApi } from "./api";
 import { registerPack, unregisterPack } from "./registry";
 import type { PackStore } from "./store";
@@ -9,6 +10,7 @@ import type { PackStore } from "./store";
 // ============================
 
 const LOCAL_REPO = "local";
+const NO_ID = 0;
 const MANAGER_COMMANDS = ["installPack", "removePack", "listPacks"] as const;
 
 // ============================
@@ -26,14 +28,29 @@ async function sha256Hex(text: string): Promise<string> {
 	return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-async function buildInstalledPack(data: { pack?: unknown }): Promise<InstalledPack> {
+type Origin = { repo: string; ownerId: number; repoId: number };
+
+function isNumericId(value: unknown): value is number {
+	return typeof value === "number" && Number.isInteger(value);
+}
+
+/** Where a pack comes from. Local installs have no repo; the defaults say so. */
+function readOrigin(data: Record<string, unknown>): Origin {
+	const repo = data.repo ?? LOCAL_REPO;
+	const ownerId = data.ownerId ?? NO_ID;
+	const repoId = data.repoId ?? NO_ID;
+	if (typeof repo !== "string") throw new Error("repo must be a string");
+	if (!isNumericId(ownerId)) throw new Error("ownerId must be an integer");
+	if (!isNumericId(repoId)) throw new Error("repoId must be an integer");
+	return { repo, ownerId, repoId };
+}
+
+async function buildInstalledPack(data: { pack?: unknown }, origin: Origin): Promise<InstalledPack> {
 	const pack = parsePack(data.pack);
 	const now = Date.now();
 	return {
 		id: pack.id,
-		repo: LOCAL_REPO,
-		ownerId: 0,
-		repoId: 0,
+		...origin,
 		sha256: await sha256Hex(JSON.stringify(pack)),
 		pack,
 		enabled: true,
@@ -57,8 +74,9 @@ export function isManagerCommand(value: unknown): value is ManagerCommand {
 // Main logic
 // ============================
 
-async function installPack(store: PackStore, data: { pack?: unknown }) {
-	const installed = await buildInstalledPack(data);
+async function installPack(store: PackStore, data: Record<string, unknown>) {
+	const installed = await buildInstalledPack(data as { pack?: unknown }, readOrigin(data));
+	await checkCanInstall(store, installed);
 	await store.put(installed);
 	await registerPack(installed);
 	return { id: installed.id, version: installed.pack.version };
@@ -69,6 +87,21 @@ async function removePack(store: PackStore, data: { id?: unknown }) {
 	await store.remove(data.id);
 	await unregisterPack(data.id);
 	return true;
+}
+
+/** Same repo: the same repoId when the repoId is set, else the same repo text. */
+function isSameRepo(installed: InstalledPack, candidate: Origin): boolean {
+	if (candidate.repoId !== NO_ID) return installed.repoId === candidate.repoId;
+	return installed.repo === candidate.repo;
+}
+
+/** A pack may not take over another pack's id, nor the id of the project that hosts the packs. */
+async function checkCanInstall(store: PackStore, candidate: InstalledPack): Promise<void> {
+	if (candidate.id === names.storageKey) throw new Error(`The id "${candidate.id}" belongs to StyleShift itself.`);
+	const existing = await store.get(candidate.id);
+	if (existing && !isSameRepo(existing, candidate)) {
+		throw new Error(`Another pack already uses the id "${candidate.id}".`);
+	}
 }
 
 /** Lists the packs without their tokens. */

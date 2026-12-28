@@ -22,8 +22,8 @@ const NOT_ALLOWED_ERROR = "Only the extension's own pages can manage packs.";
 // State
 // ============================
 
-const packStore = createIndexedDbPackStore();
-const packBroker = createPackBroker(packStore);
+const packBroker = createPackBroker(createIndexedDbPackStore());
+const packStore = packBroker.store;
 
 // ============================
 // Helpers
