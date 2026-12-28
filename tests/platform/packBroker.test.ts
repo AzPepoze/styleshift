@@ -1,5 +1,6 @@
 // @ts-nocheck -- Bun's test globals are not part of the extension TypeScript program.
 import { afterEach, beforeEach, expect, test } from "bun:test";
+import { logger } from "#shared/logger";
 import { createPackBroker } from "#platform/packs/broker";
 import { isExtensionPageSender, runManagerCommand } from "#platform/packs/managerCommands";
 import { installedPack as pack, memoryStore } from "./packFixtures";
@@ -121,4 +122,21 @@ test("token lookups reuse the index instead of listing every pack each time", as
 	await broker.handleRequest({ token: "tok-a", command: "boot" }, noBackground);
 	await broker.handleRequest({ token: "tok-a", command: "boot" }, noBackground);
 	expect(listCalls).toBe(1);
+});
+
+test("a refused request logs without the pack's token", async () => {
+	const originalError = logger.error;
+	const logged = [];
+	logger.error = (...args) => void logged.push(args);
+	try {
+		const broker = createPackBroker(memoryStore([pack("a", "tok-a")]));
+		await broker.handleRequest(
+			{ token: "tok-a", command: "storageSet", data: { key: "pack:b", field: "x", value: 1 } },
+			noBackground,
+		);
+	} finally {
+		logger.error = originalError;
+	}
+	expect(logged.length).toBeGreaterThan(0);
+	expect(JSON.stringify(logged)).not.toContain("tok-a");
 });

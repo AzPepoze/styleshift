@@ -1,6 +1,6 @@
 import { logger } from "#shared/logger";
 import type { AppCommand, BackgroundCommand } from "../commands";
-import { extensionApi } from "./api";
+import { errorText, extensionApi } from "./api";
 import { PACK_PORT_NAME, packStorageKey } from "./constants";
 import type { PackStore } from "./store";
 import type { PackCommand, PackReply, PackRequest } from "./types";
@@ -56,10 +56,6 @@ function refuse(reason: string): PackReply {
 
 function isPackCommand(value: unknown): value is PackCommand {
 	return PACK_COMMANDS.includes(value as PackCommand);
-}
-
-function errorText(error: unknown): string {
-	return error instanceof Error ? error.message : String(error);
 }
 
 /** Token -> pack for every enabled pack. Built from the store, so a lookup does not read every pack each time. */

@@ -30,6 +30,10 @@ export type UserScriptRuntime = {
 	onUserScriptConnect?: { addListener(listener: (port: chrome.runtime.Port) => void): void };
 };
 
+export function errorText(error: unknown): string {
+	return error instanceof Error ? error.message : String(error);
+}
+
 export function userScriptRuntime(): UserScriptRuntime {
 	return extensionApi().runtime as unknown as UserScriptRuntime;
 }
