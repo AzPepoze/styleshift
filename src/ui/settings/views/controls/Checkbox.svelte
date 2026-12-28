@@ -43,8 +43,7 @@
 		if (setting.id) {
 			await setAndSave(setting, value);
 			triggerSettingUpdate(setting.id);
-		}
-		if (typeof (setting as any).updateFunction === "function") {
+		} else if (typeof (setting as any).updateFunction === "function") {
 			(setting as any).updateFunction(value);
 		}
 	}

@@ -1,3 +1,4 @@
+import type { SettingValue } from "../runtime/settings/types/styleshiftTypes";
 import type { AppCommand, BackgroundCommand } from "./commands";
 
 export type PlatformKind = "extension" | "userScript";
@@ -10,7 +11,7 @@ export type StorageArea = {
 	onChanged(callback: (changes: Record<string, unknown>) => void): () => void;
 };
 
-export type RunUserCodeRequest = { code: string; settingId: string };
+export type RunUserCodeRequest = { code: string; settingId: string; value?: SettingValue };
 
 export type RunUserCodeResult =
 	{ ok: true } | { ok: false; reason: "unsupported" | "disabled" | "failed"; message?: string };

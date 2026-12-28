@@ -5,6 +5,7 @@ import { getPlatform } from "../../platform/platform";
 import { logger } from "#shared/logger";
 import { refreshExtensionState } from "../lifecycle";
 import { projectName } from "../names";
+import type { SettingValue } from "../settings/types/styleshiftTypes";
 import { runSettingCode } from "./userCode";
 
 // ============================
@@ -39,15 +40,12 @@ export async function saveAndRefreshAll(): Promise<void> {
 }
 
 export async function saveItems(): Promise<void> {
-	const addOnItems = getAddOnItems();
-	if (addOnItems && addOnItems.length > 0) {
-		await saveToStorage("addOnItems", addOnItems, true);
-	}
+	await saveToStorage("addOnItems", getAddOnItems(), true);
 	await persistCachedDataToStorage();
 }
 
-export function executeSettingScript(settingObject: any, functionProperty: string = "script"): void {
-	void runSettingCode(settingObject[functionProperty], settingObject.id);
+export function executeSettingScript(settingObject: any, functionProperty: string, value?: SettingValue): void {
+	void runSettingCode(settingObject[functionProperty], settingObject.id, value);
 }
 
 export async function loadMetadata(): Promise<void> {

@@ -32,7 +32,7 @@ beforeEach(() => {
 
 test("a string setting function goes to the platform with its setting id", async () => {
 	await runSettingCode("console.log(1)", "MySetting");
-	expect(runs).toEqual([{ code: "console.log(1)", settingId: "MySetting" }]);
+	expect(runs).toEqual([{ code: "console.log(1)", settingId: "MySetting", value: undefined }]);
 });
 
 test("a function setting runs directly and never reaches the platform", async () => {
@@ -56,4 +56,12 @@ test("an unsupported answer notifies once per setting", async () => {
 	await runSettingCode("a()", "UnsupportedOnce");
 	await runSettingCode("b()", "UnsupportedTwice");
 	expect(notifications.map((n) => n.icon)).toEqual(["code_off", "code_off"]);
+});
+
+test("the setting's value reaches a function and user code", async () => {
+	const values = [];
+	await runSettingCode((value) => values.push(value), "MySetting", 150);
+	await runSettingCode("a(value)", "MySetting", 150);
+	expect(values).toEqual([150]);
+	expect(runs).toEqual([{ code: "a(value)", settingId: "MySetting", value: 150 }]);
 });
