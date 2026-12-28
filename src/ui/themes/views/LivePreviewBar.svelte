@@ -97,6 +97,7 @@
 			display: inline-flex;
 			align-items: center;
 			gap: 6px;
+			width: auto;
 			height: 30px;
 			padding: 0 14px;
 			border: 0;
