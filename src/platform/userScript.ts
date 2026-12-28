@@ -63,6 +63,7 @@ export function createUserScriptPlatform(config: PackRuntimeConfig, token: strin
 			return config.assets[path] ?? `${config.engineBase}${path}`;
 		},
 		storage: createStorageArea(config, channel),
+		isActive: () => channel.isInstalled(),
 		send: <T>(command: BackgroundCommand, data?: unknown) => channel.request<T>(command, data),
 		onCommand: (callback: (command: AppCommand) => void) => channel.onCommand(callback),
 		importModule: (name) => importEngineModule(config, name),

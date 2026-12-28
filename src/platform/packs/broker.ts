@@ -31,7 +31,7 @@ const BAD_FIELD = "storage field must be a string";
 
 export type BackgroundHandler = (command: BackgroundCommand) => Promise<unknown>;
 
-type PortPush = { command: AppCommand } | { changes: Record<string, unknown> };
+type PortPush = { command: AppCommand } | { changes: Record<string, unknown> } | { removed: true };
 
 /** What a token stands for. */
 type PackIdentity = { id: string; version: string };
@@ -167,6 +167,12 @@ export function createPackBroker(source: PackStore): PackBroker {
 		}
 	}
 
+	/** Tells the pack it is no longer installed, so its copy in an open tab stops asking to reconnect. */
+	function closeAsRemoved(port: chrome.runtime.Port): void {
+		send(port, { removed: true });
+		port.disconnect();
+	}
+
 	function attachPort(packId: string, port: chrome.runtime.Port): void {
 		const set = ports.get(packId) ?? new Set<chrome.runtime.Port>();
 		set.add(port);
@@ -196,7 +202,7 @@ export function createPackBroker(source: PackStore): PackBroker {
 				const pack = await findPackByToken(message?.token);
 				if (!pack) {
 					logger.error("packs", "Refused a pack port: unknown token");
-					port.disconnect();
+					closeAsRemoved(port);
 					return;
 				}
 				attached = true;
@@ -213,7 +219,7 @@ export function createPackBroker(source: PackStore): PackBroker {
 		},
 
 		disconnectPack(packId) {
-			for (const port of ports.get(packId) ?? []) port.disconnect();
+			for (const port of ports.get(packId) ?? []) closeAsRemoved(port);
 			ports.delete(packId);
 		},
 

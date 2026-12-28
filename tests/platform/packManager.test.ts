@@ -138,7 +138,14 @@ test("removePack disconnects the removed pack's ports and no other pack's", asyn
 	await expect(
 		runManagerCommand(broker, "sendPackCommand", { id: "a", tabId: 1, command: "toggle_settings" }),
 	).rejects.toThrow('The pack "a" is not running in this tab.');
-	expect(portA.posted).toEqual([]);
+	expect(portA.posted).toEqual([{ removed: true }]);
+	expect(portB.posted).toEqual([]);
+});
+
+test("a port with an unknown token is told its pack is removed, so it stops reconnecting", async () => {
+	const port = await connectPack(createPackBroker(memoryStore([])), "tok-gone", 1);
+	expect(port.posted).toEqual([{ removed: true }]);
+	expect(port.disconnected).toBe(true);
 });
 
 test("sendPackCommand says the pack is not running when no port of it is in the tab", async () => {

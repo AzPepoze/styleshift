@@ -62,3 +62,28 @@ test("user code is unsupported and workers are not created", async () => {
 	expect((await platform.runUserCode({ code: "1", settingId: "a" })).reason).toBe("unsupported");
 	expect(await platform.createWorker("x")).toBeNull();
 });
+
+test("a removed pack stops reconnecting and says it is not active", () => {
+	const originalSetTimeout = globalThis.setTimeout;
+	const reconnects = [];
+	const listeners = {};
+	globalThis.setTimeout = (callback) => reconnects.push(callback);
+	globalThis.chrome.runtime.connect = () => ({
+		onMessage: { addListener: (listener) => (listeners.message = listener) },
+		onDisconnect: { addListener: (listener) => (listeners.disconnect = listener) },
+		postMessage() {},
+	});
+	try {
+		const platform = createUserScriptPlatform(config, "tok-1");
+		platform.onCommand(() => {});
+		listeners.disconnect();
+		expect(reconnects.length).toBe(1);
+		expect(platform.isActive()).toBe(true);
+		listeners.message({ removed: true });
+		listeners.disconnect();
+		expect(reconnects.length).toBe(1);
+		expect(platform.isActive()).toBe(false);
+	} finally {
+		globalThis.setTimeout = originalSetTimeout;
+	}
+});

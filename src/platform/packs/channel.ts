@@ -19,9 +19,11 @@ export type PackChannel = {
 	request<T>(command: PackCommand, data?: unknown): Promise<T>;
 	onCommand(callback: (command: AppCommand) => void): () => void;
 	onChanges(callback: (changes: Record<string, unknown>) => void): () => void;
+	/** False once the background said this pack is no longer installed. */
+	isInstalled(): boolean;
 };
 
-type PortMessage = { command?: unknown; changes?: Record<string, unknown> };
+type PortMessage = { command?: unknown; changes?: Record<string, unknown>; removed?: true };
 
 // ============================
 // Helpers
@@ -46,8 +48,10 @@ export function createPackChannel(token: string): PackChannel {
 	const commandListeners = new Set<(command: AppCommand) => void>();
 	const changeListeners = new Set<(changes: Record<string, unknown>) => void>();
 	let portStarted = false;
+	let installed = true;
 
 	function dispatch(message: PortMessage): void {
+		if (message.removed) installed = false;
 		if (isAppCommand(message.command)) {
 			for (const listener of commandListeners) listener(message.command);
 		}
@@ -56,14 +60,18 @@ export function createPackChannel(token: string): PackChannel {
 		}
 	}
 
+	function reconnectLater(): void {
+		if (installed) setTimeout(openPort, RECONNECT_MS);
+	}
+
 	function openPort(): void {
 		try {
 			const port = extensionApi().runtime.connect({ name: PACK_PORT_NAME });
 			port.onMessage.addListener(dispatch);
-			port.onDisconnect.addListener(() => setTimeout(openPort, RECONNECT_MS));
+			port.onDisconnect.addListener(reconnectLater);
 			port.postMessage({ token });
 		} catch {
-			setTimeout(openPort, RECONNECT_MS);
+			reconnectLater();
 		}
 	}
 
@@ -88,5 +96,6 @@ export function createPackChannel(token: string): PackChannel {
 			changeListeners.add(callback);
 			return removeFrom(changeListeners, callback);
 		},
+		isInstalled: () => installed,
 	};
 }
