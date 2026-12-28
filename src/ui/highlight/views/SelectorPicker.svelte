@@ -310,7 +310,7 @@
 		}
 	}
 
-	:global(.selection-overlay) {
+	:global(.styleshift-main) :global(.selection-overlay) {
 		position: fixed;
 		pointer-events: none;
 		border: 2px solid var(--styleshift-theme-0);
@@ -331,19 +331,19 @@
 		}
 	}
 
-	:global(.selection-overlay.tooltip-bottom .selector-tooltip) {
+	:global(.styleshift-main) :global(.selection-overlay.tooltip-bottom .selector-tooltip) {
 		bottom: auto !important;
 		top: calc(100% + 10px) !important;
 	}
 
-	:global(.selection-overlay.tooltip-bottom .selector-tooltip::after) {
+	:global(.styleshift-main) :global(.selection-overlay.tooltip-bottom .selector-tooltip::after) {
 		top: auto !important;
 		bottom: 100% !important;
 		border-top-color: transparent !important;
 		border-bottom-color: var(--styleshift-theme-0) !important;
 	}
 
-	:global(.selector-tooltip) {
+	:global(.styleshift-main) :global(.selector-tooltip) {
 		position: absolute;
 		bottom: calc(100% + 10px);
 		left: 0;
