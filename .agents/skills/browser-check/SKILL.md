@@ -26,7 +26,7 @@ Run from the repo root. Chromium is the default; `--firefox` picks Firefox. `--p
 | `... logs [--errors]`                                            | Console lines of the session; `--errors` keeps errors only                       |
 | `... scenario <name\|all> [--firefox\|--both]`                   | Run scenarios on fresh browsers; `--both` runs Chromium and Firefox at once      |
 
-Build first (`bun run build` for `app`, or `bun cli/build.ts --project <dir>`). `scenario` builds the test project in `.agents/browser/project` itself.
+Build first (`bun run build` for `app`, or `bun cli/main.ts build --project <dir>`). `scenario` builds the test project in `.agents/browser/project` itself.
 
 Engine class names are built with the project id as prefix (`styleshift-` becomes `<id>-`), so write `styleshift-...` in selectors and JS.
 

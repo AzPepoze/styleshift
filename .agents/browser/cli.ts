@@ -132,7 +132,7 @@ function commandArgs(options: Options): Record<string, unknown> {
 
 /** Builds the test project for one browser and returns the build folder. */
 async function buildProject(project: string): Promise<void> {
-	const proc = Bun.spawn(["bun", path.join(REPO, "cli/build.ts"), "--project", project], {
+	const proc = Bun.spawn(["bun", path.join(REPO, "cli/main.ts"), "build", "--project", project], {
 		cwd: REPO,
 		stdout: "pipe",
 		stderr: "pipe",
