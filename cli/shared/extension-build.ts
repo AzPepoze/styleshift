@@ -27,6 +27,9 @@ const TEMP_DIR_NAME = "temp";
 const PACK_RUNTIME_ENTRY = path.join(ENTRYPOINTS, "pack-runtime.ts");
 const PACK_RUNTIME_DIR_NAME = "runtime";
 const PACK_RUNTIME_NAME = "pack-runtime.js";
+const USER_SCRIPTS_PERMISSION = "userScripts";
+const CHROME_PACK_MIN_VERSION = "133";
+const FIREFOX_PACK_MIN_VERSION = "136.0";
 /** The engine's own names. The pack runtime keeps them: each pack scopes them when it registers. */
 const FRAMEWORK_ID = "styleshift";
 
@@ -235,10 +238,38 @@ function buildCss(options: BuildOptions, buildDir: string, tempDir: string) {
 	if (status !== 0) throw new Error("CSS build failed");
 }
 
+/** What a packs project adds to the manifest: Chromium asks for userScripts, Firefox makes it optional. */
+export function withPackPermissions(manifest: Record<string, any>, isFirefox: boolean): Record<string, any> {
+	if (!isFirefox) {
+		const permissions = [...(manifest.permissions ?? []).filter((item: string) => item !== USER_SCRIPTS_PERMISSION)];
+		return {
+			...manifest,
+			permissions: [...permissions, USER_SCRIPTS_PERMISSION],
+			minimum_chrome_version: CHROME_PACK_MIN_VERSION,
+		};
+	}
+	const settings = manifest.browser_specific_settings ?? {};
+	return {
+		...manifest,
+		optional_permissions: [USER_SCRIPTS_PERMISSION],
+		browser_specific_settings: {
+			...settings,
+			gecko: { ...settings.gecko, strict_min_version: FIREFOX_PACK_MIN_VERSION },
+		},
+	};
+}
+
+function rewriteManifest(targetDir: string, update: (manifest: Record<string, any>) => Record<string, any>) {
+	const manifestPath = path.join(targetDir, "manifest.json");
+	const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+	fs.writeFileSync(manifestPath, JSON.stringify(update(manifest), null, "\t"), "utf8");
+}
+
 /** Converts the built folder into one browser target: Firefox gets scripts instead of service_worker. */
-function writeBrowserFolder(buildDir: string, targetDir: string, isFirefox: boolean) {
+function writeBrowserFolder(buildDir: string, targetDir: string, isFirefox: boolean, packs: boolean) {
 	fs.emptyDirSync(targetDir);
 	fs.copySync(buildDir, targetDir);
+	if (packs) rewriteManifest(targetDir, (manifest) => withPackPermissions(manifest, isFirefox));
 	if (!isFirefox) return;
 	const manifestPath = path.join(targetDir, "manifest.json");
 	const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
@@ -287,8 +318,9 @@ export async function buildExtension(options: BuildOptions) {
 	await bundleWorkers(options, buildDir);
 	writeManifest(options, buildDir);
 
-	writeBrowserFolder(buildDir, path.join(project.outDir, CHROMIUM_DIR), false);
-	writeBrowserFolder(buildDir, path.join(project.outDir, FIREFOX_DIR), true);
+	const packs = project.config.packs === true;
+	writeBrowserFolder(buildDir, path.join(project.outDir, CHROMIUM_DIR), false, packs);
+	writeBrowserFolder(buildDir, path.join(project.outDir, FIREFOX_DIR), true, packs);
 	fs.removeSync(tempDir);
 	log.success(`Built ${project.config.name} into ${project.outDir}`);
 }
