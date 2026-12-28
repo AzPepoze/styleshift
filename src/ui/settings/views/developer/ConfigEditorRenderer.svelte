@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { refreshExtensionState } from "#runtime/index";
+	import { refreshExtensionState } from "#runtime/lifecycle";
 	import { logger } from "#shared/logger";
 	import type { Setting } from "#runtime/settings/types/styleshiftTypes";
 	import CapsuleTabs from "../../../window/views/CapsuleTabs.svelte";
@@ -294,17 +294,17 @@
 		height: 100%;
 		width: 100%;
 		overflow: hidden;
-		color: var(--font-color);
+		color: var(--styleshift-font-color);
 	}
 
 	.styleshift-config-header {
 		padding: 14px 18px;
-		background: var(--bg-surface);
-		border: 1px solid var(--border-color);
+		background: var(--styleshift-bg-surface);
+		border: 1px solid var(--styleshift-border-color);
 		display: flex;
 		flex-direction: column;
 		gap: 8px;
-		border-radius: var(--border-radius);
+		border-radius: var(--styleshift-border-radius);
 	}
 
 	.styleshift-config-top-row {
@@ -325,7 +325,7 @@
 	.styleshift-config-type-badge {
 		font-size: 11px;
 		text-transform: uppercase;
-		background: var(--theme-0);
+		background: var(--styleshift-theme-0);
 		color: white;
 		padding: 2px 8px;
 		border-radius: 6px;
@@ -337,7 +337,7 @@
 		margin: 0;
 		font-size: 16px;
 		font-weight: 700;
-		color: var(--font-color);
+		color: var(--styleshift-font-color);
 		display: flex;
 		align-items: baseline;
 		gap: 8px;
@@ -347,7 +347,7 @@
 			font-size: 12px;
 			font-weight: 400;
 			font-family: "Fira Code", monospace;
-			color: var(--font-color-dim);
+			color: var(--styleshift-font-color-dim);
 		}
 	}
 
@@ -360,7 +360,7 @@
 		margin: 0;
 		font-size: 12px;
 		line-height: 1.5;
-		color: var(--font-color-dim);
+		color: var(--styleshift-font-color-dim);
 	}
 
 	.styleshift-config-main-content {
@@ -397,9 +397,9 @@
 		flex-direction: column;
 		gap: 10px;
 		padding: 14px 16px;
-		background: var(--bg-surface);
-		border: 1px solid var(--border-color);
-		border-radius: var(--border-radius);
+		background: var(--styleshift-bg-surface);
+		border: 1px solid var(--styleshift-border-color);
+		border-radius: var(--styleshift-border-radius);
 
 		.config-group-title {
 			margin: 0;
@@ -407,7 +407,7 @@
 			font-weight: 700;
 			letter-spacing: 0.8px;
 			text-transform: uppercase;
-			color: var(--font-color-dim);
+			color: var(--styleshift-font-color-dim);
 		}
 	}
 
@@ -438,7 +438,7 @@
 			width: 6px;
 		}
 		&::-webkit-scrollbar-thumb {
-			background: var(--border-color);
+			background: var(--styleshift-border-color);
 			border-radius: 10px;
 		}
 	}

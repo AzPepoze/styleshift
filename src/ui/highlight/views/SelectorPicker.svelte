@@ -128,7 +128,7 @@
 
 		const confirmed = await showUserConfirmation(`Do you want to use this selector?\n\n${s}`, "Confirm Selector", {
 			confirmLabel: "Use Selector",
-			confirmColor: "var(--theme-0)",
+			confirmColor: "var(--styleshift-theme-0)",
 		});
 
 		if (confirmed) {
@@ -225,15 +225,15 @@
 
 <style lang="scss">
 	.suggestions-list {
-		background: var(--window-bg);
-		backdrop-filter: var(--window-blur) var(--window-saturate);
-		-webkit-backdrop-filter: var(--window-blur) var(--window-saturate);
-		border: 1px solid var(--border-subtle);
+		background: var(--styleshift-window-bg);
+		backdrop-filter: var(--styleshift-window-blur) var(--styleshift-window-saturate);
+		-webkit-backdrop-filter: var(--styleshift-window-blur) var(--styleshift-window-saturate);
+		border: 1px solid var(--styleshift-border-subtle);
 		border-radius: 8px;
 		overflow: hidden;
 		display: flex;
 		flex-direction: column;
-		box-shadow: 0 10px 30px var(--shadow-color);
+		box-shadow: 0 10px 30px var(--styleshift-shadow-color);
 		z-index: 2147483647;
 
 		&.context-menu {
@@ -260,9 +260,9 @@
 		text-transform: uppercase;
 		letter-spacing: 0.5px;
 		font-weight: bold;
-		color: var(--text-muted);
-		border-bottom: 1px solid var(--border-subtle);
-		background: var(--bg-surface);
+		color: var(--styleshift-text-muted);
+		border-bottom: 1px solid var(--styleshift-border-subtle);
+		background: var(--styleshift-bg-surface);
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
@@ -271,7 +271,7 @@
 	.close-suggestions {
 		background: transparent;
 		border: none;
-		color: var(--text-primary);
+		color: var(--styleshift-text-primary);
 		cursor: pointer;
 		padding: 2px 5px;
 		opacity: 0.5;
@@ -290,7 +290,7 @@
 
 	.suggestion-item {
 		background: transparent;
-		color: var(--text-secondary);
+		color: var(--styleshift-text-secondary);
 		border: none;
 		padding: 8px 12px;
 		text-align: left;
@@ -304,7 +304,7 @@
 		white-space: nowrap;
 
 		&:hover {
-			background: var(--theme-0);
+			background: var(--styleshift-theme-0);
 			color: white; // Theme color is dark enough for white text
 			transform: translateX(5px);
 		}
@@ -313,7 +313,7 @@
 	:global(.selection-overlay) {
 		position: fixed;
 		pointer-events: none;
-		border: 2px solid var(--theme-0);
+		border: 2px solid var(--styleshift-theme-0);
 		background: transparent;
 		z-index: 2147483646;
 		box-sizing: border-box;
@@ -340,21 +340,21 @@
 		top: auto !important;
 		bottom: 100% !important;
 		border-top-color: transparent !important;
-		border-bottom-color: var(--theme-0) !important;
+		border-bottom-color: var(--styleshift-theme-0) !important;
 	}
 
 	:global(.selector-tooltip) {
 		position: absolute;
 		bottom: calc(100% + 10px);
 		left: 0;
-		background: var(--theme-0);
+		background: var(--styleshift-theme-0);
 		color: white;
 		padding: 6px 12px;
 		font-size: 12px;
 		border-radius: 6px;
 		white-space: nowrap;
 		font-family: "Fira Code", monospace;
-		box-shadow: 0 4px 15px var(--shadow-color);
+		box-shadow: 0 4px 15px var(--styleshift-shadow-color);
 		font-weight: 600;
 		animation: tooltipFadeIn 0.1s ease-out;
 
@@ -364,7 +364,7 @@
 			top: 100%;
 			left: 10px;
 			border: 6px solid transparent;
-			border-top-color: var(--theme-0);
+			border-top-color: var(--styleshift-theme-0);
 		}
 	}
 </style>

@@ -1,7 +1,7 @@
 import { spawn } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
-import { ROOT, ensureDir, extensionConfig, getBinaryPath } from "./shared/paths";
+import { ROOT, ensureDir, getBinaryPath } from "./shared/paths";
 
 interface TaskResult {
 	description: string;
@@ -168,7 +168,7 @@ function printSummary(tasks: Task[]) {
 }
 
 async function runCheck() {
-	printTitle(`${extensionConfig.name} - Codebase Health Check`);
+	printTitle("StyleShift - Codebase Health Check");
 
 	const args = process.argv.slice(2);
 	const hasFilters = args.some((a) => a.startsWith("--"));

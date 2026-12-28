@@ -4,7 +4,7 @@
 export const INTERNAL_STORAGE_KEYS = [
 	"currentSettings",
 	"defaultStyleShiftItems",
-	"addOnStyleShiftItems",
+	"addOnItems",
 	"enableExtension",
 	"enableRealtimeExtension",
 	"developerMode",
@@ -19,3 +19,6 @@ export const OPTIONAL_EXTERNAL_STORAGE_KEYS = [
 ];
 
 export const EXTERNAL_STORAGE_KEYS = [...INTERNAL_STORAGE_KEYS, ...OPTIONAL_EXTERNAL_STORAGE_KEYS];
+
+// Root keys a theme file may write or read.
+export const ALLOWED_STORAGE_KEYS = ["currentSettings", "addOnItems"];

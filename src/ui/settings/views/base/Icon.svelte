@@ -66,7 +66,7 @@
 	/>
 {:else if isMaterialIcon}
 	<i
-		class="material-icons notranslate styleshift-icon styleshift-material-icon {className}"
+		class="styleshift-icon-font notranslate styleshift-icon styleshift-material-icon {className}"
 		translate="no"
 		style="font-size: {size}px; line-height: {size}px; width: {size}px; height: {size}px; {style}"
 		style:color={color || undefined}
@@ -92,7 +92,7 @@
 		border-radius: 5px;
 
 		&.with-filter {
-			filter: var(--icon-filter);
+			filter: var(--styleshift-icon-filter);
 		}
 	}
 
@@ -109,7 +109,7 @@
 		justify-content: center;
 		font-style: normal;
 		font-weight: normal;
-		font-family: "Material Icons" !important;
+		font-family: "styleshift-icons" !important;
 		font-size: inherit;
 		font-feature-settings: "liga" 1;
 		line-height: 1;

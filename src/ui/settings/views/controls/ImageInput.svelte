@@ -254,8 +254,8 @@
 		padding: 0 5px 0 14px;
 		box-sizing: border-box;
 		border-radius: 14px;
-		background: var(--bg-overlay-30);
-		border: 1px solid var(--fg-opacity-10);
+		background: var(--styleshift-bg-overlay-30);
+		border: 1px solid var(--styleshift-fg-opacity-10);
 		transition:
 			border-color 0.2s,
 			background 0.2s,
@@ -263,12 +263,12 @@
 
 		&:focus-within,
 		&.dragging {
-			border-color: var(--theme-0);
-			background: var(--bg-overlay-50);
+			border-color: var(--styleshift-theme-0);
+			background: var(--styleshift-bg-overlay-50);
 		}
 
 		&.dragging {
-			box-shadow: 0 0 20px var(--theme-0-30);
+			box-shadow: 0 0 20px var(--styleshift-theme-0-30);
 		}
 
 		:global(.styleshift-image-source-icon) {
@@ -284,12 +284,12 @@
 		padding: 0;
 		background: transparent;
 		border: none;
-		color: var(--font-color);
+		color: var(--styleshift-font-color);
 		font-size: 13px;
 		outline: none;
 
 		&::placeholder {
-			color: var(--fg-opacity-30);
+			color: var(--styleshift-fg-opacity-30);
 		}
 	}
 
@@ -301,16 +301,16 @@
 		height: 34px;
 		padding: 0 14px;
 		border-radius: 10px;
-		border: 1px solid var(--theme-0);
-		background: var(--theme-0-10);
-		color: var(--font-color);
+		border: 1px solid var(--styleshift-theme-0);
+		background: var(--styleshift-theme-0-10);
+		color: var(--styleshift-font-color);
 		font-size: 12px;
 		font-weight: 600;
 		cursor: pointer;
 		transition: all 0.2s;
 
 		&:hover {
-			background: var(--theme-0);
+			background: var(--styleshift-theme-0);
 			color: #ffffff;
 		}
 	}
@@ -322,9 +322,9 @@
 		margin-top: 15px;
 		border-radius: 16px;
 		overflow: hidden;
-		border: 1px solid var(--fg-opacity-10);
-		background: var(--bg-overlay-40);
-		box-shadow: 0 10px 30px var(--bg-overlay-30);
+		border: 1px solid var(--styleshift-fg-opacity-10);
+		background: var(--styleshift-bg-overlay-40);
+		box-shadow: 0 10px 30px var(--styleshift-bg-overlay-30);
 
 		/* The preview's own frame would double up inside the card. */
 		:global(.styleshift-preview-image-container.preset-default) {
@@ -343,8 +343,8 @@
 		align-items: center;
 		gap: 10px;
 		padding: 8px 8px 8px 16px;
-		border-top: 1px solid var(--fg-opacity-10);
-		background: linear-gradient(to right, var(--theme-0-10), transparent);
+		border-top: 1px solid var(--styleshift-fg-opacity-10);
+		background: linear-gradient(to right, var(--styleshift-theme-0-10), transparent);
 	}
 
 	.styleshift-image-preview-name {
@@ -352,7 +352,7 @@
 		min-width: 0;
 		font-size: 13px;
 		font-weight: 600;
-		color: var(--font-color);
+		color: var(--styleshift-font-color);
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
@@ -372,15 +372,15 @@
 		height: 34px;
 		padding: 0;
 		border-radius: 50%;
-		border: 1px solid var(--fg-opacity-10);
-		background: var(--fg-opacity-05);
-		color: var(--font-color);
+		border: 1px solid var(--styleshift-fg-opacity-10);
+		background: var(--styleshift-fg-opacity-05);
+		color: var(--styleshift-font-color);
 		cursor: pointer;
 		transition: all 0.2s;
 
 		&:hover {
-			border-color: var(--theme-0);
-			background: var(--theme-0-10);
+			border-color: var(--styleshift-theme-0);
+			background: var(--styleshift-theme-0-10);
 		}
 
 		&.danger:hover {

@@ -5,16 +5,15 @@
 	"type": "module",
 	"license": "MIT",
 	"imports": {
+		"#index": "./src/index.ts",
 		"#*.svelte.ts": "./src/*.svelte.ts",
 		"#*.svelte": "./src/*.svelte",
 		"#*": "./src/*.ts"
 	},
 	"scripts": {
 		"prepare": "node .husky/install.mjs",
-		"dev": "bun cli/dev.ts",
-		"build": "bun cli/build.ts",
-		"build:prod": "bun cli/build.ts --production",
-		"release": "bun cli/build.ts --release",
+		"build": "bun cli/build.ts --project app",
+		"build:prod": "bun cli/build.ts --project app --production",
 		"check": "bun cli/check.ts",
 		"format": "prettier --write ."
 	},
@@ -49,6 +48,7 @@
 		"eslint-plugin-svelte": "^3.23.1",
 		"globals": "^17.13.0",
 		"husky": "^9.1.7",
+		"jiti": "^2.7.0",
 		"prettier": "^3.9.10",
 		"prettier-plugin-svelte": "^4.1.1",
 		"svelte-check": "^4.7.7",

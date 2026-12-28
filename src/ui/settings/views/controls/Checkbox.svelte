@@ -100,7 +100,7 @@
 	}
 
 	.styleshift-switch-input:focus-visible + .styleshift-switch-track {
-		outline: 3px solid var(--theme-0-light);
+		outline: 3px solid var(--styleshift-theme-0-light);
 		outline-offset: 2px;
 	}
 
@@ -108,8 +108,8 @@
 		position: absolute;
 		inset: 0;
 		border-radius: 99px;
-		background: var(--bg-input);
-		box-shadow: 0 0 3px var(--shadow-color);
+		background: var(--styleshift-bg-input);
+		box-shadow: 0 0 3px var(--styleshift-shadow-color);
 		transition:
 			background 0.2s ease,
 			filter 0.2s ease,
@@ -117,7 +117,7 @@
 	}
 
 	.styleshift-switch-input:checked + .styleshift-switch-track {
-		background: var(--theme-0);
+		background: var(--styleshift-theme-0);
 	}
 
 	.styleshift-switch-knob {
@@ -128,7 +128,7 @@
 		height: 1.5em;
 		border-radius: 50%;
 		background: white;
-		box-shadow: 0 0 0.25em var(--shadow-color);
+		box-shadow: 0 0 0.25em var(--styleshift-shadow-color);
 		display: grid;
 		place-items: center;
 		translate: 0 -50%;

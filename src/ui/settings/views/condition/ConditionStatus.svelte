@@ -26,7 +26,7 @@
 		<Icon
 			name={conditionsMet ? "check_circle" : "rule"}
 			size={16}
-			color={conditionsMet ? "var(--theme-success)" : "var(--fg-opacity-80)"}
+			color={conditionsMet ? "var(--styleshift-theme-success)" : "var(--styleshift-fg-opacity-80)"}
 		/>
 		<span class="status-title">{conditionsMet ? "All conditions met" : "Conditions pending"}</span>
 	</div>
@@ -36,7 +36,7 @@
 			<li class:is-met={item.met}>
 				<span class="item-icon">
 					{#if item.met}
-						<Icon name="check" size={12} color="var(--theme-success)" />
+						<Icon name="check" size={12} color="var(--styleshift-theme-success)" />
 					{:else}
 						<span class="dot"></span>
 					{/if}
@@ -54,15 +54,15 @@
 		width: 100%;
 		box-sizing: border-box;
 		padding: 10px 12px;
-		background: var(--fg-opacity-05);
-		border: 1px solid var(--fg-opacity-10);
+		background: var(--styleshift-fg-opacity-05);
+		border: 1px solid var(--styleshift-fg-opacity-10);
 		border-radius: 10px;
 		display: flex;
 		flex-direction: column;
 		gap: 8px;
 
 		&.is-all-met {
-			border-color: var(--theme-success-20);
+			border-color: var(--styleshift-theme-success-20);
 		}
 	}
 
@@ -75,7 +75,7 @@
 			font-size: 12.5px;
 			font-weight: 600;
 			letter-spacing: 0.2px;
-			color: var(--fg-opacity-80);
+			color: var(--styleshift-fg-opacity-80);
 		}
 	}
 
@@ -94,7 +94,7 @@
 			gap: 8px;
 			padding: 6px 8px;
 			border-radius: 8px;
-			background: var(--fg-opacity-06);
+			background: var(--styleshift-fg-opacity-06);
 
 			.item-icon {
 				width: 16px;
@@ -107,14 +107,14 @@
 					width: 5px;
 					height: 5px;
 					border-radius: 50%;
-					background: var(--fg-opacity-30);
+					background: var(--styleshift-fg-opacity-30);
 				}
 			}
 
 			.item-name {
 				font-size: 12px;
 				font-weight: 500;
-				color: var(--fg-opacity-70);
+				color: var(--styleshift-fg-opacity-70);
 				overflow: hidden;
 				text-overflow: ellipsis;
 				white-space: nowrap;
@@ -132,10 +132,10 @@
 			}
 
 			&.is-met {
-				background: var(--theme-success-10);
+				background: var(--styleshift-theme-success-10);
 
 				.item-name {
-					color: var(--fg-opacity-90);
+					color: var(--styleshift-fg-opacity-90);
 				}
 			}
 		}

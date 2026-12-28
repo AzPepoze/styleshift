@@ -1,6 +1,8 @@
+import { projectName } from "../names";
 import { loadJSZip, jszipInstance as jszip, saveAndRefreshAll } from "../execution/controller";
 import { initializeRequiredStorageStructures as setNullSave } from "../storage/maintenance";
-import { ALLOWED_STORAGE_KEYS, cachedStorageData as savedData } from "../storage/manager";
+import { cachedStorageData as savedData } from "../storage/manager";
+import { ALLOWED_STORAGE_KEYS } from "../storage/storageKeys";
 import { fromPersistedCategory, toPersistedCategory } from "../theme/exportConverter";
 import type {
 	PersistedCategory,
@@ -40,7 +42,7 @@ async function readOrderFile(loadedZip: any, path: string): Promise<string[] | n
 }
 
 function normalizeImportedValue(key: string, value: unknown): unknown {
-	if (key === "addOnStyleShiftItems" && Array.isArray(value)) return value.map(fromPersistedCategory);
+	if (key === "addOnItems" && Array.isArray(value)) return value.map(fromPersistedCategory);
 	if (key === "currentSettings" && isPlainObject(value)) return applySettingMoves(value);
 	return value;
 }
@@ -48,7 +50,7 @@ function normalizeImportedValue(key: string, value: unknown): unknown {
 /**
  * Applies settings and add-on items from a plain object, replacing the current data.
  *
- * @param {object} styleshiftData - Object with currentSettings and addOnStyleShiftItems to apply.
+ * @param {object} styleshiftData - Object with currentSettings and addOnItems to apply.
  * @returns {Promise<void>}
  *
  * @example
@@ -58,21 +60,21 @@ function normalizeImportedValue(key: string, value: unknown): unknown {
 export async function importStyleShiftData(styleshiftData: PersistedStyleShiftData) {
 	const notification = await createNotification({
 		icon: "sync",
-		title: "StyleShift - Importing data",
+		title: `${projectName} - Importing data`,
 		content: "Please wait...",
 		timeout: -1,
 	});
 
 	try {
 		if (!isPlainObject(styleshiftData)) {
-			throw new Error("Import data must be an object with currentSettings and/or addOnStyleShiftItems.");
+			throw new Error("Import data must be an object with currentSettings and/or addOnItems.");
 		}
 
 		assertNoLegacyPersistedFields(styleshiftData);
-		const addOnItems = styleshiftData.addOnStyleShiftItems;
+		const addOnItems = styleshiftData.addOnItems;
 		if (addOnItems !== undefined) {
 			if (!Array.isArray(addOnItems)) {
-				throw new Error("addOnStyleShiftItems must be an array of categories.");
+				throw new Error("addOnItems must be an array of categories.");
 			}
 			assertCanonicalPersistedItems(addOnItems);
 		}
@@ -89,7 +91,7 @@ export async function importStyleShiftData(styleshiftData: PersistedStyleShiftDa
 		saveAndRefreshAll();
 
 		notification.setIcon("check_circle");
-		notification.setTitle("StyleShift - Imported data");
+		notification.setTitle(`${projectName} - Imported data`);
 		notification.setContent("Imported successfully!");
 
 		await sleep(3000);
@@ -99,7 +101,7 @@ export async function importStyleShiftData(styleshiftData: PersistedStyleShiftDa
 		notification.close();
 
 		createError(error).then((notification: any) => {
-			notification.setTitle("StyleShift - Import Failed");
+			notification.setTitle(`${projectName} - Import Failed`);
 		});
 	}
 }
@@ -107,27 +109,27 @@ export async function importStyleShiftData(styleshiftData: PersistedStyleShiftDa
 /**
  * Collects the current settings and add-on items into a plain object you can save or share.
  *
- * @returns {object} An object with currentSettings and addOnStyleShiftItems for export.
+ * @returns {object} An object with currentSettings and addOnItems for export.
  *
  * @example
  * const data = exportStyleShiftData();
- * console.log(data.addOnStyleShiftItems.length);
- * // result: { currentSettings: {...}, addOnStyleShiftItems: [...] }
+ * console.log(data.addOnItems.length);
+ * // result: { currentSettings: {...}, addOnItems: [...] }
  */
 export function exportStyleShiftData(): PersistedStyleShiftData {
 	const exportData: PersistedStyleShiftData = {};
 
 	for (const thisKey of ALLOWED_STORAGE_KEYS) {
 		if (savedData[thisKey]) {
-			if (thisKey === "addOnStyleShiftItems") {
-				exportData.addOnStyleShiftItems = savedData[thisKey].map(toPersistedCategory);
+			if (thisKey === "addOnItems") {
+				exportData.addOnItems = savedData[thisKey].map(toPersistedCategory);
 			} else {
 				exportData.currentSettings = deepClone(savedData[thisKey]) as PersistedCurrentSettings;
 			}
 		}
 	}
 
-	const addOnItems = exportData["addOnStyleShiftItems"];
+	const addOnItems = exportData["addOnItems"];
 
 	if (addOnItems) {
 		for (const thisCategory of addOnItems) {
@@ -148,7 +150,7 @@ export function exportStyleShiftData(): PersistedStyleShiftData {
 /**
  * Applies settings and add-on items from JSON text, such as text pasted or read from a file.
  *
- * @param {string} text - The JSON text with currentSettings and addOnStyleShiftItems.
+ * @param {string} text - The JSON text with currentSettings and addOnItems.
  * @returns {Promise<void>}
  *
  * @example
@@ -167,7 +169,7 @@ export async function importStyleShiftJsonText(text: string) {
  * @example
  * const json = exportStyleShiftJsonText();
  * localStorage.setItem("styleshift-backup", json);
- * // result: a JSON string with currentSettings and addOnStyleShiftItems
+ * // result: a JSON string with currentSettings and addOnItems
  */
 export function exportStyleShiftJsonText() {
 	return JSON.stringify(exportStyleShiftData(), null, 2);
@@ -177,13 +179,13 @@ export function exportStyleShiftJsonText() {
  * Reads a StyleShift backup ZIP and turns it into a data object, without applying it.
  *
  * @param {File | Blob} zipFile - The ZIP file or blob to read.
- * @returns {Promise<object>} An object with currentSettings and addOnStyleShiftItems.
+ * @returns {Promise<object>} An object with currentSettings and addOnItems.
  * @throws {Error} If JSZip is not loaded or the ZIP is not a StyleShift backup.
  *
  * @example
  * const data = await parseStyleShiftZip(file);
- * console.log(data.addOnStyleShiftItems.length);
- * // result: { currentSettings: {...}, addOnStyleShiftItems: [...] }
+ * console.log(data.addOnItems.length);
+ * // result: { currentSettings: {...}, addOnItems: [...] }
  */
 export async function parseStyleShiftZip(zipFile: File | Blob): Promise<PersistedStyleShiftData> {
 	await loadJSZip();
@@ -205,7 +207,7 @@ export async function parseStyleShiftZip(zipFile: File | Blob): Promise<Persiste
 
 	const fileNames = Object.keys(loadedZip.files);
 
-	let addOnStyleShiftItems: PersistedCategory[] = [];
+	let addOnItems: PersistedCategory[] = [];
 	let currentSettings: PersistedCurrentSettings | null = null;
 
 	const settingsFile = loadedZip.file("currentSettings.json");
@@ -218,8 +220,8 @@ export async function parseStyleShiftZip(zipFile: File | Blob): Promise<Persiste
 	}
 
 	let itemsBasePath = "";
-	if (fileNames.some((f) => f.startsWith("addOnStyleShiftItems/"))) {
-		itemsBasePath = "addOnStyleShiftItems/";
+	if (fileNames.some((f) => f.startsWith("addOnItems/"))) {
+		itemsBasePath = "addOnItems/";
 	}
 
 	const categoryFolders: string[] = [];
@@ -329,20 +331,20 @@ export async function parseStyleShiftZip(zipFile: File | Blob): Promise<Persiste
 
 		categoryData["settings"] = settings.filter((s) => s !== null);
 		assertNoLegacyPersistedFields(categoryData);
-		addOnStyleShiftItems[categoryIndex] = categoryData;
+		addOnItems[categoryIndex] = categoryData;
 	}
 
 	const styleshiftData: PersistedStyleShiftData = {
-		addOnStyleShiftItems: addOnStyleShiftItems.filter((c) => c !== null),
+		addOnItems: addOnItems.filter((c) => c !== null),
 	};
 
 	if (currentSettings) {
 		styleshiftData.currentSettings = currentSettings;
 	}
 
-	if (!currentSettings && styleshiftData.addOnStyleShiftItems.length === 0) {
+	if (!currentSettings && styleshiftData.addOnItems.length === 0) {
 		throw new Error(
-			`"${archiveName}" is not a NewTube theme archive: no currentSettings.json or addOnStyleShiftItems were found.`,
+			`"${archiveName}" is not a ${projectName} theme archive: no currentSettings.json or addOnItems were found.`,
 		);
 	}
 

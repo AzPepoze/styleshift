@@ -114,10 +114,10 @@
 		gap: 8px;
 		height: 38px;
 		padding: 0 14px;
-		background: var(--fg-opacity-05);
-		border: 1px solid var(--fg-opacity-10);
+		background: var(--styleshift-fg-opacity-05);
+		border: 1px solid var(--styleshift-fg-opacity-10);
 		border-radius: 12px;
-		color: var(--font-color);
+		color: var(--styleshift-font-color);
 		font-size: 13.5px;
 		font-weight: 500;
 		cursor: pointer;
@@ -125,13 +125,13 @@
 		transition: all 160ms ease;
 
 		&:hover {
-			background: var(--fg-opacity-10);
-			border-color: var(--fg-opacity-20);
+			background: var(--styleshift-fg-opacity-10);
+			border-color: var(--styleshift-fg-opacity-20);
 		}
 
 		&.open {
-			border-color: var(--theme-0);
-			background: var(--fg-opacity-10);
+			border-color: var(--styleshift-theme-0);
+			background: var(--styleshift-fg-opacity-10);
 
 			:global(.arrow-icon) {
 				transform: rotate(180deg);
@@ -140,8 +140,8 @@
 
 		&.has-filter {
 			background: rgba(162, 96, 215, 0.15);
-			border-color: var(--theme-0);
-			color: var(--theme-0);
+			border-color: var(--styleshift-theme-0);
+			color: var(--styleshift-theme-0);
 		}
 
 		:global(.arrow-icon) {
@@ -165,8 +165,8 @@
 		min-width: 220px;
 		max-height: 320px;
 		overflow-y: auto;
-		background: var(--bg-main);
-		border: 1px solid var(--fg-opacity-15);
+		background: var(--styleshift-bg-main);
+		border: 1px solid var(--styleshift-fg-opacity-15);
 		border-radius: 14px;
 		padding: 6px;
 		box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
@@ -176,14 +176,14 @@
 			width: 5px;
 		}
 		&::-webkit-scrollbar-thumb {
-			background: var(--fg-opacity-15);
+			background: var(--styleshift-fg-opacity-15);
 			border-radius: 4px;
 		}
 	}
 
 	.divider {
 		height: 1px;
-		background: var(--fg-opacity-10);
+		background: var(--styleshift-fg-opacity-10);
 		margin: 4px 0;
 	}
 
@@ -201,7 +201,7 @@
 		font-weight: 700;
 		text-transform: uppercase;
 		letter-spacing: 0.05em;
-		color: var(--theme-0);
+		color: var(--styleshift-theme-0);
 		opacity: 0.9;
 	}
 
@@ -220,7 +220,7 @@
 		border: none;
 		border-radius: 8px;
 		background: transparent;
-		color: var(--font-color-dim);
+		color: var(--styleshift-font-color-dim);
 		font-size: 13px;
 		font-weight: 500;
 		text-align: left;
@@ -228,12 +228,12 @@
 		transition: all 140ms ease;
 
 		&:hover {
-			background: var(--fg-opacity-10);
-			color: var(--font-color);
+			background: var(--styleshift-fg-opacity-10);
+			color: var(--styleshift-font-color);
 		}
 
 		&.selected {
-			background: var(--fg-opacity-15);
+			background: var(--styleshift-fg-opacity-15);
 			color: #ffffff;
 			font-weight: bold;
 		}

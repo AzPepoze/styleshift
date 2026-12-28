@@ -90,11 +90,11 @@
 	.shared-code-block {
 		position: relative;
 		border-radius: 8px;
-		background: var(--fg-opacity-05);
-		border: 1px solid var(--fg-opacity-10);
+		background: var(--styleshift-fg-opacity-05);
+		border: 1px solid var(--styleshift-fg-opacity-10);
 
 		&.tone-accent {
-			border-left: 3px solid var(--accent);
+			border-left: 3px solid var(--styleshift-accent);
 		}
 	}
 
@@ -113,16 +113,16 @@
 		height: 28px;
 		padding: 0 10px;
 		border-radius: 8px;
-		border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
-		background: color-mix(in srgb, var(--accent) 22%, transparent);
-		color: var(--font-color);
+		border: 1px solid color-mix(in srgb, var(--styleshift-accent) 50%, transparent);
+		background: color-mix(in srgb, var(--styleshift-accent) 22%, transparent);
+		color: var(--styleshift-font-color);
 		font-size: 12px;
 		font-weight: 600;
 		cursor: pointer;
 		transition: background 150ms ease;
 
 		&:hover {
-			background: color-mix(in srgb, var(--accent) 34%, transparent);
+			background: color-mix(in srgb, var(--styleshift-accent) 34%, transparent);
 		}
 	}
 
@@ -139,7 +139,7 @@
 		border-radius: 8px;
 		border: 1px solid transparent;
 		background: transparent;
-		color: var(--font-color-dim);
+		color: var(--styleshift-font-color-dim);
 		cursor: pointer;
 		transition:
 			background 150ms ease,
@@ -147,14 +147,14 @@
 			border-color 150ms ease;
 
 		&:hover {
-			background: var(--fg-opacity-10);
-			color: var(--font-color);
+			background: var(--styleshift-fg-opacity-10);
+			color: var(--styleshift-font-color);
 		}
 
 		&.copied {
-			background: color-mix(in srgb, var(--accent) 22%, transparent);
-			border-color: color-mix(in srgb, var(--accent) 50%, transparent);
-			color: var(--font-color);
+			background: color-mix(in srgb, var(--styleshift-accent) 22%, transparent);
+			border-color: color-mix(in srgb, var(--styleshift-accent) 50%, transparent);
+			color: var(--styleshift-font-color);
 		}
 	}
 

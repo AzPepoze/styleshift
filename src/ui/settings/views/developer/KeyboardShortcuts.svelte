@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { logger } from "#shared/logger";
-	import { IS_FIREFOX } from "#runtime/index";
+	import { getPlatform } from "#platform/platform";
+	import { isFirefox } from "#runtime/helpers/context";
 	import { alertPrompt } from "#runtime/helpers/dialogs";
 	import { onMount } from "svelte";
 
@@ -19,9 +20,7 @@
 	async function fetchCommands() {
 		try {
 			logger.info("shortcuts", "Fetching keyboard shortcuts");
-			const response = await chrome.runtime.sendMessage({
-				Command: "getCommands",
-			});
+			const response = await getPlatform().send<unknown>("getCommands");
 
 			if (Array.isArray(response)) {
 				commands = response.filter((cmd) => cmd.shortcut);
@@ -37,15 +36,13 @@
 	}
 
 	function openEditor() {
-		if (IS_FIREFOX) {
+		if (isFirefox()) {
 			alertPrompt({
 				title: "Shortcuts Management",
 				message: `Cannot open shortcut settings in Firefox.\nPlease navigate to "about:addons" manually to manage shortcuts.`,
 			});
 		} else {
-			chrome.runtime.sendMessage({
-				Command: "editCommands",
-			});
+			void getPlatform().send("editCommands");
 		}
 	}
 </script>
@@ -92,7 +89,7 @@
 		margin: 0;
 		font-size: 15px;
 		font-weight: 600;
-		color: var(--font-color);
+		color: var(--styleshift-font-color);
 	}
 
 	.edit-btn {
@@ -100,23 +97,23 @@
 		font: inherit;
 		font-size: 14px;
 		font-weight: 600;
-		color: var(--fg-opacity-100);
-		background: var(--theme-0);
-		border: 1px solid var(--theme-0-light);
+		color: var(--styleshift-fg-opacity-100);
+		background: var(--styleshift-theme-0);
+		border: 1px solid var(--styleshift-theme-0-light);
 		border-radius: 8px;
-		box-shadow: 0 2px 8px var(--theme-0-30);
+		box-shadow: 0 2px 8px var(--styleshift-theme-0-30);
 		cursor: pointer;
 		transition:
 			background 0.2s,
 			box-shadow 0.2s;
 
 		&:hover {
-			background: var(--theme-0-light);
-			box-shadow: 0 4px 12px var(--theme-0-50);
+			background: var(--styleshift-theme-0-light);
+			box-shadow: 0 4px 12px var(--styleshift-theme-0-50);
 		}
 
 		&:focus-visible {
-			outline: 2px solid var(--theme-0-light);
+			outline: 2px solid var(--styleshift-theme-0-light);
 			outline-offset: 2px;
 		}
 
@@ -128,7 +125,7 @@
 	.shortcuts-list {
 		display: flex;
 		flex-direction: column;
-		border-top: 1px solid var(--fg-opacity-08);
+		border-top: 1px solid var(--styleshift-fg-opacity-08);
 	}
 
 	.shortcut-item {
@@ -137,11 +134,11 @@
 		align-items: center;
 		gap: 12px;
 		padding: 12px 4px;
-		border-bottom: 1px solid var(--fg-opacity-08);
+		border-bottom: 1px solid var(--styleshift-fg-opacity-08);
 		transition: background 0.2s ease;
 
 		&:hover {
-			background: var(--fg-opacity-03);
+			background: var(--styleshift-fg-opacity-03);
 		}
 
 		@media (prefers-reduced-motion: reduce) {
@@ -152,7 +149,7 @@
 	.shortcut-desc {
 		font-size: 14px;
 		font-weight: 400;
-		color: var(--fg-opacity-90);
+		color: var(--styleshift-fg-opacity-90);
 		flex: 1;
 		min-width: 0;
 		overflow: hidden;
@@ -176,9 +173,9 @@
 		font-weight: 600;
 		line-height: 1.2;
 		text-align: center;
-		color: var(--fg-opacity-90);
-		background: var(--fg-opacity-08);
-		border: 1px solid var(--fg-opacity-15);
+		color: var(--styleshift-fg-opacity-90);
+		background: var(--styleshift-fg-opacity-08);
+		border: 1px solid var(--styleshift-fg-opacity-15);
 		border-bottom-width: 2px;
 		border-radius: 6px;
 		white-space: nowrap;
@@ -186,10 +183,10 @@
 
 	.shortcuts-empty {
 		font-size: 13px;
-		color: var(--fg-opacity-50);
+		color: var(--styleshift-fg-opacity-50);
 		text-align: center;
 		padding: 20px;
-		border: 1px dashed var(--fg-opacity-15);
+		border: 1px dashed var(--styleshift-fg-opacity-15);
 		border-radius: 12px;
 	}
 </style>

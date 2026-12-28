@@ -125,8 +125,8 @@
 
 	.styleshift-input {
 		width: -webkit-fill-available;
-		background: var(--text-editor-bg);
-		color: var(--font-color);
+		background: var(--styleshift-text-editor-bg);
+		color: var(--styleshift-font-color);
 		border-radius: 20px;
 		padding: 12px 20px;
 		font-family: "Fira Code", monospace;
@@ -136,12 +136,12 @@
 		border: 1px gray solid;
 
 		&:focus {
-			border-color: var(--theme-0);
+			border-color: var(--styleshift-theme-0);
 			box-shadow: 0 0 15px rgba(127, 93, 183, 0.2);
 		}
 
 		&::placeholder {
-			color: var(--fg-opacity-20);
+			color: var(--styleshift-fg-opacity-20);
 		}
 	}
 
@@ -150,7 +150,7 @@
 		align-items: center;
 		justify-content: center;
 		gap: 10px;
-		background: var(--theme-0);
+		background: var(--styleshift-theme-0);
 		color: white;
 		border: none;
 		border-radius: 20px;

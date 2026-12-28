@@ -33,7 +33,7 @@ const TOP_ZONES: SnapZone[] = ["top-left", "top-right"];
 const BOTTOM_ZONES: SnapZone[] = ["bottom-left", "bottom-right"];
 
 const EDGE_PX = 24;
-// Same size as --corner-size in WindowResizer.svelte, so every corner matches the resize handle.
+// Same size as --styleshift-corner-size in WindowResizer.svelte, so every corner matches the resize handle.
 const CORNER_PX = 64;
 
 function getCornerZone(x: number, y: number, viewportWidth: number, viewportHeight: number): SnapZone | null {

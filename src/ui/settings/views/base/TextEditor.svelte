@@ -22,9 +22,9 @@
 		width: 100%;
 		box-sizing: border-box;
 		min-height: 100px;
-		background: var(--fg-opacity-05);
-		border: 1px solid var(--fg-opacity-10);
-		color: var(--font-color);
+		background: var(--styleshift-fg-opacity-05);
+		border: 1px solid var(--styleshift-fg-opacity-10);
+		color: var(--styleshift-font-color);
 		border-radius: 8px;
 		padding: 10px;
 		font-family: "Fira Code", monospace;
@@ -33,7 +33,7 @@
 		transition: border-color 0.2s;
 
 		&:focus {
-			border-color: var(--theme-color);
+			border-color: var(--styleshift-theme-color);
 		}
 	}
 </style>

@@ -23,17 +23,17 @@ export async function exportThemeWithSelection(themeId: string, themeName: strin
 		buttons: [
 			{
 				label: "Build-in settings only",
-				color: "var(--theme-0)",
-				description: "Exports only the settings that come by default with NewTube.",
+				color: "var(--styleshift-theme-0)",
+				description: "Exports only the settings that come by default with the project.",
 			},
 			{
 				label: "Add-ons settings only",
-				color: "var(--theme-0)",
+				color: "var(--styleshift-theme-0)",
 				description: "Exports only the add-ons settings.",
 			},
 			{
 				label: "Both",
-				color: "var(--theme-0)",
+				color: "var(--styleshift-theme-0)",
 				description: "Exports both default and add-ons settings.",
 			},
 		],
@@ -46,8 +46,8 @@ export async function exportThemeWithSelection(themeId: string, themeName: strin
 		title: `Export "${displayName}"`,
 		message: "How would you like to export this theme?\n(Click outside to cancel)",
 		buttons: [
-			{ label: "Clipboard", color: "var(--theme-0)" },
-			{ label: "ZIP File", color: "var(--theme-0)" },
+			{ label: "Clipboard", color: "var(--styleshift-theme-0)" },
+			{ label: "ZIP File", color: "var(--styleshift-theme-0)" },
 		],
 	});
 
@@ -63,7 +63,7 @@ export async function exportThemeWithSelection(themeId: string, themeName: strin
 	}
 
 	if (exportType === "Both" || exportType === "Add-ons settings only") {
-		exportData.addOnStyleShiftItems = themeData.addOnStyleShiftItems;
+		exportData.addOnItems = themeData.addOnItems;
 	}
 
 	if (method === "Clipboard") {
@@ -97,8 +97,8 @@ export async function exportThemeAsZip(name: string, data: any) {
 		files["currentSettings.json"] = JSON.stringify(sortObjectKeys(data.currentSettings), null, 2);
 	}
 
-	if (data.addOnStyleShiftItems && Array.isArray(data.addOnStyleShiftItems)) {
-		await addItemsToZip(data.addOnStyleShiftItems, files, "addOnStyleShiftItems");
+	if (data.addOnItems && Array.isArray(data.addOnItems)) {
+		await addItemsToZip(data.addOnItems, files, "addOnItems");
 	}
 
 	for (const [key, value] of Object.entries(data)) {

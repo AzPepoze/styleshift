@@ -1,3 +1,5 @@
+import { names } from "#runtime/names";
+import { projectName } from "#runtime/names";
 import { initializeDeveloperEnvironment, isDevModulesLoaded } from "#runtime/execution/controller";
 import { getDocumentBody, getDocumentHead } from "#runtime/helpers/domHelpers";
 import { waitOneFrame } from "#runtime/helpers/eventHelpers";
@@ -17,7 +19,7 @@ export async function createStyleShiftWindow({
 	width = "50%",
 	height = "80%",
 	skipAnimation = false,
-	title = "StyleShift",
+	title = projectName,
 	fullscreen = false,
 	center = false,
 	blurToggle = false,
@@ -157,7 +159,7 @@ export async function playUiAnimation(target: HTMLElement, animationName: string
 		if (animationRuns.get(target) !== run) return;
 	}
 
-	const name = `styleshift-${animationName.toLowerCase()}`;
+	const name = `${names.cssPrefix}-${animationName.toLowerCase()}`;
 	await new Promise<void>((resolve) => {
 		const finish = () => {
 			clearTimeout(timeout);
@@ -238,7 +240,7 @@ export async function showUserConfirmation(
 					},
 					{
 						label: options.cancelLabel || "Cancel",
-						color: options.cancelColor || "var(--fg-opacity-20, #646464)",
+						color: options.cancelColor || "var(--styleshift-fg-opacity-20, #646464)",
 						onClick: () => resolve(false),
 					},
 				],
@@ -342,7 +344,7 @@ export async function showAlert(
 				buttons: [
 					{
 						label: options.okLabel || "OK",
-						color: options.okColor || "var(--theme-0)",
+						color: options.okColor || "var(--styleshift-theme-0)",
 						onClick: () => resolve(),
 					},
 				],

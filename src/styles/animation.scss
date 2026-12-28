@@ -20,7 +20,7 @@
 	}
 }
 
-@keyframes glowing {
+@keyframes styleshift-glowing {
 	0% {
 		background-position: 0 0;
 	}
@@ -34,10 +34,10 @@
 
 @keyframes styleshift-spin-rainbow {
 	from {
-		--angle: 0deg;
+		--styleshift-angle: 0deg;
 	}
 	to {
-		--angle: 360deg;
+		--styleshift-angle: 360deg;
 	}
 }
 

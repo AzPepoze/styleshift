@@ -108,7 +108,7 @@
 		font-size: 20px;
 		padding-block: 10px;
 		font-weight: 600;
-		background: var(--category-title-bg);
+		background: var(--styleshift-category-title-bg);
 		color: black;
 		text-align: center;
 		border-radius: 20px;
@@ -116,7 +116,7 @@
 		margin-bottom: 10px;
 		user-select: text;
 		transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-		box-shadow: 0 4px 15px var(--bg-overlay-10);
+		box-shadow: 0 4px 15px var(--styleshift-bg-overlay-10);
 
 		&:hover,
 		&:focus-within {
@@ -183,7 +183,7 @@
 		margin-inline: 10px;
 		font-size: 16px;
 		font-weight: 600;
-		color: var(--fg-opacity-80);
+		color: var(--styleshift-fg-opacity-80);
 		opacity: 0.9;
 		position: relative;
 
@@ -196,9 +196,9 @@
 				top: 2px;
 				bottom: 2px;
 				width: 4px;
-				background: var(--theme-0);
+				background: var(--styleshift-theme-0);
 				border-radius: 4px;
-				box-shadow: 0 0 10px var(--theme-0);
+				box-shadow: 0 0 10px var(--styleshift-theme-0);
 			}
 		}
 	}
@@ -207,10 +207,10 @@
 		cursor: grab;
 		opacity: 0;
 		transition: opacity 0.2s;
-		color: var(--fg-opacity-40);
+		color: var(--styleshift-fg-opacity-40);
 
 		&:hover {
-			color: var(--fg-opacity-100);
+			color: var(--styleshift-fg-opacity-100);
 		}
 
 		:global(.styleshift-sub-title:hover) & {
@@ -230,7 +230,7 @@
 	}
 
 	.styleshift-category-title-rainbow {
-		--rainbow-gradient: linear-gradient(
+		--styleshift-rainbow-gradient: linear-gradient(
 				45deg,
 				rgb(255, 0, 0),
 				rgb(255, 115, 0),
@@ -251,7 +251,7 @@
 			inset: 0;
 			content: "";
 			border-radius: inherit;
-			background: var(--rainbow-gradient);
+			background: var(--styleshift-rainbow-gradient);
 			animation: 20s styleshift-slide-rainbow linear infinite;
 		}
 
@@ -264,7 +264,7 @@
 			pointer-events: none;
 			border-radius: inherit;
 			padding: 3px;
-			background: var(--rainbow-gradient);
+			background: var(--styleshift-rainbow-gradient);
 			-webkit-mask:
 				linear-gradient(#000 0 0) content-box,
 				linear-gradient(#000 0 0);

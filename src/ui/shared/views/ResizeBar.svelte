@@ -28,7 +28,7 @@
 		flex-shrink: 0;
 		margin: 6px 4px;
 		cursor: col-resize;
-		background: var(--border-color);
+		background: var(--styleshift-border-color);
 		user-select: none;
 		border-radius: 10px;
 		transition:
@@ -39,8 +39,8 @@
 		&:hover,
 		&:active,
 		&:focus-visible {
-			background: var(--theme-0);
-			box-shadow: 0 0 10px var(--theme-0);
+			background: var(--styleshift-theme-0);
+			box-shadow: 0 0 10px var(--styleshift-theme-0);
 			transform: scaleX(1.6);
 			outline: none;
 		}

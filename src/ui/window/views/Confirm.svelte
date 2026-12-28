@@ -66,7 +66,7 @@
 				setting={{
 					type: "button",
 					name: "Confirm",
-					color: "var(--theme-0)",
+					color: "var(--styleshift-theme-0)",
 					clickFunction: () => handleAction(onConfirm),
 				}}
 			/>
@@ -74,7 +74,7 @@
 				setting={{
 					type: "button",
 					name: "Cancel",
-					color: "var(--fg-opacity-20)",
+					color: "var(--styleshift-fg-opacity-20)",
 					clickFunction: () => handleAction(onCancel),
 				}}
 			/>
@@ -87,7 +87,7 @@
 		font-size: 24px;
 		font-weight: 900;
 		text-align: center;
-		color: var(--font-color);
+		color: var(--styleshift-font-color);
 	}
 
 	.footer {

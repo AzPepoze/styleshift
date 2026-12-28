@@ -79,13 +79,13 @@
 	.styleshift-code-editor-container {
 		width: 100%;
 		box-sizing: border-box;
-		border: 1px solid var(--border-color);
+		border: 1px solid var(--styleshift-border-color);
 		border-radius: 8px;
 		overflow: hidden;
 		transition: border-color 0.2s;
 
 		&:focus-within {
-			border-color: var(--theme-0);
+			border-color: var(--styleshift-theme-0);
 		}
 
 		&.is-readonly {

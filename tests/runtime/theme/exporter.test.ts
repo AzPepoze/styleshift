@@ -13,7 +13,7 @@ const themeData = {
 		AccentColor: "#ff0000",
 		FontSize: 14,
 	},
-	addOnStyleShiftItems: [
+	addOnItems: [
 		{
 			category: { icon: "palette", label: "My Custom Category" },
 			rainbow: false,
@@ -49,5 +49,5 @@ test("ZIP export then import returns the same settings and custom code", async (
 	const imported = await parseStyleShiftZip(downloadedFiles[0].blob);
 
 	expect(imported.currentSettings).toEqual(themeData.currentSettings);
-	expect(imported.addOnStyleShiftItems).toEqual(themeData.addOnStyleShiftItems);
+	expect(imported.addOnItems).toEqual(themeData.addOnItems);
 });

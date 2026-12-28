@@ -33,7 +33,7 @@
 	{value}
 	oninput={handleInput}
 	class="styleshift-number-slide {className}"
-	style:--progress="{progress}%"
+	style:--styleshift-progress="{progress}%"
 />
 
 <style lang="scss">
@@ -42,13 +42,13 @@
 		appearance: none;
 		width: 100%;
 		height: 6px;
-		background: var(--fg-opacity-10);
+		background: var(--styleshift-fg-opacity-10);
 		border-radius: 10px;
 		outline: none;
 		cursor: pointer;
-		border: 1px solid var(--fg-opacity-10);
-		background-image: linear-gradient(var(--theme-0), var(--theme-0));
-		background-size: var(--progress) 100%;
+		border: 1px solid var(--styleshift-fg-opacity-10);
+		background-image: linear-gradient(var(--styleshift-theme-0), var(--styleshift-theme-0));
+		background-size: var(--styleshift-progress) 100%;
 		background-repeat: no-repeat;
 		margin: 10px 0;
 
@@ -57,11 +57,11 @@
 			appearance: none;
 			width: 16px;
 			height: 16px;
-			background: var(--font-color);
-			border: 2px solid var(--theme-0);
+			background: var(--styleshift-font-color);
+			border: 2px solid var(--styleshift-theme-0);
 			border-radius: 50%;
 			cursor: pointer;
-			box-shadow: 0 0 10px var(--bg-overlay-30);
+			box-shadow: 0 0 10px var(--styleshift-bg-overlay-30);
 			transition: transform 0.1s ease;
 		}
 
@@ -76,7 +76,7 @@
 		}
 
 		&::-moz-range-progress {
-			background: var(--theme-0);
+			background: var(--styleshift-theme-0);
 			height: 6px;
 			border-radius: 10px;
 		}
@@ -84,11 +84,11 @@
 		&::-moz-range-thumb {
 			width: 16px;
 			height: 16px;
-			background: var(--font-color);
-			border: 2px solid var(--theme-0);
+			background: var(--styleshift-font-color);
+			border: 2px solid var(--styleshift-theme-0);
 			border-radius: 50%;
 			cursor: pointer;
-			box-shadow: 0 0 10px var(--bg-overlay-30);
+			box-shadow: 0 0 10px var(--styleshift-bg-overlay-30);
 			transition: transform 0.1s ease;
 			box-sizing: border-box;
 		}

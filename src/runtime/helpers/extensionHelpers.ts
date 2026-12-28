@@ -1,18 +1,15 @@
-import type { Setting } from "../settings/types/styleshiftTypes";
-import { ALLOWED_STORAGE_KEYS, getRootValue, saveRootValue } from "../storage/manager";
+import { getRootValue, saveRootValue } from "../storage/manager";
+import { getPlatform } from "../../platform/platform";
 import { deactivateAllActiveSettings, reactivateAllSettings, triggerSettingUpdate } from "../settings/engine/functions";
 import { hideStylesheet, showStylesheet } from "../settings/stylesheet/styleSheet";
 import { logger } from "#shared/logger";
-import { settingsUi } from "#ui/settings/settingsApi";
 import {
 	playCelebration as playCelebrationOverlay,
 	stopCelebration as stopCelebrationOverlay,
 } from "#ui/tutorial/celebrationService";
 import type { CelebrationOptions } from "#ui/tutorial/tour/celebrationOptions";
 import { updateAllUiComponents } from "#ui/window/windowFactory";
-import { styleshiftContainer } from "../index";
-import { getCurrentDomain } from "./domHelpers";
-import { createUniqueId, downloadFile } from "./utilities";
+import { downloadFile } from "./utilities";
 
 // Re-exports for backward compatibility
 export * from "./dialogs";
@@ -148,19 +145,14 @@ export function dynamicGetElement(child: unknown): HTMLElement | undefined {
 }
 
 /**
- * Opens the StyleShift settings page in a new tab, so users can reach your options from anywhere.
+ * Opens the project settings page in a new tab, so users can reach your options from anywhere.
  *
  * @example
  * const link = document.querySelector("#open-settings");
  * link.addEventListener("click", openSettingPage);
  */
 export function openSettingPage() {
-	chrome.runtime.sendMessage({
-		Command: "openSettingPage",
-		data: {
-			domain: getCurrentDomain(),
-		},
-	});
+	void getPlatform().send("openSettingPage");
 }
 
 /**
@@ -190,75 +182,6 @@ export async function enableExtension() {
 export async function disableExtension() {
 	await deactivateAllActiveSettings();
 	hideStylesheet();
-}
-
-/**
- * Reads a stored StyleShift value as JSON text, for restoring settings saved earlier.
- *
- * @param {string} id - The storage key to read; it must be one StyleShift allows.
- * @returns {Promise<string>} The stored value as a JSON string.
- * @throws {Error} When the key is not one StyleShift allows.
- *
- * @example
- * const raw = await loadStyleShiftValue("developerMode");
- * const enabled = JSON.parse(raw);
- * // result: true when developer mode was saved on
- */
-export async function loadStyleShiftValue(id: string) {
-	if (!ALLOWED_STORAGE_KEYS.includes(id)) {
-		throw new Error(`Access denied for key: ${id}`);
-	}
-	return JSON.stringify(await getRootValue(id));
-}
-
-/**
- * Stores a JSON value under a StyleShift key, so your script can remember it between visits.
- *
- * @param {string} id - The storage key to write; it must be one StyleShift allows.
- * @param {string} value - The value to store, written as JSON text.
- * @returns {Promise<any>} Resolves with the storage result after the save.
- * @throws {Error} When the key is not one StyleShift allows.
- *
- * @example
- * await saveStyleShiftValue("developerMode", "true");
- * // result: the value is stored under "developerMode"
- */
-export async function saveStyleShiftValue(id: string, value: string) {
-	if (!ALLOWED_STORAGE_KEYS.includes(id)) {
-		throw new Error(`Access denied for key: ${id}`);
-	}
-	return await saveRootValue(id, JSON.parse(value));
-}
-
-/**
- * Builds a setting control, adds it to the StyleShift panel and returns its id.
- *
- * @param {string} type - The kind of control to build, such as "checkbox" or "dropdown".
- * @param {Setting} thisSetting - The setting definition with the label, value and behavior.
- * @param {...unknown[]} args - Extra values passed on to the control builder.
- * @returns {Promise<string>} The unique id added to the new UI element.
- *
- * @example
- * const uiId = await createStyleShiftSettingUi("checkbox", mySetting);
- * const el = document.querySelector(`[styleshift-ui-id="${uiId}"]`);
- * // result: the id of your new checkbox
- */
-export async function createStyleShiftSettingUi(type: string, thisSetting: Setting, ...args: unknown[]) {
-	const ui = await settingsUi[type](thisSetting, ...args);
-
-	let uiElement;
-	if (typeof ui === "object") {
-		uiElement = dynamicGetElement(ui);
-	} else {
-		uiElement = ui;
-	}
-
-	const id = createUniqueId(10);
-	uiElement.setAttribute("styleshift-ui-id", id);
-
-	styleshiftContainer.append(uiElement);
-
-	return id;
 }
 
 /**

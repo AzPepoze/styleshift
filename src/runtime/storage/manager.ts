@@ -2,7 +2,9 @@ import { sleep } from "../helpers/utilities";
 import { createError } from "../helpers/notifications";
 import { applySettingMoves } from "../settings/migrations";
 import { logger } from "#shared/logger";
-import { currentContextDomain } from "../helpers/context";
+import { getStorageKey } from "../helpers/context";
+import { getPlatform } from "../../platform/platform";
+import { getProject } from "../project";
 import { EXTERNAL_STORAGE_KEYS } from "./storageKeys";
 
 export { EXTERNAL_STORAGE_KEYS };
@@ -20,22 +22,15 @@ export function suppressStoragePersistence(suppress: boolean) {
 	}
 }
 
-export const ALLOWED_STORAGE_KEYS = ["currentSettings", "addOnStyleShiftItems"];
-
 export async function initializeStorageConnection(): Promise<void> {
-	logger.info("STORAGE", "Attempting to load data for domain:", currentContextDomain);
+	const storageKey = getStorageKey();
+	logger.info("STORAGE", "Attempting to load data for key:", storageKey);
 
-	const result = await chrome.storage.local.get(currentContextDomain);
-	const domainData = result[currentContextDomain];
+	const domainData = await getPlatform().storage.get(storageKey);
 
-	if (domainData) {
-		try {
-			cachedStorageData = domainData;
-			logger.info("STORAGE", "Data successfully loaded:", currentContextDomain);
-		} catch (_error) {
-			createError(`Failed to parse storage data for: <b>${currentContextDomain}</b>`);
-			cachedStorageData = {};
-		}
+	if (domainData && typeof domainData === "object") {
+		cachedStorageData = domainData;
+		logger.info("STORAGE", "Data successfully loaded:", storageKey);
 	} else {
 		cachedStorageData = {};
 	}
@@ -46,7 +41,7 @@ export async function initializeStorageConnection(): Promise<void> {
 async function migrateStoredSettings(): Promise<void> {
 	const stored = cachedStorageData["currentSettings"];
 	if (!stored || typeof stored !== "object") return;
-	const migrated = applySettingMoves(stored);
+	const migrated = applySettingMoves(stored, getProject().migrations);
 	if (JSON.stringify(migrated) === JSON.stringify(stored)) return;
 	cachedStorageData["currentSettings"] = migrated;
 	await persistCachedDataToStorage();
@@ -92,15 +87,11 @@ export async function saveToStorage(key: string, value: any, delayPersistence = 
 	}
 }
 
-export async function saveAddOnStyleShiftItems(items: any[], delayPersistence = false): Promise<boolean> {
-	return await saveRootValue("addOnStyleShiftItems", items, delayPersistence);
-}
-
 export async function persistCachedDataToStorage(): Promise<boolean> {
 	if (!isStorageInitialized || isPersistenceSuppressed) return false;
-	logger.info("STORAGE", "Persisting data to disk:", currentContextDomain);
+	logger.info("STORAGE", "Persisting data to disk:", getStorageKey());
 	try {
-		await chrome.storage.local.set({ [currentContextDomain]: cachedStorageData });
+		await getPlatform().storage.set(getStorageKey(), cachedStorageData);
 		return true;
 	} catch (error) {
 		logger.error("STORAGE", "Failed to save data:", error);
@@ -125,5 +116,5 @@ export async function getFromStorage(key: string): Promise<any> {
 }
 
 export async function wipeAllExtensionStorage(): Promise<void> {
-	await chrome.storage.local.clear();
+	await getPlatform().storage.clear();
 }

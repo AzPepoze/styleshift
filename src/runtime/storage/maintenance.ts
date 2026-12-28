@@ -7,20 +7,19 @@ import {
 	saveToStorage,
 	saveUserSetting,
 } from "./manager";
-import { getStyleShiftAddOnItems } from "@extensions/youtube/addOnItems";
-import { defaultSetting } from "@extensions/youtube/defaultSettings";
-import { mergeBundledPresets, PRESET_THEMES, refreshBundledPresetList } from "@extensions/youtube/presets";
+import { getProject } from "../project";
 import { getSettingsList } from "../settings/registry/items";
+import { getPresetThemes, mergeBundledPresets, refreshBundledPresetList } from "../theme/presets";
 import { logger } from "#shared/logger";
 
 /**
  * Ensures add-on items are initialized for new users.
  */
 export async function initializeDefaultAddOnItems(): Promise<void> {
-	const currentAddOn = await getRootValue("addOnStyleShiftItems");
+	const currentAddOn = await getRootValue("addOnItems");
 	if (currentAddOn == null || (Array.isArray(currentAddOn) && currentAddOn.length === 0)) {
 		logger.info("maintenance", "Initializing default add-on items for new user");
-		await saveRootValue("addOnStyleShiftItems", getStyleShiftAddOnItems(), true);
+		await saveRootValue("addOnItems", getProject().addOnItems ?? [], true);
 		await persistCachedDataToStorage();
 	}
 }
@@ -32,7 +31,7 @@ export async function populateMissingDefaultSettings(): Promise<void> {
 	const availableSettings = getSettingsList();
 	let changed = false;
 
-	const defaultSettingsConfig = defaultSetting.currentSettings || {};
+	const defaultSettingsConfig = getProject().defaults || {};
 
 	for (const [settingId, config] of Object.entries(availableSettings) as [string, any]) {
 		if ("value" in config) {
@@ -46,11 +45,11 @@ export async function populateMissingDefaultSettings(): Promise<void> {
 				const defaultValue = isFoundInDefault ? defaultSettingsConfig[settingId] : config.value;
 
 				if (isFoundInDefault) {
-					logger.info("maintenance", `Setting found in defaultSetting.ts: ${settingId}`, defaultValue);
+					logger.info("maintenance", `Setting found in project defaults: ${settingId}`, defaultValue);
 				} else {
 					logger.info(
 						"maintenance",
-						`Setting not found in defaultSetting.ts, using internal default for: ${settingId}`,
+						`Setting not found in project defaults, using internal default for: ${settingId}`,
 						defaultValue,
 					);
 				}
@@ -118,7 +117,7 @@ export async function seedBundledPresets(): Promise<boolean> {
 }
 
 /** Writes a preset's settings into the live settings without touching the UI. */
-async function applyPresetSettings(settings: Record<string, string | number | boolean>): Promise<void> {
+async function applyPresetSettings(settings: Record<string, unknown>): Promise<void> {
 	for (const [key, value] of Object.entries(settings)) {
 		await saveUserSetting(key, value, true);
 	}
@@ -135,7 +134,7 @@ export async function refreshBundledPresets(): Promise<void> {
 	}
 
 	const activeTheme = await getRootValue("activeTheme");
-	const activePreset = PRESET_THEMES.find(
+	const activePreset = getPresetThemes().find(
 		(preset) => preset.themeId === activeTheme || preset.themeName === activeTheme,
 	);
 
@@ -145,7 +144,7 @@ export async function refreshBundledPresets(): Promise<void> {
 		await saveRootValue("activeTheme", activePreset.themeName, true);
 	} else if (!activeTheme) {
 		// Never applied or tweaked a theme, so the live settings are the default look.
-		await applyPresetSettings(defaultSetting.currentSettings);
+		await applyPresetSettings(getProject().defaults || {});
 		await saveRootValue("activeTheme", "", true);
 	}
 }
@@ -157,7 +156,7 @@ export async function initializeRequiredStorageStructures(): Promise<void> {
 	let structuralChangesMade = false;
 
 	if ((await getRootValue("currentSettings")) == null) {
-		await saveRootValue("currentSettings", { ...defaultSetting.currentSettings }, true);
+		await saveRootValue("currentSettings", { ...(getProject().defaults || {}) }, true);
 		structuralChangesMade = true;
 	}
 

@@ -1,3 +1,5 @@
+import { getPlatform } from "../../../platform/platform";
+import { names } from "../../names";
 import { sleep } from "../../helpers/utilities";
 import { getDocumentHead } from "../../helpers/domHelpers";
 import { getUserSetting } from "../../storage/manager";
@@ -8,24 +10,22 @@ let stylesheetHolderConstant: HTMLElement;
 export async function injectMaterialIconsStyles() {
 	const materialIconsCss = `
 		@font-face {
-			font-family: "Material Icons";
+			font-family: "styleshift-icons";
 			font-style: normal;
 			font-weight: 400;
 			font-display: block;
 			src:
-				url("${chrome.runtime.getURL("assets/fonts/material-icons.woff2")}") format("woff2"),
-				url("${chrome.runtime.getURL("assets/fonts/material-icons.woff")}") format("woff"),
-				url("${chrome.runtime.getURL("assets/fonts/material-icons.ttf")}") format("truetype");
+				url("${getPlatform().assetUrl("assets/fonts/material-icons.woff2")}") format("woff2");
 		}
 	`;
 
-	const styleElement = createStylesheet("material-icons", true);
+	const styleElement = createStylesheet("styleshift-icon-font", true);
 	styleElement.textContent = materialIconsCss;
 }
 
 export async function createStylesheetHolder() {
 	stylesheetHolder = document.createElement("fieldset");
-	stylesheetHolder.id = "STYLESHIFT_stylesheet_holder";
+	stylesheetHolder.id = `${names.cssPrefix}-stylesheet-holder`;
 
 	if ((await getUserSetting("enableExtension")) == true) {
 		showStylesheet();
@@ -34,7 +34,7 @@ export async function createStylesheetHolder() {
 	}
 
 	stylesheetHolderConstant = document.createElement("fieldset");
-	stylesheetHolderConstant.id = "STYLESHIFT_stylesheet_holder_constant";
+	stylesheetHolderConstant.id = `${names.cssPrefix}-stylesheet-holder-constant`;
 	setTimeout(async () => {
 		(await getDocumentHead()).append(stylesheetHolderConstant);
 	}, 1);
@@ -42,7 +42,7 @@ export async function createStylesheetHolder() {
 
 export function createStylesheet(id: string, constant: boolean = false) {
 	const existing = (constant ? stylesheetHolderConstant : stylesheetHolder).querySelector(
-		`style[STYLESHIFT_style_sheet_id="${id}"]`,
+		`style[${names.cssPrefix}-style-sheet-id="${id}"]`,
 	) as HTMLStyleElement;
 
 	if (existing) {
@@ -50,7 +50,7 @@ export function createStylesheet(id: string, constant: boolean = false) {
 	}
 
 	const styleSheet = document.createElement("style");
-	styleSheet.setAttribute("STYLESHIFT_style_sheet_id", id);
+	styleSheet.setAttribute(`${names.cssPrefix}-style-sheet-id`, id);
 
 	if (constant) {
 		stylesheetHolderConstant.append(styleSheet);

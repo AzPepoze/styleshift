@@ -7,7 +7,7 @@
 	}
 </script>
 
-<div class="styleshift-dev-card {collapsed ? 'collapsed' : ''}" style:--card-color={color}>
+<div class="styleshift-dev-card {collapsed ? 'collapsed' : ''}" style:--styleshift-card-color={color}>
 	<button class="styleshift-dev-card-header" onclick={handleToggle}>
 		<span class="styleshift-dev-card-title">{title}</span>
 		<div class="styleshift-dev-card-chevrons">
@@ -29,7 +29,7 @@
 		margin-bottom: 16px;
 		overflow: hidden;
 		background: rgba(255, 255, 255, 0.02);
-		border: 1px solid var(--fg-opacity-10);
+		border: 1px solid var(--styleshift-fg-opacity-10);
 		transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 
 		&.collapsed {
@@ -43,8 +43,8 @@
 
 		&:not(.collapsed) {
 			background: rgba(255, 255, 255, 0.04);
-			border-color: var(--card-color);
-			box-shadow: 0 8px 30px var(--bg-overlay-40);
+			border-color: var(--styleshift-card-color);
+			box-shadow: 0 8px 30px var(--styleshift-bg-overlay-40);
 		}
 	}
 
@@ -56,7 +56,7 @@
 		padding: 14px 18px;
 		background: transparent;
 		border: none;
-		color: var(--font-color);
+		color: var(--styleshift-font-color);
 		cursor: pointer;
 		font-weight: 600;
 		font-size: 14px;
@@ -65,14 +65,14 @@
 		transition: background 0.2s;
 
 		&:hover {
-			background: var(--fg-opacity-05);
+			background: var(--styleshift-fg-opacity-05);
 		}
 	}
 
 	.styleshift-dev-card-title {
-		border-left: 3px solid var(--card-color);
+		border-left: 3px solid var(--styleshift-card-color);
 		padding-left: 12px;
-		color: var(--fg-opacity-90);
+		color: var(--styleshift-fg-opacity-90);
 	}
 
 	.styleshift-dev-card-content {

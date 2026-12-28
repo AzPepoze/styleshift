@@ -196,9 +196,9 @@
 		width: 100%;
 
 		.config-group {
-			background: var(--bg-surface);
-			border: 1px solid var(--border-color);
-			border-radius: var(--border-radius);
+			background: var(--styleshift-bg-surface);
+			border: 1px solid var(--styleshift-border-color);
+			border-radius: var(--styleshift-border-radius);
 			padding: 14px 16px;
 		}
 
@@ -208,7 +208,7 @@
 			font-weight: 700;
 			letter-spacing: 0.8px;
 			text-transform: uppercase;
-			color: var(--font-color-dim);
+			color: var(--styleshift-font-color-dim);
 		}
 
 		.config-group-fields {

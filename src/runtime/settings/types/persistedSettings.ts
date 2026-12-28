@@ -14,7 +14,7 @@ export type {
 export type PersistedCurrentSettings = PersistedSettings;
 export type PersistedStyleShiftData = {
 	currentSettings?: PersistedCurrentSettings;
-	addOnStyleShiftItems?: PersistedCategory[];
+	addOnItems?: PersistedCategory[];
 };
 
 const LEGACY_FIELDS = ["Selector", "Highlight_color", "setup_"] as const;
@@ -52,7 +52,7 @@ export function assertNoLegacyPersistedFields(value: unknown, path = "persisted 
 
 export function assertCanonicalPersistedItems(
 	value: unknown,
-	path = "addOnStyleShiftItems",
+	path = "addOnItems",
 ): asserts value is PersistedCategory[] {
 	if (!Array.isArray(value)) throw new TypeError(`${path} must be an array of categories.`);
 

@@ -81,7 +81,7 @@
 			setting={{
 				type: "button",
 				name: "OK",
-				color: "var(--theme-0)",
+				color: "var(--styleshift-theme-0)",
 				clickFunction: () => handleAction(onConfirm, inputValue),
 			}}
 		/>
@@ -89,7 +89,7 @@
 			setting={{
 				type: "button",
 				name: "Cancel",
-				color: "var(--fg-opacity-20)",
+				color: "var(--styleshift-fg-opacity-20)",
 				clickFunction: () => handleAction(onCancel),
 			}}
 		/>
@@ -101,13 +101,13 @@
 		font-size: 24px;
 		font-weight: 900;
 		text-align: center;
-		color: var(--font-color);
+		color: var(--styleshift-font-color);
 		margin-bottom: 5px;
 	}
 
 	.content-desc {
 		font-size: 14px;
-		color: var(--fg-opacity-60);
+		color: var(--styleshift-fg-opacity-60);
 		text-align: center;
 		margin-bottom: 10px;
 		line-height: 1.4;
@@ -122,22 +122,22 @@
 	.prompt-input {
 		width: 100%;
 		padding: 15px 20px;
-		background: var(--fg-opacity-05);
-		border: 1px solid var(--fg-opacity-10);
+		background: var(--styleshift-fg-opacity-05);
+		border: 1px solid var(--styleshift-fg-opacity-10);
 		border-radius: 15px;
-		color: var(--font-color);
+		color: var(--styleshift-font-color);
 		font-size: 16px;
 		outline: none;
 		transition: all 0.2s;
 		box-sizing: border-box;
 
 		&:focus {
-			border-color: var(--theme-0);
-			background: var(--fg-opacity-10);
+			border-color: var(--styleshift-theme-0);
+			background: var(--styleshift-fg-opacity-10);
 		}
 
 		&::placeholder {
-			color: var(--fg-opacity-40);
+			color: var(--styleshift-fg-opacity-40);
 		}
 
 		&.multiline {

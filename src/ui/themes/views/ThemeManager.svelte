@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { getPlatform } from "#platform/platform";
 	import Icon from "../../settings/views/base/Icon.svelte";
 	import BasicSlider from "../../settings/views/base/BasicSlider.svelte";
 	import Button from "../../settings/views/controls/Button.svelte";
@@ -82,9 +83,7 @@
 			currentView = tab;
 		});
 		controller.loadThemes();
-		const storageListener = (_: any, area: string) => area === "local" && controller.refreshActiveTheme();
-		chrome.storage.onChanged.addListener(storageListener);
-		return () => chrome.storage.onChanged.removeListener(storageListener);
+		return getPlatform().storage.onChanged(() => controller.refreshActiveTheme());
 	});
 </script>
 
@@ -116,7 +115,7 @@
 		{/if}
 	</div>
 
-	<div class="theme-grid" style={`--theme-card-min-width: ${cardMinWidth}px`}>
+	<div class="theme-grid" style={`--styleshift-theme-card-min-width: ${cardMinWidth}px`}>
 		{#key currentView}
 			<div
 				class="view-container"
@@ -189,7 +188,7 @@
 					type: "button",
 					name: "Store",
 					icon: "storefront",
-					color: "var(--theme-info)",
+					color: "var(--styleshift-theme-info)",
 					clickFunction: () => controller.openStore(),
 				}}
 			/>
@@ -200,7 +199,7 @@
 					type: "button",
 					name: "Save",
 					icon: "save",
-					color: "var(--theme-0)",
+					color: "var(--styleshift-theme-0)",
 					clickFunction: () => controller.saveCurrentAsTheme(),
 				}}
 			/>
@@ -211,7 +210,7 @@
 					type: "button",
 					name: "Import",
 					icon: "publish",
-					color: "var(--theme-success)",
+					color: "var(--styleshift-theme-success)",
 					clickFunction: () => controller.importTheme(),
 				}}
 			/>
@@ -222,7 +221,7 @@
 					type: "button",
 					name: "Share",
 					icon: "ios_share",
-					color: "var(--theme-0-light)",
+					color: "var(--styleshift-theme-0-light)",
 					clickFunction: () => controller.submitTheme(),
 				}}
 			/>
@@ -277,7 +276,7 @@
 				setting={{
 					type: "button",
 					name: "Cancel",
-					color: "var(--fg-opacity-20)",
+					color: "var(--styleshift-fg-opacity-20)",
 					clickFunction: () => controller.handleCancel(),
 				}}
 			/>
@@ -287,7 +286,7 @@
 				setting={{
 					type: "button",
 					name: "OK",
-					color: "var(--theme-0)",
+					color: "var(--styleshift-theme-0)",
 					clickFunction: () => controller.handleOk(),
 				}}
 			/>
@@ -327,7 +326,7 @@
 
 	.view-container {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(var(--theme-card-min-width), 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(var(--styleshift-theme-card-min-width), 1fr));
 		gap: 20px;
 		width: 100%;
 	}
@@ -345,7 +344,7 @@
 			width: 6px;
 		}
 		&::-webkit-scrollbar-thumb {
-			background: var(--fg-opacity-10);
+			background: var(--styleshift-fg-opacity-10);
 			border-radius: 10px;
 		}
 	}
@@ -365,14 +364,14 @@
 		align-items: center;
 		justify-content: center;
 		padding: 60px 0;
-		color: var(--font-color-dim);
+		color: var(--styleshift-font-color-dim);
 		gap: 15px;
 
 		.spinner {
 			width: 40px;
 			height: 40px;
-			border: 3px solid var(--fg-opacity-10);
-			border-top-color: var(--theme-0);
+			border: 3px solid var(--styleshift-fg-opacity-10);
+			border-top-color: var(--styleshift-theme-0);
 			border-radius: 50%;
 			animation: spin 1s linear infinite;
 		}
@@ -392,7 +391,7 @@
 		grid-column: 1 / -1;
 		padding: 40px 20px;
 		text-align: center;
-		color: var(--fg-opacity-40);
+		color: var(--styleshift-fg-opacity-40);
 		display: flex;
 		flex-direction: column;
 		align-items: center;
@@ -416,7 +415,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 9px;
-		color: var(--font-color-dim);
+		color: var(--styleshift-font-color-dim);
 		font-size: 12px;
 		white-space: nowrap;
 
@@ -427,7 +426,7 @@
 
 		.card-size-value {
 			min-width: 38px;
-			color: var(--font-color);
+			color: var(--styleshift-font-color);
 			font-variant-numeric: tabular-nums;
 		}
 	}
@@ -445,16 +444,16 @@
 		width: 32px;
 		height: 32px;
 		border-radius: 8px;
-		background: var(--fg-opacity-05);
-		border: 1px solid var(--fg-opacity-10);
-		color: var(--font-color);
+		background: var(--styleshift-fg-opacity-05);
+		border: 1px solid var(--styleshift-fg-opacity-10);
+		color: var(--styleshift-font-color);
 		cursor: pointer;
 		transition: all 160ms ease;
 
 		&:hover:not(:disabled) {
-			background: var(--fg-opacity-15);
-			border-color: var(--theme-0);
-			color: var(--theme-0);
+			background: var(--styleshift-fg-opacity-15);
+			border-color: var(--styleshift-theme-0);
+			color: var(--styleshift-theme-0);
 			transform: translateY(-1px);
 		}
 
@@ -470,7 +469,7 @@
 		gap: 6px;
 		font-size: 13.5px;
 		font-weight: 500;
-		color: var(--font-color-dim);
+		color: var(--styleshift-font-color-dim);
 
 		.label {
 			font-size: 13px;
@@ -482,9 +481,9 @@
 			text-align: center;
 			font-size: 13.5px;
 			font-weight: 600;
-			color: var(--font-color);
-			background: var(--fg-opacity-05);
-			border: 1px solid var(--fg-opacity-15);
+			color: var(--styleshift-font-color);
+			background: var(--styleshift-fg-opacity-05);
+			border: 1px solid var(--styleshift-fg-opacity-15);
 			border-radius: 8px;
 			outline: none;
 			transition: all 160ms ease;
@@ -498,8 +497,8 @@
 			}
 
 			&:focus {
-				border-color: var(--theme-0);
-				background: var(--fg-opacity-10);
+				border-color: var(--styleshift-theme-0);
+				background: var(--styleshift-fg-opacity-10);
 				box-shadow: 0 0 0 2px rgba(162, 96, 215, 0.2);
 			}
 
@@ -510,7 +509,7 @@
 
 		.total-pages {
 			font-weight: 600;
-			color: var(--font-color);
+			color: var(--styleshift-font-color);
 		}
 	}
 </style>

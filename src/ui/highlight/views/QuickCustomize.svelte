@@ -169,7 +169,7 @@
 			<div class="advanced-editor">
 				{#if controller.isEditorLoading}
 					<div class="editor-loading">
-						<Icon name="sync" size={24} color="var(--fg-opacity-60)" />
+						<Icon name="sync" size={24} color="var(--styleshift-fg-opacity-60)" />
 						<span>Loading Code Editor...</span>
 					</div>
 				{/if}
@@ -193,7 +193,7 @@
 			<Button
 				size="footer"
 				variant="ghost"
-				setting={{ type: "button", name: "Cancel", color: "var(--fg-opacity-20)", clickFunction: onClose }}
+				setting={{ type: "button", name: "Cancel", color: "var(--styleshift-fg-opacity-20)", clickFunction: onClose }}
 			/>
 			<Button
 				size="footer"
@@ -202,7 +202,7 @@
 				setting={{
 					type: "button",
 					name: `Save (${controller.enabledCount})`,
-					color: "var(--theme-0)",
+					color: "var(--styleshift-theme-0)",
 					clickFunction: () => controller.handleSave(),
 				}}
 			/>
@@ -239,14 +239,14 @@
 		gap: 8px;
 		padding: 8px 12px;
 		border-radius: 10px;
-		border: 1px solid var(--fg-opacity-10);
-		background: var(--fg-opacity-03);
-		color: var(--text-primary);
+		border: 1px solid var(--styleshift-fg-opacity-10);
+		background: var(--styleshift-fg-opacity-03);
+		color: var(--styleshift-text-primary);
 		cursor: pointer;
 		transition: background 0.2s ease;
 
 		&:hover {
-			background: var(--fg-opacity-05);
+			background: var(--styleshift-fg-opacity-05);
 		}
 
 		.selector-text {
@@ -263,7 +263,7 @@
 		.preview-status {
 			flex-shrink: 0;
 			font-size: 11px;
-			color: var(--fg-opacity-60);
+			color: var(--styleshift-fg-opacity-60);
 			white-space: nowrap;
 		}
 	}
@@ -279,7 +279,7 @@
 		min-height: 0;
 		overflow: hidden;
 		border-radius: 12px;
-		border: 1px solid var(--border-subtle);
+		border: 1px solid var(--styleshift-border-subtle);
 		display: flex;
 		flex-direction: column;
 	}
@@ -298,7 +298,7 @@
 		font-weight: 700;
 		letter-spacing: 0.5px;
 		text-transform: uppercase;
-		color: var(--fg-opacity-60);
+		color: var(--styleshift-fg-opacity-60);
 	}
 
 	.advanced-editor {
@@ -316,9 +316,9 @@
 		align-items: center;
 		justify-content: center;
 		gap: 12px;
-		background: var(--bg-overlay-20);
+		background: var(--styleshift-bg-overlay-20);
 		border-radius: 12px;
-		color: var(--fg-opacity-60);
+		color: var(--styleshift-fg-opacity-60);
 
 		:global(svg) {
 			animation: spin 1.5s linear infinite;
@@ -338,7 +338,7 @@
 		min-width: 0;
 		max-width: 100%;
 		font-size: 12px;
-		color: var(--fg-opacity-60);
+		color: var(--styleshift-fg-opacity-60);
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;

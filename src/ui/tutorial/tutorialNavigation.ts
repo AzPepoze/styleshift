@@ -53,7 +53,7 @@ export function restoreSettingsWindowIfMinimized(): boolean {
 	if (!panel) return false;
 	const winContainer = panel.closest<HTMLElement>(".styleshift-window-container");
 	if (winContainer && winContainer.classList.contains("minimized")) {
-		const winId = winContainer.getAttribute("data-window-id");
+		const winId = winContainer.getAttribute("data-styleshift-window-id");
 		const minWin = windowManager.minimizedWindows.find((w) => w.id === winId);
 		if (minWin) {
 			minWin.restore();

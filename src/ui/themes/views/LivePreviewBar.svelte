@@ -41,10 +41,10 @@
 		align-items: center;
 		gap: 12px;
 		padding: 8px 10px 8px 14px;
-		background: var(--bg-main);
-		border: 1px solid var(--fg-opacity-15);
+		background: var(--styleshift-bg-main);
+		border: 1px solid var(--styleshift-fg-opacity-15);
 		border-radius: 30px;
-		color: var(--font-color);
+		color: var(--styleshift-font-color);
 		font-family: inherit;
 	}
 
@@ -55,13 +55,13 @@
 		font-size: 13px;
 
 		.preview-label {
-			color: var(--font-color-dim);
+			color: var(--styleshift-font-color-dim);
 			font-weight: 500;
 		}
 
 		.theme-name {
 			font-weight: 600;
-			color: var(--font-color);
+			color: var(--styleshift-font-color);
 			max-width: 200px;
 			white-space: nowrap;
 			overflow: hidden;
@@ -88,13 +88,13 @@
 		}
 
 		.cancel-btn {
-			background: var(--theme-error-10);
-			border: 1px solid var(--theme-error-30);
-			color: var(--theme-error);
+			background: var(--styleshift-theme-error-10);
+			border: 1px solid var(--styleshift-theme-error-30);
+			color: var(--styleshift-theme-error);
 
 			&:hover {
-				background: var(--theme-error-50);
-				color: var(--font-color);
+				background: var(--styleshift-theme-error-50);
+				color: var(--styleshift-font-color);
 				transform: translateY(-1px);
 			}
 		}

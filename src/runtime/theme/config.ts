@@ -1,32 +1,38 @@
-import { logger } from "#shared/logger";
+// ============================
+// Main logic
+// ============================
 
-let config: any = {};
-try {
-	config = require("../../../extension.config.json");
-} catch (error) {
-	logger.warn("themeConfig", "Could not load extension.config.json", error);
+// Read from the build-time config on each call, so nothing is read at import time.
+
+export function hasStore(): boolean {
+	return STYLESHIFT_CONFIG.store !== undefined;
 }
 
-/** Only these origins may send theme install, save, and check events. */
-export const STYLESHIFT_STORE_ORIGINS: string[] = config.store_origin || [];
+export function storeOrigins(): string[] {
+	return STYLESHIFT_CONFIG.store?.origins ?? [];
+}
 
-export const STYLESHIFT_STORE_API_URL: string = config.store_api || "";
+export function storeApiUrl(): string {
+	return STYLESHIFT_CONFIG.store?.api ?? "";
+}
 
-export const STYLESHIFT_STORE_URL: string = config.store_url || "";
+export function storeUrl(): string {
+	return STYLESHIFT_CONFIG.store?.url ?? "";
+}
 
-export const STYLESHIFT_STORE_DISCOVER_URL: string = config.store_discover || "";
+export function storeDiscoverUrl(): string {
+	return STYLESHIFT_CONFIG.store?.discover ?? "";
+}
 
-export const STYLESHIFT_STORE_SUBMIT_URL: string = config.store_submit || "";
+export function storeSubmitUrl(): string {
+	return STYLESHIFT_CONFIG.store?.submit ?? "";
+}
 
-export const STYLESHIFT_STORE_PREVIEW_URL: string = config.store_url ? `${config.store_url}/preview` : "";
+export function storePreviewUrl(): string {
+	const url = storeUrl();
+	return url ? `${url}/preview` : "";
+}
 
-export const STYLESHIFT_VERSION: string = config.version || "";
-
-logger.info("themeConfig", "Theme store configuration loaded", {
-	origins: STYLESHIFT_STORE_ORIGINS,
-	apiUrl: STYLESHIFT_STORE_API_URL,
-	storeUrl: STYLESHIFT_STORE_URL,
-	discoverUrl: STYLESHIFT_STORE_DISCOVER_URL,
-	submitUrl: STYLESHIFT_STORE_SUBMIT_URL,
-	version: STYLESHIFT_VERSION,
-});
+export function storeThemeUrl(themeId: string): string {
+	return `${storeUrl()}/themes/${encodeURIComponent(themeId)}`;
+}

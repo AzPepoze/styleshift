@@ -2,7 +2,7 @@
  * Pure data helpers for the API Reference window.
  *
  * Shared-safe: no DOM, no Svelte, no module-level mutable state. Operates on
- * the metadata entries generated into NewTube-Metadata.json at build time.
+ * the metadata entries generated into types/metadata.json at build time.
  */
 
 export interface ApiFunctionDoc {

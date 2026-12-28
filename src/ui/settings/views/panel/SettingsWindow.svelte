@@ -136,13 +136,13 @@
 	}
 
 	:global(.styleshift-sidebar) {
-		background: var(--category-left-bg);
+		background: var(--styleshift-category-left-bg);
 	}
 
 	.styleshift-add-category-button {
-		background: var(--fg-opacity-05);
-		border: 1px solid var(--fg-opacity-10);
-		color: var(--text-primary);
+		background: var(--styleshift-fg-opacity-05);
+		border: 1px solid var(--styleshift-fg-opacity-10);
+		color: var(--styleshift-text-primary);
 		padding: 8px 5px;
 		margin: 3px 10px;
 		border-radius: 1000px;
@@ -153,13 +153,13 @@
 	}
 
 	.styleshift-add-category-button:hover {
-		background: var(--fg-opacity-10);
+		background: var(--styleshift-fg-opacity-10);
 	}
 
 	.styleshift-section-header {
 		font-size: 28px;
 		font-weight: 900;
-		color: var(--fg-opacity-60);
+		color: var(--styleshift-fg-opacity-60);
 		letter-spacing: 6px;
 		margin-top: 40px;
 		margin-bottom: 25px;
@@ -174,22 +174,22 @@
 			content: "";
 			flex: 1;
 			height: 1px;
-			background: linear-gradient(to var(--direction), var(--fg-opacity-10), transparent);
+			background: linear-gradient(to var(--styleshift-direction), var(--styleshift-fg-opacity-10), transparent);
 		}
 
 		&::before {
-			--direction: left;
+			--styleshift-direction: left;
 		}
 
 		&::after {
-			--direction: right;
+			--styleshift-direction: right;
 		}
 	}
 
 	:global(.styleshift-settings-list) {
-		--settings-list-bottom-pad: 50px;
+		--styleshift-settings-list-bottom-pad: 50px;
 		gap: 20px;
 		padding-inline: 20px;
-		padding-bottom: var(--settings-list-bottom-pad);
+		padding-bottom: var(--styleshift-settings-list-bottom-pad);
 	}
 </style>

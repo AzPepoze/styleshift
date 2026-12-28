@@ -1,9 +1,8 @@
 <script lang="ts">
-	import { NEWTUBE_STORE_THEMES_URL } from "@extensions/youtube/constants";
+	import { getProject } from "#runtime/project";
+	import { storeThemeUrl } from "#runtime/theme/config";
 	import Icon from "../../settings/views/base/Icon.svelte";
 	import { fade } from "svelte/transition";
-	import YoutubeHomePreview from "@ui/components/youtube/views/YoutubeHomePreview.svelte";
-	import { getPreviewColors } from "@ui/components/youtube/previewColors";
 	import { openThemePreviewOverlay } from "../themeManagerService";
 
 	let {
@@ -57,7 +56,7 @@
 		return list;
 	});
 
-	let previewColors = $derived(getPreviewColors(rawTheme?.currentSettings));
+	const themePreview = getProject().themePreview;
 
 	function handleMouseEnter() {
 		isHovered = true;
@@ -127,16 +126,16 @@
 )}
 	<button
 		type="button"
-		class="action-btn below-tooltip {className}"
-		data-tooltip={label}
+		class="action-btn styleshift-below-tooltip {className}"
+		data-styleshift-tooltip={label}
 		title={label}
 		aria-label={label}
 		{disabled}
 		onclick={onClick}
 	>
-		<span class="action-icon material-icons notranslate styleshift-icon styleshift-material-icon" translate="no"
-			>{icon}</span
-		>
+		<span class="action-icon styleshift-icon-font notranslate styleshift-icon styleshift-material-icon" translate="no">
+			{icon}
+		</span>
 	</button>
 {/snippet}
 
@@ -187,7 +186,11 @@
 				{:else}
 					<div class="slideshow-track">
 						<div class="slide-item default-mockup">
-							<YoutubeHomePreview colors={previewColors} backgroundImage={preview.bgImg} />
+							{#if themePreview}<svelte:component
+									this={themePreview}
+									settings={rawTheme?.currentSettings}
+									backgroundImage={preview.bgImg}
+								/>{/if}
 						</div>
 					</div>
 				{/if}
@@ -254,11 +257,9 @@
 						{#if rawTheme?.downloads != null}
 							<span class="stat-badge downloads" title="{(rawTheme.downloads || 0).toLocaleString()} downloads">
 								<Icon name="download" size={13} />
-								<span
-									>{rawTheme.downloads >= 1000
-										? (rawTheme.downloads / 1000).toFixed(1) + "k"
-										: rawTheme.downloads}</span
-								>
+								<span>
+									{rawTheme.downloads >= 1000 ? (rawTheme.downloads / 1000).toFixed(1) + "k" : rawTheme.downloads}
+								</span>
 							</span>
 						{/if}
 						{#if rawTheme?.rating != null}
@@ -288,7 +289,7 @@
 				)}
 			{/if}
 			{#if onApplyLivePreview}
-				{@render actionButton("web_asset", "Live preview on YouTube", "live-preview-btn", (event) => {
+				{@render actionButton("web_asset", "Live preview", "live-preview-btn", (event) => {
 					event.stopPropagation();
 					onApplyLivePreview?.(currentThemeObject);
 				})}
@@ -308,7 +309,7 @@
 				{#if themeId}
 					{@render actionButton("open_in_new", "Open in store", "link-btn", (event) => {
 						event.stopPropagation();
-						window.open(`${NEWTUBE_STORE_THEMES_URL}/${themeId}`, "_blank");
+						window.open(storeThemeUrl(themeId), "_blank");
 					})}
 				{/if}
 				{@render actionButton("ios_share", "Export theme", "export-btn", (event) => {
@@ -348,15 +349,15 @@
 			z-index: 5;
 
 			.theme-card {
-				border-color: var(--fg-opacity-20);
-				box-shadow: 0 8px 25px var(--shadow-color);
+				border-color: var(--styleshift-fg-opacity-20);
+				box-shadow: 0 8px 25px var(--styleshift-shadow-color);
 			}
 
 			.card-actions-drawer {
 				transform: translateY(0);
 				opacity: 1;
 				pointer-events: auto;
-				box-shadow: 0 8px 20px var(--shadow-color);
+				box-shadow: 0 8px 20px var(--styleshift-shadow-color);
 			}
 
 			.apply-chip {
@@ -379,9 +380,9 @@
 		width: 100%;
 		aspect-ratio: 16 / 9;
 		height: auto;
-		background: var(--fg-opacity-05);
+		background: var(--styleshift-fg-opacity-05);
 		border-radius: 16px;
-		border: 1px solid var(--fg-opacity-10);
+		border: 1px solid var(--styleshift-fg-opacity-10);
 		overflow: hidden;
 		transition:
 			border-color 0.3s ease,
@@ -391,8 +392,8 @@
 		cursor: pointer;
 
 		&.active {
-			border: 2px solid var(--theme-0);
-			outline: 2px solid var(--theme-0);
+			border: 2px solid var(--styleshift-theme-0);
+			outline: 2px solid var(--styleshift-theme-0);
 			outline-offset: 2px;
 
 			animation: active-glow 2.4s ease-in-out infinite;
@@ -408,7 +409,7 @@
 			height: 22px;
 			padding: 0 10px;
 			border-radius: 11px;
-			background: var(--theme-0);
+			background: var(--styleshift-theme-0);
 			color: #ffffff;
 			font-size: 11px;
 			font-weight: 600;
@@ -443,7 +444,7 @@
 	.loading-overlay {
 		position: absolute;
 		inset: 0;
-		background: var(--bg-overlay-30);
+		background: var(--styleshift-bg-overlay-30);
 		z-index: 20;
 		display: flex;
 		align-items: center;
@@ -453,11 +454,11 @@
 	.spinner {
 		width: 32px;
 		height: 32px;
-		border: 3px solid var(--fg-opacity-10);
-		border-top-color: var(--theme-0);
+		border: 3px solid var(--styleshift-fg-opacity-10);
+		border-top-color: var(--styleshift-theme-0);
 		border-radius: 50%;
 		animation: spin 0.8s linear infinite;
-		box-shadow: 0 0 15px var(--shadow-color);
+		box-shadow: 0 0 15px var(--styleshift-shadow-color);
 	}
 
 	@keyframes spin {
@@ -469,10 +470,10 @@
 	@keyframes active-glow {
 		0%,
 		100% {
-			box-shadow: 0 0 10px color-mix(in srgb, var(--theme-0) 35%, transparent);
+			box-shadow: 0 0 10px color-mix(in srgb, var(--styleshift-theme-0) 35%, transparent);
 		}
 		50% {
-			box-shadow: 0 0 24px color-mix(in srgb, var(--theme-0) 75%, transparent);
+			box-shadow: 0 0 24px color-mix(in srgb, var(--styleshift-theme-0) 75%, transparent);
 		}
 	}
 
@@ -510,7 +511,7 @@
 			position: absolute;
 			inset: 0;
 			z-index: 1;
-			background: linear-gradient(to bottom, var(--bg-overlay-10) 0%, var(--bg-overlay-30) 100%);
+			background: linear-gradient(to bottom, var(--styleshift-bg-overlay-10) 0%, var(--styleshift-bg-overlay-30) 100%);
 			pointer-events: none;
 		}
 
@@ -553,7 +554,7 @@
 			padding: 0 14px;
 			border: 0;
 			border-radius: 15px;
-			background: var(--theme-0);
+			background: var(--styleshift-theme-0);
 			color: #ffffff;
 			font: inherit;
 			font-size: 13px;
@@ -588,7 +589,7 @@
 				transition: all 0.2s ease;
 
 				&.active {
-					background: var(--theme-0);
+					background: var(--styleshift-theme-0);
 					transform: scale(1.3);
 				}
 			}
@@ -718,9 +719,9 @@
 		z-index: 1;
 		margin-top: -24px;
 		padding: 32px 12px 10px;
-		background: color-mix(in srgb, #000 80%, var(--bg-main));
+		background: color-mix(in srgb, #000 80%, var(--styleshift-bg-main));
 		border-radius: 0 0 16px 16px;
-		border: 1px solid var(--fg-opacity-10);
+		border: 1px solid var(--styleshift-fg-opacity-10);
 		border-top: none;
 		display: flex;
 		justify-content: center;
@@ -738,7 +739,7 @@
 		align-items: center;
 		height: 36px;
 		border-radius: 18px;
-		background: var(--fg-opacity-08);
+		background: var(--styleshift-fg-opacity-08);
 		overflow: hidden;
 
 		.action-btn {
@@ -753,7 +754,7 @@
 			border: 0;
 			border-radius: 0;
 			background: transparent;
-			color: var(--font-color-dim);
+			color: var(--styleshift-font-color-dim);
 			font: inherit;
 			cursor: pointer;
 			transition:
@@ -761,7 +762,7 @@
 				color 0.2s;
 
 			.action-icon {
-				font-family: "Material Icons" !important;
+				font-family: "styleshift-icons" !important;
 				font-size: 18px;
 				font-style: normal;
 				font-weight: normal;
@@ -781,12 +782,12 @@
 			}
 
 			& + .action-btn {
-				border-left: 1px solid var(--fg-opacity-10);
+				border-left: 1px solid var(--styleshift-fg-opacity-10);
 			}
 
 			&:hover:not(:disabled) {
-				background: var(--fg-opacity-10);
-				color: var(--font-color);
+				background: var(--styleshift-fg-opacity-10);
+				color: var(--styleshift-font-color);
 			}
 
 			&:disabled {
@@ -796,7 +797,7 @@
 		}
 
 		.delete-btn:hover:not(:disabled) {
-			color: var(--theme-error);
+			color: var(--styleshift-theme-error);
 		}
 	}
 </style>

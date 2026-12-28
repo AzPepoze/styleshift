@@ -22,7 +22,8 @@ async function setup(options = {}) {
 	let mounts = 0;
 	const create = new Function("deps", `with (deps) { ${code}; return createMainSettingsUi; }`)({
 		SvelteSet: Set,
-		IS_IN_EXTENSION_SETTINGS_PAGE: false,
+		projectName: "Test Project",
+		isInSettingsPage: () => false,
 		isDevModulesLoaded: false,
 		getAddOnItems: () => [],
 		getRootValue: async () => false,

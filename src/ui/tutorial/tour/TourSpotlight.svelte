@@ -13,11 +13,11 @@
 		position: fixed;
 		pointer-events: none;
 		z-index: 14999;
-		border: 3px solid var(--accent);
+		border: 3px solid var(--styleshift-accent);
 		box-shadow:
-			0 0 0 4px color-mix(in srgb, var(--accent) 30%, transparent),
-			0 0 24px color-mix(in srgb, var(--accent) 90%, transparent),
-			inset 0 0 12px color-mix(in srgb, var(--accent) 25%, transparent);
+			0 0 0 4px color-mix(in srgb, var(--styleshift-accent) 30%, transparent),
+			0 0 24px color-mix(in srgb, var(--styleshift-accent) 90%, transparent),
+			inset 0 0 12px color-mix(in srgb, var(--styleshift-accent) 25%, transparent);
 		animation: tour-circle-pulse 1.8s ease-in-out infinite;
 		box-sizing: border-box;
 		opacity: 0;
@@ -43,16 +43,16 @@
 		100% {
 			transform: scale(1);
 			box-shadow:
-				0 0 0 4px color-mix(in srgb, var(--accent) 30%, transparent),
-				0 0 20px color-mix(in srgb, var(--accent) 80%, transparent),
-				inset 0 0 12px color-mix(in srgb, var(--accent) 25%, transparent);
+				0 0 0 4px color-mix(in srgb, var(--styleshift-accent) 30%, transparent),
+				0 0 20px color-mix(in srgb, var(--styleshift-accent) 80%, transparent),
+				inset 0 0 12px color-mix(in srgb, var(--styleshift-accent) 25%, transparent);
 		}
 		50% {
 			transform: scale(1.08);
 			box-shadow:
-				0 0 0 10px color-mix(in srgb, var(--accent) 20%, transparent),
-				0 0 35px color-mix(in srgb, var(--accent) 100%, transparent),
-				inset 0 0 16px color-mix(in srgb, var(--accent) 35%, transparent);
+				0 0 0 10px color-mix(in srgb, var(--styleshift-accent) 20%, transparent),
+				0 0 35px color-mix(in srgb, var(--styleshift-accent) 100%, transparent),
+				inset 0 0 16px color-mix(in srgb, var(--styleshift-accent) 35%, transparent);
 		}
 	}
 </style>

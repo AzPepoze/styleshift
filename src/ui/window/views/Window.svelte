@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { projectName } from "#runtime/names";
 	import { applyThemeToElement } from "../../themes/theme";
 	import { onDestroy, onMount, untrack } from "svelte";
 	import { WindowLogic } from "../windowLogic.svelte.ts";
@@ -7,7 +8,7 @@
 	import { constrainWindowPosition, parseDimension } from "../windowUtils";
 
 	let {
-		title = "StyleShift",
+		title = projectName,
 		onClose = () => {},
 		width = "600px",
 		height = "400px",
@@ -192,7 +193,7 @@
 	onmousemove={logic.handleActivity}
 	bind:this={windowEl}
 	bind:this={el}
-	data-window-id={windowId}
+	data-styleshift-window-id={windowId}
 	role="presentation"
 >
 	{#if windowEl && !logic.snapZone && !fullscreen}
@@ -240,9 +241,9 @@
 <style lang="scss">
 	.styleshift-window-container {
 		position: fixed;
-		background: var(--window-bg);
-		backdrop-filter: var(--window-blur) var(--window-saturate);
-		-webkit-backdrop-filter: var(--window-blur) var(--window-saturate);
+		background: var(--styleshift-window-bg);
+		backdrop-filter: var(--styleshift-window-blur) var(--styleshift-window-saturate);
+		-webkit-backdrop-filter: var(--styleshift-window-blur) var(--styleshift-window-saturate);
 
 		&.disable-backdrop-filter {
 			backdrop-filter: none !important;
@@ -250,14 +251,14 @@
 		}
 
 		&.solid-background {
-			background: var(--bg-main);
+			background: var(--styleshift-bg-main);
 		}
 
-		border: 1px solid var(--fg-opacity-10);
+		border: 1px solid var(--styleshift-fg-opacity-10);
 		border-radius: 12px;
 		display: flex;
 		flex-direction: column;
-		box-shadow: 0 20px 50px var(--shadow-color);
+		box-shadow: 0 20px 50px var(--styleshift-shadow-color);
 		z-index: 10000;
 		overflow: visible;
 		top: 0;
@@ -351,7 +352,7 @@
 		&.mini {
 			border-radius: 8px;
 			.styleshift-window-clipper {
-				box-shadow: 0 10px 30px var(--shadow-color);
+				box-shadow: 0 10px 30px var(--styleshift-shadow-color);
 
 				.styleshift-window-content {
 					padding: 0;
@@ -370,7 +371,7 @@
 		display: flex;
 		flex-direction: column;
 		position: relative;
-		box-shadow: 0 20px 50px var(--shadow-color);
+		box-shadow: 0 20px 50px var(--styleshift-shadow-color);
 	}
 
 	.styleshift-window-content {

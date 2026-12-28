@@ -12,7 +12,7 @@ import {
 	saveTheme as saveThemeManager,
 	type Theme,
 } from "#runtime/theme/manager";
-import { STYLESHIFT_STORE_API_URL, STYLESHIFT_STORE_ORIGINS, STYLESHIFT_STORE_URL } from "#runtime/theme/config";
+import { storeApiUrl, storeOrigins, storeUrl } from "#runtime/theme/config";
 import {
 	extractListFromResponse,
 	extractPaginationFromResponse,
@@ -58,10 +58,10 @@ function unwrapStoreUser(data: unknown): Record<string, unknown> | null {
 }
 
 function resolveStoreOrigin(): string {
-	const configured = asNonEmptyString(STYLESHIFT_STORE_ORIGINS?.[0]).replace(/\/$/, "");
+	const configured = asNonEmptyString(storeOrigins()[0]).replace(/\/$/, "");
 	if (configured) return configured;
 	try {
-		return new URL(STYLESHIFT_STORE_URL).origin;
+		return new URL(storeUrl()).origin;
 	} catch {
 		return "";
 	}
@@ -83,7 +83,7 @@ function parseCreatorProfile(data: unknown, ownerId: string): CreatorProfile | n
 }
 
 async function fetchCreatorProfile(ownerId: string): Promise<CreatorProfile | null> {
-	const res = await fetch(`${STYLESHIFT_STORE_API_URL}/users/profile?userId=${encodeURIComponent(ownerId)}`);
+	const res = await fetch(`${storeApiUrl()}/users/profile?userId=${encodeURIComponent(ownerId)}`);
 	if (!res.ok) return null;
 	return parseCreatorProfile(await res.json(), ownerId);
 }
@@ -184,7 +184,7 @@ export class ThemeManagerController {
 	async fetchTags() {
 		if (this.availableTags.length > 0) return;
 		try {
-			const res = await fetch(`${STYLESHIFT_STORE_API_URL}/tags`);
+			const res = await fetch(`${storeApiUrl()}/tags`);
 			if (res.ok) {
 				this.availableTags = await res.json();
 			}
@@ -210,7 +210,7 @@ export class ThemeManagerController {
 		try {
 			const tagParam = this.selectedTag ? `&tag=${encodeURIComponent(this.selectedTag)}` : "";
 			const res = await fetch(
-				`${STYLESHIFT_STORE_API_URL}/themes?q=${encodeURIComponent(query)}&sort=popular${tagParam}&limit=${this.storeLimit}&offset=${this.storeOffset}`,
+				`${storeApiUrl()}/themes?q=${encodeURIComponent(query)}&sort=popular${tagParam}&limit=${this.storeLimit}&offset=${this.storeOffset}`,
 			);
 			if (res.ok) {
 				const data = await res.json();
@@ -253,7 +253,7 @@ export class ThemeManagerController {
 		try {
 			const tagParam = this.selectedTag ? `&tag=${encodeURIComponent(this.selectedTag)}` : "";
 			const res = await fetch(
-				`${STYLESHIFT_STORE_API_URL}/themes?q=${encodeURIComponent(query)}&sort=popular${tagParam}&limit=${this.storeLimit}&offset=${targetOffset}`,
+				`${storeApiUrl()}/themes?q=${encodeURIComponent(query)}&sort=popular${tagParam}&limit=${this.storeLimit}&offset=${targetOffset}`,
 			);
 			if (res.ok) {
 				const data = await res.json();
@@ -302,7 +302,7 @@ export class ThemeManagerController {
 		if (!name?.trim()) return;
 
 		const currentSettings = await exportCurrentSettingsObject();
-		if (await saveThemeManager(name, { currentSettings } as Theme, "EXTENSION")) {
+		if (await saveThemeManager(name, { currentSettings } as Theme)) {
 			await this.loadThemes();
 			this.wasThemeModified = true;
 		}
@@ -317,7 +317,7 @@ export class ThemeManagerController {
 		this.loadingThemeId = id;
 
 		if (currentView === "store") {
-			const saved = await saveThemeManager(displayName, $state.snapshot(theme), "EXTENSION", id);
+			const saved = await saveThemeManager(displayName, $state.snapshot(theme), id);
 			if (!saved) {
 				this.loadingThemeId = null;
 				return false;
@@ -331,7 +331,7 @@ export class ThemeManagerController {
 			await recordThemeDownload(id);
 		}
 
-		if (await applyThemeManager(id, displayName, "EXTENSION")) {
+		if (await applyThemeManager(id, displayName)) {
 			this.activeThemeId = id;
 			this.wasThemeModified = true;
 		}
@@ -344,7 +344,7 @@ export class ThemeManagerController {
 		if (!theme) return;
 
 		this.loadingThemeId = id;
-		if (await saveThemeManager(theme.themeName || id, $state.snapshot(theme), "EXTENSION", id)) {
+		if (await saveThemeManager(theme.themeName || id, $state.snapshot(theme), id)) {
 			await this.loadThemes();
 			createNotification({ icon: "save", title: "Theme Saved", content: `"${theme.themeName}" added to collection.` });
 		}
@@ -355,7 +355,7 @@ export class ThemeManagerController {
 		const theme = this.themes.find((t) => t.themeId === id);
 		if (!theme) return;
 
-		if (await deleteThemeManager(id, theme.themeName || id, "EXTENSION")) {
+		if (await deleteThemeManager(id, theme.themeName || id)) {
 			this.themes = this.themes.filter((t) => t.themeId !== id);
 			createNotification({ icon: "delete", title: "Theme Deleted", content: `"${theme.themeName}" removed.` });
 		}
@@ -423,7 +423,7 @@ export class ThemeManagerController {
 
 	getThemePreview(theme: Theme) {
 		const settings = theme.currentSettings || {};
-		let bgColor = String(settings["MainThemeColor"] || settings["MainThemeColorC"] || "var(--theme-0)");
+		let bgColor = String(settings["MainThemeColor"] || settings["MainThemeColorC"] || "var(--styleshift-theme-0)");
 		if (bgColor.startsWith("#") && bgColor.length > 7) bgColor = bgColor.slice(0, 7);
 		const usesImage = settings["EnableBackground"] === true && settings["BackgroundMode"] === "Image";
 		const bgImg = usesImage ? String(settings["BackgroundImageUrl"] || "") : "";

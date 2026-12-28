@@ -2,15 +2,13 @@
 // Config
 // ============================
 
-type SettingMove = {
+export type SettingMove = {
 	from: string;
 	to: string;
 	onlyIfTargetIs: string;
 };
 
-const SETTING_MOVES: readonly SettingMove[] = [
-	{ from: "ThemeOverlayColor", to: "ControlPanelButtonGroupColor", onlyIfTargetIs: "#5bbdff20" },
-];
+export type SettingMoves = readonly SettingMove[];
 
 // ============================
 // Main logic
@@ -29,8 +27,8 @@ function applyOneSettingMove(values: Record<string, unknown>, move: SettingMove)
  * Returns a copy of a settings map with renamed or retired keys moved to their new id.
  * The old key is always removed. The new key is only written when it is unset or still has its default.
  */
-export function applySettingMoves(values: Record<string, unknown>): Record<string, unknown> {
+export function applySettingMoves(values: Record<string, unknown>, moves: SettingMoves = []): Record<string, unknown> {
 	const next = { ...values };
-	for (const move of SETTING_MOVES) applyOneSettingMove(next, move);
+	for (const move of moves) applyOneSettingMove(next, move);
 	return next;
 }

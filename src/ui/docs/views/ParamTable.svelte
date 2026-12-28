@@ -19,12 +19,11 @@
 			{#each rows as row, i (i)}
 				<tr>
 					{#if hasNames}<td class="param-name">{row.name}</td>{/if}
-					<td
-						>{#if row.type}<code class="param-type"
-								>{#each tokenizeType(row.type) as token, j (j)}<span class="tok-{token.kind}">{token.text}</span
-									>{/each}</code
-							>{/if}</td
-					>
+					<td>
+						{#if row.type}<code class="param-type">
+								{#each tokenizeType(row.type) as token, j (j)}<span class="tok-{token.kind}">{token.text}</span>{/each}
+							</code>{/if}
+					</td>
 					<td class="param-text">{row.text}</td>
 				</tr>
 			{/each}
@@ -36,7 +35,7 @@
 	.param-table-wrap {
 		overflow-x: auto;
 		border-radius: 8px;
-		border: 1px solid var(--fg-opacity-10);
+		border: 1px solid var(--styleshift-fg-opacity-10);
 	}
 
 	.param-table {
@@ -50,7 +49,7 @@
 			padding: 10px 14px;
 			text-align: left;
 			vertical-align: top;
-			border-bottom: 1px solid var(--fg-opacity-08);
+			border-bottom: 1px solid var(--styleshift-fg-opacity-08);
 		}
 
 		th {
@@ -58,8 +57,8 @@
 			font-weight: 700;
 			letter-spacing: 0.06em;
 			text-transform: uppercase;
-			color: var(--font-color-dim);
-			background: var(--fg-opacity-03);
+			color: var(--styleshift-font-color-dim);
+			background: var(--styleshift-fg-opacity-03);
 		}
 
 		tr:last-child td {
@@ -69,37 +68,37 @@
 
 	.param-name {
 		font-family: ui-monospace, monospace;
-		color: var(--accent);
+		color: var(--styleshift-accent);
 		white-space: nowrap;
 	}
 
 	.param-type {
 		font-family: ui-monospace, monospace;
 		font-size: 12px;
-		color: var(--theme-0-text);
+		color: var(--styleshift-theme-0-text);
 	}
 
 	.tok-keyword {
-		color: var(--code-keyword);
+		color: var(--styleshift-code-keyword);
 	}
 
 	.tok-name {
-		color: var(--code-type);
+		color: var(--styleshift-code-type);
 	}
 
 	.tok-string {
-		color: var(--code-string);
+		color: var(--styleshift-code-string);
 	}
 
 	.tok-number {
-		color: var(--code-number);
+		color: var(--styleshift-code-number);
 	}
 
 	.tok-punct {
-		color: var(--code-punct);
+		color: var(--styleshift-code-punct);
 	}
 
 	.param-text {
-		color: var(--font-color-dim);
+		color: var(--styleshift-font-color-dim);
 	}
 </style>

@@ -87,8 +87,8 @@
 
 	.styleshift-input {
 		width: -webkit-fill-available;
-		background: var(--text-editor-bg);
-		color: var(--font-color);
+		background: var(--styleshift-text-editor-bg);
+		color: var(--styleshift-font-color);
 		border-radius: 20px;
 		padding: 10px 20px;
 		font-family: inherit;
@@ -98,11 +98,11 @@
 		border: 1px gray solid;
 
 		&:focus {
-			border-color: var(--theme-0);
+			border-color: var(--styleshift-theme-0);
 		}
 
 		&::placeholder {
-			color: var(--fg-opacity-20);
+			color: var(--styleshift-fg-opacity-20);
 		}
 	}
 </style>

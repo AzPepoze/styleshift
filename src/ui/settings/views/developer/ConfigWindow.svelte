@@ -46,10 +46,10 @@
 			background: transparent;
 		}
 		&::-webkit-scrollbar-thumb {
-			background: var(--fg-opacity-10);
+			background: var(--styleshift-fg-opacity-10);
 			border-radius: 10px;
 			&:hover {
-				background: var(--fg-opacity-20);
+				background: var(--styleshift-fg-opacity-20);
 			}
 		}
 	}

@@ -44,7 +44,7 @@
 	}
 
 	const ratio = $derived(getRatio(value, min, max));
-	const trackStyle = $derived(`--p: ${ratio * 100}%; --ratio: ${ratio};`);
+	const trackStyle = $derived(`--styleshift-p: ${ratio * 100}%; --styleshift-ratio: ${ratio};`);
 
 	async function handleUpdate() {
 		if (setting.id) {
@@ -130,13 +130,13 @@
 	.styleshift-slider-number-input {
 		width: 50px;
 		height: 18px;
-		background: var(--bg-input);
+		background: var(--styleshift-bg-input);
 		border: none;
 		box-shadow: 0px 0px 3px white;
 		padding-inline: 8px;
 		padding-block: 4px;
 		text-align: center;
-		color: var(--fg-opacity-100);
+		color: var(--styleshift-fg-opacity-100);
 		font-family: inherit;
 		font-size: 14px;
 		font-weight: bold;
@@ -176,8 +176,8 @@
 		transform: translateY(-50%);
 		height: 14px;
 		border-radius: 999px;
-		background: var(--fg-opacity-20);
-		box-shadow: inset 0 0 0 1px var(--fg-opacity-10);
+		background: var(--styleshift-fg-opacity-20);
+		box-shadow: inset 0 0 0 1px var(--styleshift-fg-opacity-10);
 		overflow: hidden;
 	}
 
@@ -186,11 +186,11 @@
 		left: 0;
 		top: 0;
 		bottom: 0;
-		width: var(--p);
+		width: var(--styleshift-p);
 		border-radius: 999px;
-		background-color: var(--theme-0);
+		background-color: var(--styleshift-theme-0);
 		background-image: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.3) 0 8px, transparent 8px 16px);
-		box-shadow: 0 0 10px var(--theme-0);
+		box-shadow: 0 0 10px var(--styleshift-theme-0);
 		background-size: 23px 23px;
 		animation: styleshift-slider-stripes 0.8s linear infinite;
 		transition: width 0.12s ease-out;
@@ -211,11 +211,11 @@
 	.styleshift-slider-bubble {
 		position: absolute;
 		bottom: 100%;
-		left: calc(9px + (100% - 18px) * var(--ratio));
+		left: calc(9px + (100% - 18px) * var(--styleshift-ratio));
 		transform: translate(-50%, -4px);
 		padding: 3px 8px;
 		border-radius: 8px;
-		background: var(--theme-0);
+		background: var(--styleshift-theme-0);
 		color: #ffffff;
 		font-size: 12px;
 		font-weight: 700;
@@ -235,7 +235,7 @@
 			left: 50%;
 			transform: translateX(-50%);
 			border: 5px solid transparent;
-			border-top-color: var(--theme-0);
+			border-top-color: var(--styleshift-theme-0);
 		}
 	}
 

@@ -3,8 +3,8 @@
 @use "notification";
 @use "snap";
 
-.material-icons {
-	font-family: "Material Icons" !important;
+.styleshift-icon-font {
+	font-family: "styleshift-icons" !important;
 	font-weight: normal;
 	font-style: normal;
 	font-size: 24px;
@@ -22,7 +22,7 @@
 }
 
 .styleshift-main {
-	@property --angle {
+	@property --styleshift-angle {
 		syntax: "<angle>";
 		initial-value: 0deg;
 		inherits: false;
@@ -41,11 +41,11 @@
 		}
 
 		&::-webkit-scrollbar-thumb {
-			background: var(--fg-opacity-20) !important;
+			background: var(--styleshift-fg-opacity-20) !important;
 			border-radius: 10px !important;
 
 			&:hover {
-				background: var(--fg-opacity-30) !important;
+				background: var(--styleshift-fg-opacity-30) !important;
 			}
 		}
 	}
@@ -66,11 +66,11 @@
 		}
 
 		&::-webkit-scrollbar-thumb {
-			background: var(--fg-opacity-20) !important;
+			background: var(--styleshift-fg-opacity-20) !important;
 			border-radius: 10px !important;
 
 			&:hover {
-				background: var(--fg-opacity-30) !important;
+				background: var(--styleshift-fg-opacity-30) !important;
 			}
 		}
 	}
@@ -96,8 +96,8 @@
 	}
 
 	.styleshift-config-sub-frame {
-		border: 1px solid var(--border-color);
-		background: var(--bg-surface);
+		border: 1px solid var(--styleshift-border-color);
+		background: var(--styleshift-bg-surface);
 		border-radius: 12px;
 		padding: 16px;
 		margin-bottom: 16px;
@@ -113,8 +113,8 @@
 			background 0.2s;
 
 		&:focus-within {
-			border-color: var(--theme-0);
-			background: var(--bg-surface-hover);
+			border-color: var(--styleshift-theme-0);
+			background: var(--styleshift-bg-surface-hover);
 		}
 
 		.styleshift-main-description {
@@ -124,7 +124,7 @@
 			.setting-name {
 				font-size: 14px;
 				font-weight: 700;
-				color: var(--theme-1);
+				color: var(--styleshift-theme-1);
 				text-transform: uppercase;
 				letter-spacing: 0.5px;
 				opacity: 0.9;
@@ -133,8 +133,8 @@
 
 		textarea,
 		.styleshift-code-editor-container {
-			border-color: var(--border-color);
-			background: var(--bg-input);
+			border-color: var(--styleshift-border-color);
+			background: var(--styleshift-bg-input);
 			border-radius: 8px;
 			font-size: 13px;
 		}
@@ -145,13 +145,13 @@
 	}
 
 	> .styleshift-setting-frame {
-		background: var(--setting-frame-bg);
+		background: var(--styleshift-setting-frame-bg);
 	}
 
 	.styleshift-number-input {
 		width: 50px;
 		height: 15px;
-		background: var(--bg-input);
+		background: var(--styleshift-bg-input);
 		border: none;
 		box-shadow: 0px 0px 3px white;
 		padding-inline: 10px;
@@ -189,12 +189,12 @@
 	}
 }
 
-.below-tooltip[data-tooltip] {
+.styleshift-below-tooltip[data-styleshift-tooltip] {
 	position: relative;
 	overflow: visible;
 
 	&::after {
-		content: attr(data-tooltip);
+		content: attr(data-styleshift-tooltip);
 		position: absolute;
 		top: calc(100% + 8px);
 		left: 50%;

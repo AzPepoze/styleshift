@@ -36,19 +36,19 @@
 
 <style lang="scss">
 	.styleshift-file-button {
-		background: var(--fg-opacity-10);
-		border: 1px solid var(--fg-opacity-20);
+		background: var(--styleshift-fg-opacity-10);
+		border: 1px solid var(--styleshift-fg-opacity-20);
 		border-radius: 8px;
 		padding: 6px 12px;
-		color: var(--font-color);
+		color: var(--styleshift-font-color);
 		cursor: pointer;
 		transition: all 0.2s;
 		font-size: 14px;
 		margin: 5px 0;
 
 		&:hover {
-			background: var(--fg-opacity-20);
-			border-color: var(--theme-0);
+			background: var(--styleshift-fg-opacity-20);
+			border-color: var(--styleshift-theme-0);
 		}
 
 		&:active {

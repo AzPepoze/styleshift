@@ -38,12 +38,13 @@
 		min-width: 0;
 		overflow-y: auto;
 		padding: 10px;
-		background: linear-gradient(var(--fg-opacity-05), var(--fg-opacity-05)), var(--window-bg);
-		backdrop-filter: var(--window-blur) var(--window-saturate);
-		-webkit-backdrop-filter: var(--window-blur) var(--window-saturate);
-		border: 1px solid var(--fg-opacity-10);
+		background:
+			linear-gradient(var(--styleshift-fg-opacity-05), var(--styleshift-fg-opacity-05)), var(--styleshift-window-bg);
+		backdrop-filter: var(--styleshift-window-blur) var(--styleshift-window-saturate);
+		-webkit-backdrop-filter: var(--styleshift-window-blur) var(--styleshift-window-saturate);
+		border: 1px solid var(--styleshift-fg-opacity-10);
 		border-radius: 12px;
-		box-shadow: 0 20px 50px var(--shadow-color);
+		box-shadow: 0 20px 50px var(--styleshift-shadow-color);
 		opacity: 0;
 		pointer-events: none;
 		transition:

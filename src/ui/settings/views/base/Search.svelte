@@ -61,23 +61,23 @@
 		width: 100%;
 		display: flex;
 		align-items: center;
-		background: var(--fg-opacity-08);
+		background: var(--styleshift-fg-opacity-08);
 		border-radius: 12px;
 		padding: 2px 12px;
 		box-sizing: border-box;
 		margin-top: 3px;
 		transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-		border: 1px solid var(--border-color);
+		border: 1px solid var(--styleshift-border-color);
 
 		&:hover {
-			background: var(--fg-opacity-10);
-			border-color: var(--fg-opacity-20);
+			background: var(--styleshift-fg-opacity-10);
+			border-color: var(--styleshift-fg-opacity-20);
 		}
 
 		&.is-focused {
-			background: var(--fg-opacity-15);
-			border-color: var(--theme-0);
-			box-shadow: 0 0 0 3px var(--theme-0-20);
+			background: var(--styleshift-fg-opacity-15);
+			border-color: var(--styleshift-theme-0);
+			box-shadow: 0 0 0 3px var(--styleshift-theme-0-20);
 		}
 	}
 
@@ -94,14 +94,14 @@
 		background: transparent;
 		border: none;
 		outline: none;
-		color: var(--font-color);
+		color: var(--styleshift-font-color);
 		font-size: 15px;
 		width: 100%;
 		padding: 8px 0;
 		font-family: inherit;
 
 		&::placeholder {
-			color: var(--font-color-dim);
+			color: var(--styleshift-font-color-dim);
 			opacity: 0.5;
 		}
 	}
@@ -115,13 +115,13 @@
 		justify-content: center;
 		padding: 4px;
 		border-radius: 50%;
-		color: var(--font-color-dim);
+		color: var(--styleshift-font-color-dim);
 		transition: all 0.2s ease;
 		margin-left: 8px;
 
 		&:hover {
-			background: var(--fg-opacity-10);
-			color: var(--font-color);
+			background: var(--styleshift-fg-opacity-10);
+			color: var(--styleshift-font-color);
 		}
 	}
 </style>

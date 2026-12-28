@@ -1,7 +1,7 @@
 import { createUniqueId } from "#runtime/helpers/utilities";
-import { executeScriptString } from "#runtime/execution/controller";
+import { runSettingCode } from "#runtime/execution/userCode";
 import { createError } from "#runtime/helpers/notifications";
-import { logger } from "#runtime/helpers/webPageLogger";
+import { logger } from "#shared/logger";
 import { getFromStorage, getRootValue, saveToStorage } from "#runtime/storage/manager";
 import {
 	deactivateSetting,
@@ -181,11 +181,7 @@ export class SettingRendererController {
 						return { destroy: cleanup };
 					}
 				} else if (typeof this.setting.uiFunction === "string") {
-					executeScriptString({
-						scriptContent: this.setting.uiFunction,
-						sourceIdentifier: `${this.setting.id} : uiFunction`,
-						executionArguments: JSON.stringify({ settingId: node.id }),
-					});
+					void runSettingCode(this.setting.uiFunction, node.id);
 				}
 			}
 		} catch (error) {

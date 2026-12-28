@@ -18,10 +18,10 @@ test("rejects bytes that are not a ZIP archive with a readable message", async (
 	await expect(parseStyleShiftZip(file)).rejects.toThrow(/^Could not read "broken\.zip" as a ZIP file: /);
 });
 
-test("rejects an archive with neither currentSettings.json nor addOnStyleShiftItems", async () => {
+test("rejects an archive with neither currentSettings.json nor addOnItems", async () => {
 	const file = await zipFile({ "readme.txt": "not a theme" });
 	await expect(parseStyleShiftZip(file)).rejects.toThrow(
-		'"broken.zip" is not a NewTube theme archive: no currentSettings.json or addOnStyleShiftItems were found.',
+		'"broken.zip" is not a Test Project theme archive: no currentSettings.json or addOnItems were found.',
 	);
 });
 
@@ -31,8 +31,6 @@ test("rejects currentSettings.json that is not valid JSON, naming the file and t
 });
 
 test("rejects a category config.json that is not valid JSON, naming the file and the parser error", async () => {
-	const file = await zipFile({ "addOnStyleShiftItems/Cat/config.json": "{bad" });
-	await expect(parseStyleShiftZip(file)).rejects.toThrow(
-		/^"addOnStyleShiftItems\/Cat\/config\.json" is not valid JSON: \S/,
-	);
+	const file = await zipFile({ "addOnItems/Cat/config.json": "{bad" });
+	await expect(parseStyleShiftZip(file)).rejects.toThrow(/^"addOnItems\/Cat\/config\.json" is not valid JSON: \S/);
 });

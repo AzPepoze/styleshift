@@ -29,7 +29,7 @@
 <style lang="scss">
 	.styleshift-category-separator {
 		height: 1px;
-		background: var(--fg-opacity-10);
+		background: var(--styleshift-fg-opacity-10);
 		margin: 20px 0 10px;
 	}
 </style>

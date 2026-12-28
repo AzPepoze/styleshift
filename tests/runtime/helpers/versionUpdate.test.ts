@@ -1,7 +1,10 @@
 // @ts-nocheck
 import { afterAll, beforeEach, expect, mock, test } from "bun:test";
-import { defaultSetting } from "../../../src/extensions/youtube/defaultSettings";
-import { PRESET_THEMES } from "../../../src/extensions/youtube/presets";
+
+const defaultSetting = { currentSettings: { ControlPanelTextColor: "#111111" } };
+const PRESET_THEMES = [
+	{ themeId: "preset-sample", themeName: "Sample", currentSettings: { ControlPanelTextColor: "#222222" } },
+];
 
 const data = {};
 const notifications = [];
@@ -13,7 +16,7 @@ mock.module("#runtime/storage/manager", () => ({
 	saveAddOnStyleShiftItems: async () => {},
 	initializeStorageConnection: async () => {},
 	suppressStoragePersistence: async () => {},
-	ALLOWED_STORAGE_KEYS: ["currentSettings", "addOnStyleShiftItems"],
+	ALLOWED_STORAGE_KEYS: ["currentSettings", "addOnItems"],
 	cachedStorageData: data,
 	EXTERNAL_STORAGE_KEYS: [],
 	getFromStorage: async (key) => data[key] ?? null,
@@ -57,26 +60,21 @@ mock.module("#runtime/helpers/notifications", () => ({
 	createSuccess: async () => {},
 	createNotification: async (notification) => notifications.push(notification),
 }));
-mock.module("#runtime/theme/config", () => ({
-	STYLESHIFT_VERSION: "2.0.0",
-	STYLESHIFT_STORE_ORIGINS: ["https://newtube.azpepoze.com"],
-	STYLESHIFT_STORE_API_URL: "https://api-newtube.azpepoze.com",
-	STYLESHIFT_STORE_URL: "https://newtube.azpepoze.com/themes",
-	STYLESHIFT_STORE_DISCOVER_URL: "https://newtube.azpepoze.com/discover",
-	STYLESHIFT_STORE_PREVIEW_URL: "https://newtube.azpepoze.com/themes/preview",
-}));
+mock.module("#platform/platform", () => ({ getPlatform: () => ({ version: "2.0.0" }), setPlatform: () => {} }));
+const { setProject } = await import("#runtime/project");
+setProject({ items: [], presets: PRESET_THEMES, defaults: defaultSetting.currentSettings });
 mock.module("#shared/logger", () => ({ logger: { debug() {}, info() {}, warn() {}, error() {} } }));
 
 const { checkAndShowUpdateNotification } = await import("#runtime/helpers/versionUpdate");
-const normal = PRESET_THEMES.find((preset) => preset.themeId === "preset-normal-youtube");
+const sample = PRESET_THEMES.find((preset) => preset.themeId === "preset-sample");
 
 beforeEach(() => {
 	for (const key of Object.keys(data)) delete data[key];
 	Object.assign(data, {
 		lastSeenVersion: "1.0.0",
 		currentSettings: { ControlPanelTextColor: "#9c80eaff" },
-		activeTheme: normal.themeId,
-		themes: [{ ...normal, currentSettings: {} }],
+		activeTheme: sample.themeId,
+		themes: [{ ...sample, currentSettings: {} }],
 	});
 	notifications.length = 0;
 	persistenceFails = false;
@@ -86,9 +84,9 @@ afterAll(() => mock.restore());
 test("an extension update replaces saved presets and the active bundled look once", async () => {
 	await checkAndShowUpdateNotification();
 
-	expect(data.themes).toEqual([normal]);
-	expect(data.currentSettings).toEqual(normal.currentSettings);
-	expect(data.activeTheme).toBe(normal.themeName);
+	expect(data.themes).toEqual([sample]);
+	expect(data.currentSettings).toEqual(sample.currentSettings);
+	expect(data.activeTheme).toBe(sample.themeName);
 	expect(data.lastSeenVersion).toBe("2.0.0");
 	expect(notifications.length).toBe(1);
 

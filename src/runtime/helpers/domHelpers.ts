@@ -1,5 +1,5 @@
 import { sleep } from "./utilities";
-import { logger } from "./webPageLogger";
+import { logger } from "#shared/logger";
 
 /**
  * Checks whether an element can scroll, so you can decide if it needs scroll handling.
@@ -143,7 +143,7 @@ export function getElementCenterPosition(element: HTMLElement): { x: number; y: 
  *
  * @example
  * await waitDocumentLoaded();
- * console.log("YouTube is ready");
+ * console.log("Page is ready");
  * // result: 0, logged after the page finishes loading
  */
 export async function waitDocumentLoaded(): Promise<number> {
@@ -156,11 +156,11 @@ export async function waitDocumentLoaded(): Promise<number> {
 /**
  * Gets the site domain from the address bar, so you can save settings per site.
  *
- * @returns {string} The last two parts of the hostname, for example "youtube.com".
+ * @returns {string} The last two parts of the hostname, for example "example.com".
  *
  * @example
  * const domain = getCurrentDomain();
- * // result: "youtube.com" on a YouTube page
+ * // result: "example.com" on that site
  */
 export function getCurrentDomain(): string {
 	return window.location.hostname.split(".").slice(-2).join(".");

@@ -71,7 +71,7 @@
 		position: absolute;
 		width: 3px;
 		border-radius: 3px;
-		background: var(--accent);
+		background: var(--styleshift-accent);
 		pointer-events: none;
 		transition:
 			top 0.25s cubic-bezier(0.4, 0, 0.2, 1),

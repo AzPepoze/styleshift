@@ -29,6 +29,8 @@ test("factory close is idempotent and cancels a pending show before attachment",
 		shows = 0;
 	const element = { style: {}, querySelector: () => ({}) };
 	const create = new Function("deps", `with (deps) { ${factoryCode}; return createStyleShiftWindow; }`)({
+		projectName: "Test Project",
+		names: { cssPrefix: "styleshift" },
 		getRootValue: async () => false,
 		logger: { info: () => {} },
 		getDocumentHead: async () => {},
@@ -96,7 +98,9 @@ function animationTarget() {
 }
 
 test("animation completes on its own event and ignores unrelated animations", async () => {
-	const play = new Function("waitOneFrame", `${animationCode}; return playUiAnimation;`)(async () => {});
+	const play = new Function("waitOneFrame", "names", `${animationCode}; return playUiAnimation;`)(async () => {}, {
+		cssPrefix: "styleshift",
+	});
 	const target = animationTarget();
 	let finished = false;
 	const animation = play(target, "Show-Pop-Animation").then(() => {
@@ -114,7 +118,9 @@ test("animation completes on its own event and ignores unrelated animations", as
 
 test("pending show cannot overwrite hide styles", async () => {
 	const frame = deferred();
-	const play = new Function("waitOneFrame", `${animationCode}; return playUiAnimation;`)(() => frame.promise);
+	const play = new Function("waitOneFrame", "names", `${animationCode}; return playUiAnimation;`)(() => frame.promise, {
+		cssPrefix: "styleshift",
+	});
 	const target = animationTarget();
 	const show = play(target, "Show-Pop-Animation");
 	const hide = play(target, "Hide-Pop-Animation");
@@ -127,7 +133,9 @@ test("pending show cannot overwrite hide styles", async () => {
 });
 
 test("missing animation events use the timeout fallback", async () => {
-	const play = new Function("waitOneFrame", `${animationCode}; return playUiAnimation;`)(async () => {});
+	const play = new Function("waitOneFrame", "names", `${animationCode}; return playUiAnimation;`)(async () => {}, {
+		cssPrefix: "styleshift",
+	});
 	const target = animationTarget();
 	await play(target, "Show-Pop-Animation");
 	expect(target.style.opacity).toBe("1");

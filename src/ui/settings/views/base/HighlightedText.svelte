@@ -40,7 +40,7 @@
 
 <style lang="scss">
 	mark {
-		background: var(--theme-0);
+		background: var(--styleshift-theme-0);
 		color: white;
 		border-radius: 2px;
 	}

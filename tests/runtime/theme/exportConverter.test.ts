@@ -1,10 +1,6 @@
 // @ts-nocheck -- Bun's test globals are not part of the extension TypeScript program.
 import { expect, test } from "bun:test";
-import {
-	convertToExportSetting,
-	fromPersistedSetting,
-	toPersistedSetting,
-} from "#runtime/theme/exportConverter";
+import { convertToExportSetting, fromPersistedSetting, toPersistedSetting } from "#runtime/theme/exportConverter";
 
 const canonicalSetting = {
 	type: "checkbox",

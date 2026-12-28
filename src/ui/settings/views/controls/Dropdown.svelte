@@ -292,9 +292,9 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 10px;
-		background: var(--bg-overlay-30);
+		background: var(--styleshift-bg-overlay-30);
 		border: 1px gray solid;
-		color: var(--fg-opacity-100);
+		color: var(--styleshift-fg-opacity-100);
 		border-radius: 20px;
 		padding: 8px 15px;
 		width: 100%;
@@ -306,14 +306,14 @@
 		outline: none;
 
 		&:hover {
-			border-color: var(--theme-0);
+			border-color: var(--styleshift-theme-0);
 			transform: translateY(-1px);
-			box-shadow: 0 4px 12px var(--bg-overlay-20);
+			box-shadow: 0 4px 12px var(--styleshift-bg-overlay-20);
 			filter: brightness(1.5);
 		}
 
 		&.open {
-			border-color: var(--theme-0);
+			border-color: var(--styleshift-theme-0);
 			filter: brightness(1.5);
 
 			.arrow {
@@ -357,15 +357,15 @@
 	.styleshift-dropdown-menu {
 		position: absolute;
 		z-index: 10000;
-		background: var(--window-bg);
-		backdrop-filter: var(--window-blur);
-		border: 1px solid var(--border-color);
+		background: var(--styleshift-window-bg);
+		backdrop-filter: var(--styleshift-window-blur);
+		border: 1px solid var(--styleshift-border-color);
 		border-radius: 20px;
 		padding: 8px;
 		display: flex;
 		flex-direction: column;
 		gap: 4px;
-		box-shadow: 0 10px 30px var(--bg-overlay-50);
+		box-shadow: 0 10px 30px var(--styleshift-bg-overlay-50);
 		overflow-x: hidden;
 		overflow-y: auto;
 		overscroll-behavior: contain;
@@ -382,7 +382,7 @@
 	.styleshift-dropdown-item {
 		background: transparent;
 		border: none;
-		color: var(--font-color);
+		color: var(--styleshift-font-color);
 		padding: 11px 16px;
 		text-align: left;
 		cursor: pointer;
@@ -395,13 +395,13 @@
 		animation: itemSlideIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
 
 		&:hover {
-			background: var(--fg-opacity-10);
-			color: var(--text-primary);
+			background: var(--styleshift-fg-opacity-10);
+			color: var(--styleshift-text-primary);
 			transform: translateX(5px);
 		}
 
 		&.selected {
-			background: var(--theme-0);
+			background: var(--styleshift-theme-0);
 			color: #ffffff;
 			font-weight: bold;
 		}

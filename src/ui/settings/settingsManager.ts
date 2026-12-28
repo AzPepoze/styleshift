@@ -1,8 +1,9 @@
-import { IS_IN_EXTENSION_SETTINGS_PAGE, IS_SANDBOX } from "#runtime/index";
+import { projectName } from "#runtime/names";
+import { isInSettingsPage } from "#runtime/helpers/context";
 import { isDevModulesLoaded } from "#runtime/execution/controller";
 import { createError } from "#runtime/helpers/notifications";
 import { getRootValue } from "#runtime/storage/manager";
-import { getStyleShiftDevOnlyItems } from "#runtime/settings/registry/developerItems";
+import { getDeveloperItems } from "#runtime/settings/registry/developerItems";
 import { addCategory, getAddOnItems, getSettingsList, updateStyleShiftItems } from "#runtime/settings/registry/items";
 import { type Category } from "#runtime/settings/types/styleshiftTypes";
 import { logger } from "#shared/logger";
@@ -90,7 +91,7 @@ async function fetchSettingsData(getCategory: (() => Category[] | Promise<Catego
 	return {
 		internalSettings: getCategory ? [...(await getCategory())] : [],
 		externalSettings: [...getAddOnItems(), ...getExternalCategories()],
-		devOnlyItems: isDevModulesLoaded ? getStyleShiftDevOnlyItems() : [],
+		devOnlyItems: isDevModulesLoaded ? getDeveloperItems() : [],
 		isDeveloperMode: (await getRootValue("developerMode")) as boolean,
 		isDevModulesLoaded,
 	};
@@ -150,8 +151,8 @@ export async function createMainSettingsUi({
 				try {
 					settingsWindow = await createStyleShiftWindow({
 						skipAnimation,
-						title: "StyleShift Settings",
-						fullscreen: IS_IN_EXTENSION_SETTINGS_PAGE && !IS_SANDBOX,
+						title: `${projectName} Settings`,
+						fullscreen: isInSettingsPage(),
 						onWindowClosing: () => {
 							state = "closing";
 							void returnObject.removeUi();

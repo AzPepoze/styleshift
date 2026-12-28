@@ -1,86 +1,16 @@
 import { getRootValue } from "../../storage/manager";
-import { getFile } from "../../helpers/extensionHelpers";
-import { createError } from "../../helpers/notifications";
 import { exportThemeWithSelection } from "../../theme/exporter";
 import { importThemeZipWithWorkflow } from "../../theme/importer";
+import { createError, createNotification, createSuccess, createWarning } from "../../helpers/notifications";
 import { type Category } from "../types/styleshiftTypes";
-import { logger } from "#shared/logger";
-import { showSelection, showUserConfirmation, showUserPrompt } from "#ui/window/windowFactory";
-import { showAllCurrentSave } from "./dangerzone";
-import { openDiagnosticsSandboxWithText, openDiagnosticsViewerWithText } from "./features/diagnostics/export";
-import { applyDiagnosticsSettings, parseDiagnosticsReport } from "./features/diagnostics/replay";
+import { showAlert, showSelection, showUserConfirmation, showUserPrompt } from "#ui/window/windowFactory";
 
-type DevCategory = Category & { insertAfter?: string };
-
-async function confirmAndApplyReport(text: string, sourceLabel: string) {
-	try {
-		const report = parseDiagnosticsReport(text);
-		const confirmed = await showUserConfirmation(
-			`This replaces your current settings and custom items with the ones captured in ${sourceLabel}. Continue?`,
-			"Import settings from a report",
-			{ confirmLabel: "Apply settings", confirmColor: "var(--theme-0)" },
-		);
-		if (!confirmed) return;
-		await applyDiagnosticsSettings(report);
-	} catch (error) {
-		logger.error("diagnostics", "Failed to import settings from a report", error);
-		createError(error instanceof Error ? error.message : "Failed to import the report.");
-	}
-}
-
-/** Developer-only replay of a diagnostics report captured on another machine. */
-async function importDiagnosticsReport() {
-	const file = await getFile(".json,application/json").catch(() => null);
-	if (!file) return;
-
-	await confirmAndApplyReport(await file.text(), `"${file.name}"`);
-}
-
-/** Asks what to do with a pasted diagnostics report. Nothing changes until the user picks. */
-async function pasteDiagnosticsReport() {
-	const text = await showUserPrompt("Paste a report", "Paste the diagnostics JSON here", "", { multiline: true });
-	if (!text || !text.trim()) return;
-
-	const choice = await showSelection(
-		"Choose what to do with this report.",
-		"Paste a report",
-		[
-			{
-				label: "Apply to my settings",
-				color: "var(--theme-0)",
-				description: "Replaces your settings with the report's. You confirm again before anything changes.",
-			},
-			{
-				label: "Test in sandbox",
-				description: "Opens a sandbox with the report's settings and page. Your settings are not changed.",
-			},
-			{
-				label: "Just view",
-				description: "Opens the preview page only. Nothing is applied.",
-			},
-		],
-		{ vertical: true },
-	);
-
-	if (choice === "Apply to my settings") {
-		await confirmAndApplyReport(text, "the pasted report");
-	} else if (choice === "Test in sandbox") {
-		await openDiagnosticsSandboxWithText(text);
-	} else if (choice === "Just view") {
-		await openDiagnosticsViewerWithText(text);
-	}
-}
+type DevCategory = Category;
 
 const devOnlyItems: DevCategory[] = [
 	{
 		category: { icon: "swap_vert", label: "Import or export theme" },
 		settings: [
-			{
-				type: "subText",
-				fontSize: 15,
-				align: "center",
-				text: "file (.NewTube.zip)",
-			},
 			{
 				type: "button",
 				id: "ExportZipFileButton",
@@ -96,8 +26,8 @@ const devOnlyItems: DevCategory[] = [
 						await exportThemeWithSelection(activeThemeId, theme.themeName, theme);
 					} else {
 						const currentSettings = await getRootValue("currentSettings");
-						const addOnStyleShiftItems = await getRootValue("addOnStyleShiftItems");
-						await exportThemeWithSelection("current", "Current Theme", { currentSettings, addOnStyleShiftItems });
+						const addOnItems = await getRootValue("addOnItems");
+						await exportThemeWithSelection("current", "Current Theme", { currentSettings, addOnItems });
 					}
 				},
 				align: "center",
@@ -119,45 +49,111 @@ const devOnlyItems: DevCategory[] = [
 		],
 	},
 	{
-		category: { icon: "bug_report", label: "Diagnostics" },
+		category: { icon: "science", label: "Test" },
 		settings: [
 			{
 				type: "button",
-				id: "ImportDiagnosticsButton",
-				name: "Import settings from a report",
-				description: "Replays the settings captured in a saved diagnostics file.",
-				clickFunction: importDiagnosticsReport,
-				color: "#3eadad",
-				fontSize: 15,
-				align: "left",
-				icon: "upload",
-			},
-			{
-				type: "button",
-				id: "PasteDiagnosticsButton",
-				name: "Paste a report",
-				description: "Paste a report you received, then choose to apply it, test it in a sandbox or just view it.",
-				clickFunction: pasteDiagnosticsReport,
-				color: "#3eadad",
-				fontSize: 15,
-				align: "left",
-				icon: "content_paste",
-			},
-			{
-				id: "ShowAllCurrentSaveButton",
-				name: "Show All Current Save",
-				description: "Displays the complete raw storage data (all current save data, not just settings).",
-				clickFunction: showAllCurrentSave,
-				type: "button",
+				id: "TestNotificationButton",
+				name: "Test Notification",
+				description: "Fires a standard notification with an icon.",
+				clickFunction: () =>
+					createNotification({
+						icon: "notifications",
+						iconColor: "#7f5db7",
+						title: "Test Notification",
+						content: "This is a test notification.",
+						timeout: 5000,
+					}),
 				color: "#7f5db7",
+				fontSize: 15,
 				align: "left",
-				icon: "data_object",
-				require: { developerMode: true },
+				icon: "notifications",
+			},
+			{
+				type: "button",
+				id: "TestSuccessNotificationButton",
+				name: "Test Success",
+				description: "Fires a success notification.",
+				clickFunction: () => createSuccess("Test success message."),
+				color: "#4caf50",
+				fontSize: 15,
+				align: "left",
+				icon: "check_circle",
+			},
+			{
+				type: "button",
+				id: "TestWarningNotificationButton",
+				name: "Test Warning",
+				description: "Fires a warning notification.",
+				clickFunction: () => createWarning("Test warning message."),
+				color: "#ff9800",
+				fontSize: 15,
+				align: "left",
+				icon: "warning",
+			},
+			{
+				type: "button",
+				id: "TestErrorNotificationButton",
+				name: "Test Error",
+				description: "Fires an error notification.",
+				clickFunction: () => createError("Test error message."),
+				color: "#f44336",
+				fontSize: 15,
+				align: "left",
+				icon: "error",
+			},
+			{
+				type: "button",
+				id: "TestAlertButton",
+				name: "Test Alert",
+				description: "Opens an alert dialog with one OK button.",
+				clickFunction: () => showAlert("This is a test alert.", "Test Alert"),
+				color: "#7f5db7",
+				fontSize: 15,
+				align: "left",
+				icon: "info",
+			},
+			{
+				type: "button",
+				id: "TestConfirmButton",
+				name: "Test Confirm",
+				description: "Opens a confirm dialog with Confirm and Cancel.",
+				clickFunction: () => showUserConfirmation("This is a test confirmation.", "Test Confirm"),
+				color: "#4caf50",
+				fontSize: 15,
+				align: "left",
+				icon: "help",
+			},
+			{
+				type: "button",
+				id: "TestSelectionButton",
+				name: "Test Selection",
+				description: "Opens a selection dialog with several choices.",
+				clickFunction: () =>
+					showSelection("Pick one option.", "Test Selection", [
+						{ label: "Option A", description: "The first choice." },
+						{ label: "Option B", description: "The second choice." },
+					]),
+				color: "#ff9800",
+				fontSize: 15,
+				align: "left",
+				icon: "list",
+			},
+			{
+				type: "button",
+				id: "TestPromptButton",
+				name: "Test Prompt",
+				description: "Opens a text prompt dialog.",
+				clickFunction: () => showUserPrompt("Test Prompt", "Type something...", ""),
+				color: "#2196f3",
+				fontSize: 15,
+				align: "left",
+				icon: "edit_note",
 			},
 		],
 	},
 ];
 
-export function getStyleShiftDevOnlyItems() {
+export function getDeveloperItems(): DevCategory[] {
 	return [...devOnlyItems];
 }

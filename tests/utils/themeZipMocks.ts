@@ -9,7 +9,7 @@ const noop = () => {};
 const VALUE_EXPORTS = {
 	cachedStorageData: {},
 	EXTERNAL_STORAGE_KEYS: [],
-	ALLOWED_STORAGE_KEYS: ["currentSettings", "addOnStyleShiftItems"],
+	ALLOWED_STORAGE_KEYS: ["currentSettings", "addOnItems"],
 	jszipInstance: JSZip,
 	codemirrorInstance: undefined,
 	globalMetadataCache: [],
@@ -25,7 +25,7 @@ const VALUE_EXPORTS = {
 
 /** Every named export of each real module, so a mock never hides an export another test file imports. */
 const MODULE_EXPORTS = {
-	"@core/runtime/controller": [
+	"#runtime/execution/controller": [
 		"saveAndRefreshAll",
 		"saveItems",
 		"synchronizeAvailableFunctions",
@@ -43,30 +43,28 @@ const MODULE_EXPORTS = {
 		"initializeDeveloperEnvironment",
 		"loadWorker",
 	],
-	"@core/storage/manager": [
+	"#runtime/storage/manager": [
 		"cachedStorageData",
 		"suppressStoragePersistence",
 		"EXTERNAL_STORAGE_KEYS",
-		"ALLOWED_STORAGE_KEYS",
 		"initializeStorageConnection",
 		"saveRootValue",
 		"saveUserSetting",
 		"saveToStorage",
-		"saveAddOnStyleShiftItems",
 		"persistCachedDataToStorage",
 		"getRootValue",
 		"getUserSetting",
 		"getFromStorage",
 		"wipeAllExtensionStorage",
 	],
-	"@core/shared/dialogs": [
+	"#runtime/helpers/dialogs": [
 		"showUserConfirmationPrompt",
 		"enterTextPrompt",
 		"enterPrompt",
 		"chooseSelection",
 		"alertPrompt",
 	],
-	"@core/shared/extensionHelpers": [
+	"#runtime/helpers/extensionHelpers": [
 		"copyToClipboard",
 		"downloadFile",
 		"getFile",
@@ -83,12 +81,9 @@ const MODULE_EXPORTS = {
 		"playCelebration",
 		"stopCelebration",
 	],
-	"@core/shared/notifications": ["createNotification", "createError", "createWarning", "createSuccess"],
-	"@core/theme/manager": [
+	"#runtime/helpers/notifications": ["createNotification", "createError", "createWarning", "createSuccess"],
+	"#runtime/theme/manager": [
 		"validateOrigin",
-		"validateDomain",
-		"validateDomains",
-		"applyThemeToDomainStorage",
 		"deleteThemeFromStorage",
 		"fetchThemeFromApi",
 		"saveTheme",
@@ -100,7 +95,7 @@ const MODULE_EXPORTS = {
 		"isThemeInstalled",
 		"checkAndUpdateTheme",
 	],
-	"@settings/engine/functions": [
+	"#runtime/settings/engine/functions": [
 		"activeSettingsState",
 		"settingUpdateHandlers",
 		"deactivateSetting",
@@ -111,7 +106,7 @@ const MODULE_EXPORTS = {
 		"triggerSettingUpdate",
 		"triggerSettingsUpdateBatch",
 	],
-	"@settings/registry/items": [
+	"#runtime/settings/registry/items": [
 		"getStyleShiftItems",
 		"getAddOnItems",
 		"getBuiltInItems",
@@ -131,7 +126,7 @@ const MODULE_EXPORTS = {
 		"addCategory",
 		"removeCategory",
 	],
-	"@ui/window/windowFactory": [
+	"#ui/window/windowFactory": [
 		"createStyleShiftWindow",
 		"globalNotificationContainer",
 		"DEFAULT_ANIMATION_DURATION_MS",
@@ -144,46 +139,45 @@ const MODULE_EXPORTS = {
 		"updateAllUiComponents",
 		"showAlert",
 	],
-	"@shared/logger": ["setLoggerConfig", "logger"],
+	"#shared/logger": ["setLoggerConfig", "logger"],
 };
 
 /** Overrides for the exports the ZIP code calls; every other export is a no-op or an empty value. */
 const OVERRIDES = {
-	"@core/runtime/controller": { loadJSZip: async () => {}, saveAndRefreshAll: noop },
-	"@core/storage/manager": {
+	"#runtime/execution/controller": { loadJSZip: async () => {}, saveAndRefreshAll: noop },
+	"#runtime/storage/manager": {
 		persistCachedDataToStorage: async () => true,
-		saveAddOnStyleShiftItems: async () => true,
 		saveRootValue: async () => true,
 		saveUserSetting: async () => true,
 		suppressStoragePersistence: noop,
 		getRootValue: async () => null,
 	},
-	"@core/shared/dialogs": {
+	"#runtime/helpers/dialogs": {
 		alertPrompt: async () => {},
 		chooseSelection: async () => null,
 		enterPrompt: async () => null,
 		enterTextPrompt: async () => null,
 	},
-	"@core/shared/extensionHelpers": {
+	"#runtime/helpers/extensionHelpers": {
 		copyToClipboard: noop,
 		downloadFile: (blob, name) => downloadedFiles.push({ name, blob }),
 		getFile: async () => null,
 		getFiles: async () => [],
 	},
-	"@core/shared/notifications": {
+	"#runtime/helpers/notifications": {
 		createError: async () => ({ setTitle: noop }),
 		createNotification: async () => ({ setIcon: noop, setTitle: noop, setContent: noop, close: noop }),
 		createWarning: noop,
 	},
-	"@core/theme/manager": { applyTheme: async () => {}, saveTheme: async () => true },
-	"@settings/engine/functions": { triggerSettingsUpdateBatch: async () => {} },
-	"@settings/registry/items": { updateStyleShiftItems: async () => {} },
-	"@ui/window/windowFactory": {
+	"#runtime/theme/manager": { applyTheme: async () => {}, saveTheme: async () => true },
+	"#runtime/settings/engine/functions": { triggerSettingsUpdateBatch: async () => {} },
+	"#runtime/settings/registry/items": { updateStyleShiftItems: async () => {} },
+	"#ui/window/windowFactory": {
 		showUserConfirmation: async () => true,
 		showSelection: async () => null,
 		showUserPrompt: async () => null,
 	},
-	"@shared/logger": {},
+	"#shared/logger": {},
 };
 
 function stubExports(modulePath) {

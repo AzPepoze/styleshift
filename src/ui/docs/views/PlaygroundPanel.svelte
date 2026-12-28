@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { untrack } from "svelte";
-	import { executeScriptString } from "#runtime/execution/controller";
+	import { runSettingCode } from "#runtime/execution/userCode";
 	import Icon from "../../settings/views/base/Icon.svelte";
 	import type { Setting } from "#runtime/settings/types/styleshiftTypes";
 	import CodeEditor from "../../settings/views/base/editor/CodeEditor.svelte";
@@ -35,11 +35,7 @@
 	});
 
 	function run() {
-		executeScriptString({
-			scriptContent: playground.functionsCode,
-			shouldSanitize: true,
-			sourceIdentifier: "Playground Run",
-		});
+		void runSettingCode(playground.functionsCode, "playground");
 	}
 
 	function showNotifications() {
@@ -132,7 +128,7 @@
 		height: 100%;
 		min-height: 0;
 		gap: 10px;
-		color: var(--font-color);
+		color: var(--styleshift-font-color);
 	}
 
 	.playground-header {
@@ -147,7 +143,7 @@
 		font-weight: 700;
 		letter-spacing: 0.06em;
 		text-transform: uppercase;
-		color: var(--font-color-dim);
+		color: var(--styleshift-font-color-dim);
 	}
 
 	.playground-action,
@@ -158,20 +154,20 @@
 		height: 28px;
 		padding: 0 10px;
 		border-radius: 8px;
-		border: 1px solid var(--fg-opacity-10);
-		background: var(--fg-opacity-05);
-		color: var(--font-color);
+		border: 1px solid var(--styleshift-fg-opacity-10);
+		background: var(--styleshift-fg-opacity-05);
+		color: var(--styleshift-font-color);
 		font-size: 12px;
 		font-weight: 600;
 		cursor: pointer;
 
 		&:hover {
-			background: var(--fg-opacity-10);
+			background: var(--styleshift-fg-opacity-10);
 		}
 
 		&.primary {
-			background: color-mix(in srgb, var(--accent) 22%, transparent);
-			border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+			background: color-mix(in srgb, var(--styleshift-accent) 22%, transparent);
+			border-color: color-mix(in srgb, var(--styleshift-accent) 50%, transparent);
 		}
 	}
 
@@ -179,7 +175,7 @@
 		width: 28px;
 		padding: 0;
 		justify-content: center;
-		color: var(--font-color-dim);
+		color: var(--styleshift-font-color-dim);
 	}
 
 	.playground-notice {
@@ -188,9 +184,9 @@
 		gap: 10px;
 		padding: 10px 12px;
 		border-radius: 8px;
-		border: 1px solid color-mix(in srgb, var(--accent) 60%, transparent);
-		background: color-mix(in srgb, var(--accent) 14%, transparent);
-		color: var(--font-color);
+		border: 1px solid color-mix(in srgb, var(--styleshift-accent) 60%, transparent);
+		background: color-mix(in srgb, var(--styleshift-accent) 14%, transparent);
+		color: var(--styleshift-font-color);
 	}
 
 	.playground-notice-text {
@@ -207,7 +203,7 @@
 
 		span {
 			font-size: 12px;
-			color: var(--font-color-dim);
+			color: var(--styleshift-font-color-dim);
 		}
 	}
 
@@ -220,7 +216,7 @@
 		min-height: 160px;
 		border-radius: 8px;
 		overflow: hidden;
-		border: 1px solid var(--fg-opacity-10);
+		border: 1px solid var(--styleshift-fg-opacity-10);
 	}
 
 	.playground-output {
@@ -234,27 +230,27 @@
 		font-weight: 700;
 		letter-spacing: 0.06em;
 		text-transform: uppercase;
-		color: var(--font-color-dim);
+		color: var(--styleshift-font-color-dim);
 	}
 
 	.playground-empty {
 		margin: 0;
 		font-size: 13px;
-		color: var(--font-color-dim);
+		color: var(--styleshift-font-color-dim);
 	}
 
 	.playground-error {
 		margin: 0;
 		font-family: ui-monospace, monospace;
 		font-size: 13px;
-		color: var(--theme-error);
+		color: var(--styleshift-theme-error);
 	}
 
 	.playground-preview {
 		padding: 12px 14px;
 		border-radius: 8px;
-		border: 1px solid var(--fg-opacity-10);
-		background: var(--fg-opacity-03);
+		border: 1px solid var(--styleshift-fg-opacity-10);
+		background: var(--styleshift-fg-opacity-03);
 		pointer-events: none;
 	}
 </style>

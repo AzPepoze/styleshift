@@ -54,7 +54,7 @@
 	const collapseStyle = $derived(
 		collapsedHeight === null
 			? ""
-			: `max-height: ${collapsedHeight}px; --collapse-gap: ${collapsedGap}px; --collapse-duration: ${HIDE_DURATION_MS}ms;`,
+			: `max-height: ${collapsedHeight}px; --styleshift-collapse-gap: ${collapsedGap}px; --styleshift-collapse-duration: ${HIDE_DURATION_MS}ms;`,
 	);
 	const frameStateClass = $derived(isCollapsing ? "is-collapsing" : isExpanding ? "is-expanding" : "");
 	let previewStatus = $state("");
@@ -260,7 +260,7 @@
 									title="Edit in Quick Customize"
 									onclick={() => controller.handleQuickEdit()}
 								>
-									<Icon name="brush" size={16} color="var(--fg-opacity-100)" />
+									<Icon name="brush" size={16} color="var(--styleshift-fg-opacity-100)" />
 								</button>
 							{/if}
 
@@ -330,7 +330,7 @@
 		bottom: 5px;
 		max-width: calc(100% - 28px);
 		overflow: hidden;
-		color: var(--text-disabled);
+		color: var(--styleshift-text-disabled);
 		font-size: 10px;
 		line-height: 1.2;
 		text-overflow: ellipsis;
@@ -344,9 +344,9 @@
 	:global(.styleshift-setting-frame.is-expanding) {
 		overflow: hidden;
 		transition:
-			max-height var(--collapse-duration) ease,
-			padding var(--collapse-duration) ease,
-			margin var(--collapse-duration) ease,
+			max-height var(--styleshift-collapse-duration) ease,
+			padding var(--styleshift-collapse-duration) ease,
+			margin var(--styleshift-collapse-duration) ease,
 			opacity 0.2s ease !important;
 	}
 
@@ -354,7 +354,7 @@
 		max-height: 0 !important;
 		padding-top: 0 !important;
 		padding-bottom: 0 !important;
-		margin-bottom: calc(-1 * var(--collapse-gap, 0px)) !important;
+		margin-bottom: calc(-1 * var(--styleshift-collapse-gap, 0px)) !important;
 		opacity: 0;
 	}
 

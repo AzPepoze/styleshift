@@ -21,9 +21,9 @@
 	.styleshift-number-input {
 		width: 60px;
 		height: 24px;
-		background: var(--fg-opacity-10);
-		color: var(--font-color);
-		border: 1px solid var(--fg-opacity-20);
+		background: var(--styleshift-fg-opacity-10);
+		color: var(--styleshift-font-color);
+		border: 1px solid var(--styleshift-fg-opacity-20);
 		border-radius: 5px;
 		padding: 0 8px;
 		text-align: center;
@@ -33,8 +33,8 @@
 		outline: none;
 
 		&:focus {
-			border-color: var(--theme-0);
-			box-shadow: 0 0 5px var(--theme-0);
+			border-color: var(--styleshift-theme-0);
+			box-shadow: 0 0 5px var(--styleshift-theme-0);
 		}
 
 		&::-webkit-inner-spin-button,

@@ -59,7 +59,7 @@
 		align-items: center;
 		gap: 10px;
 		font-size: 12px;
-		color: var(--font-color-dim);
+		color: var(--styleshift-font-color-dim);
 	}
 
 	.keycaps {
@@ -73,31 +73,31 @@
 		min-width: 22px;
 		padding: 2px 6px;
 		border-radius: 6px;
-		border: 1px solid var(--fg-opacity-15);
+		border: 1px solid var(--styleshift-fg-opacity-15);
 		border-bottom-width: 2px;
-		background: var(--fg-opacity-05);
+		background: var(--styleshift-fg-opacity-05);
 		font-family: inherit;
 		font-size: 11px;
 		font-weight: 700;
 		text-align: center;
-		color: var(--font-color);
+		color: var(--styleshift-font-color);
 	}
 
 	.plus {
 		font-size: 11px;
-		color: var(--font-color-dim);
+		color: var(--styleshift-font-color-dim);
 	}
 
 	.unset {
 		font-size: 11px;
 		font-weight: 600;
-		color: var(--font-color-dim);
+		color: var(--styleshift-font-color-dim);
 		font-style: italic;
 	}
 
 	.key-label {
 		font-weight: 600;
-		color: var(--font-color);
+		color: var(--styleshift-font-color);
 	}
 
 	.flow {
@@ -110,16 +110,16 @@
 	.chip {
 		padding: 4px 10px;
 		border-radius: 999px;
-		border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
-		background: color-mix(in srgb, var(--accent) 16%, transparent);
+		border: 1px solid color-mix(in srgb, var(--styleshift-accent) 50%, transparent);
+		background: color-mix(in srgb, var(--styleshift-accent) 16%, transparent);
 		font-size: 12px;
 		font-weight: 700;
-		color: var(--font-color);
+		color: var(--styleshift-font-color);
 	}
 
 	.arrow {
 		font-size: 12px;
-		color: var(--accent);
+		color: var(--styleshift-accent);
 	}
 
 	.layout {
@@ -135,24 +135,24 @@
 		align-items: center;
 		justify-content: center;
 		border-radius: 6px;
-		border: 1px solid var(--fg-opacity-15);
-		background: var(--fg-opacity-05);
+		border: 1px solid var(--styleshift-fg-opacity-15);
+		background: var(--styleshift-fg-opacity-05);
 		font-size: 11px;
 		font-weight: 600;
-		color: var(--font-color-dim);
+		color: var(--styleshift-font-color-dim);
 
 		&.search {
 			grid-column: 1 / -1;
-			border-color: color-mix(in srgb, var(--accent) 60%, transparent);
-			color: var(--font-color);
+			border-color: color-mix(in srgb, var(--styleshift-accent) 60%, transparent);
+			color: var(--styleshift-font-color);
 		}
 
 		&.sidebar {
-			border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+			border-color: color-mix(in srgb, var(--styleshift-accent) 60%, transparent);
 		}
 
 		&.main {
-			border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+			border-color: color-mix(in srgb, var(--styleshift-accent) 60%, transparent);
 		}
 	}
 </style>

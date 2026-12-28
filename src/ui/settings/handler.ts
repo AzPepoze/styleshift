@@ -1,8 +1,12 @@
 import { logger } from "#shared/logger";
-import { refreshExtensionState } from "#runtime/index";
-import { saveItems, synchronizeAvailableFunctions } from "#runtime/execution/controller";
+import { refreshExtensionState } from "#runtime/lifecycle";
+import { saveItems } from "#runtime/execution/controller";
 import { getUserSetting, saveToStorage } from "#runtime/storage/manager";
-import { attachBehaviorToSetting, migrateSettingRuntimeState, triggerSettingUpdate } from "#runtime/settings/engine/functions";
+import {
+	attachBehaviorToSetting,
+	migrateSettingRuntimeState,
+	triggerSettingUpdate,
+} from "#runtime/settings/engine/functions";
 import { getSettingsList } from "#runtime/settings/registry/items";
 import { bumpEditRevision } from "./editRevision.svelte.ts";
 import { migrateSettingUiRegistry, refreshSettingUi } from "./settingsManager";
@@ -12,7 +16,6 @@ export async function handleLogicUpdate(callback?: Function) {
 
 	await saveItems();
 	bumpEditRevision();
-	await synchronizeAvailableFunctions();
 
 	// Avoid full UI recreation if the callback is the global refresh function
 	if (callback && callback !== refreshExtensionState) {

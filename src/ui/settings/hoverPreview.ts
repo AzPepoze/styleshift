@@ -1,4 +1,4 @@
-import { IS_IN_EXTENSION_SETTINGS_PAGE } from "#runtime/helpers/context";
+import { isInSettingsPage } from "#runtime/helpers/context";
 import type { Category, Setting } from "#runtime/settings/types/styleshiftTypes";
 
 const PREVIEW_DELAY_MS = 180;
@@ -43,7 +43,7 @@ export function createHoverPreviewConfig(
 	category: Category | undefined,
 	onStatus: (status: string) => void,
 ): HoverPreviewConfig | null {
-	if (IS_IN_EXTENSION_SETTINGS_PAGE) return null;
+	if (isInSettingsPage()) return null;
 	const selectors = resolveHoverPreviewSelectors(setting, category);
 	return selectors?.length ? { selectors, onStatus } : null;
 }

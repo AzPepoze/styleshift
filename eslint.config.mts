@@ -57,4 +57,11 @@ export default defineConfig([
 			"svelte/no-at-html-tags": "off",
 		},
 	},
+	{
+		files: ["src/**/*.{ts,svelte}"],
+		ignores: ["src/platform/**"],
+		rules: {
+			"no-restricted-globals": ["error", "chrome", "browser"],
+		},
+	},
 ]);

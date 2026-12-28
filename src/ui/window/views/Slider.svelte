@@ -88,7 +88,7 @@
 
 	.slider-track {
 		position: absolute;
-		background: var(--fg-opacity-15);
+		background: var(--styleshift-fg-opacity-15);
 		border-radius: 2px;
 		overflow: hidden;
 
@@ -104,7 +104,7 @@
 	}
 
 	.slider-progress {
-		background: var(--theme-0);
+		background: var(--styleshift-theme-0);
 		border-radius: 2px;
 		position: absolute;
 
@@ -127,7 +127,7 @@
 		height: 12px;
 		background: white;
 		border-radius: 50%;
-		box-shadow: 0 2px 4px var(--shadow-color);
+		box-shadow: 0 2px 4px var(--styleshift-shadow-color);
 		transition: transform 0.1s;
 		z-index: 2;
 

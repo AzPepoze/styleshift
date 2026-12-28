@@ -20,11 +20,11 @@
 
 <button
 	class="styleshift-icon-button styleshift-glow-hover {className}"
-	class:below-tooltip={!!tooltip}
+	class:styleshift-below-tooltip={!!tooltip}
 	onclick={onClick}
 	style={style + `min-width: ${size}px; min-height: ${size}px; padding: 10px;`}
 	type="button"
-	data-tooltip={tooltip}
+	data-styleshift-tooltip={tooltip}
 	aria-label={tooltip}
 >
 	{#if typeof icon === "string" && icon !== ""}
@@ -50,7 +50,7 @@
 		font: inherit;
 
 		&:hover {
-			background: var(--fg-opacity-10);
+			background: var(--styleshift-fg-opacity-10);
 			transform: scale(1.1);
 		}
 

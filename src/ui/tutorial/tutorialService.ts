@@ -1,3 +1,4 @@
+import { projectName } from "#runtime/names";
 import { getDocumentBody } from "#runtime/helpers/domHelpers";
 import { logger } from "#shared/logger";
 import { applyThemeToElement } from "../themes/theme";
@@ -17,7 +18,7 @@ function wait(ms: number) {
 export async function openTutorialOverlay(): Promise<void> {
 	if (activeInstance) return;
 
-	const confirmed = await showUserConfirmation("Do you want to start the tutorial?", "StyleShift Tutorial", {
+	const confirmed = await showUserConfirmation("Do you want to start the tutorial?", `${projectName} Tutorial`, {
 		confirmLabel: "Start Tutorial",
 		cancelLabel: "Cancel",
 	});

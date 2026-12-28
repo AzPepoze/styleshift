@@ -208,9 +208,9 @@
 
 <style lang="scss">
 	.styleshift-window-resizer {
-		--handle-thickness: 4px;
-		--corner-size: 64px;
-		--glow-color: var(--theme-0);
+		--styleshift-handle-thickness: 4px;
+		--styleshift-corner-size: 64px;
+		--styleshift-glow-color: var(--styleshift-theme-0);
 
 		position: absolute;
 		top: 0;
@@ -231,11 +231,11 @@
 
 		&.n,
 		&.s {
-			--edge-dir: right;
+			--styleshift-edge-dir: right;
 		}
 		&.e,
 		&.w {
-			--edge-dir: bottom;
+			--styleshift-edge-dir: bottom;
 		}
 
 		&.n,
@@ -245,43 +245,43 @@
 			&:hover,
 			&.active {
 				background: linear-gradient(
-					to var(--edge-dir),
+					to var(--styleshift-edge-dir),
 					transparent,
-					var(--glow-color) 25%,
-					var(--glow-color) 75%,
+					var(--styleshift-glow-color) 25%,
+					var(--styleshift-glow-color) 75%,
 					transparent
 				);
-				filter: drop-shadow(0 0 6px var(--glow-color));
+				filter: drop-shadow(0 0 6px var(--styleshift-glow-color));
 				opacity: 1;
 				z-index: 102;
 			}
 		}
 		&.n {
 			top: -2px;
-			left: var(--corner-size);
-			right: var(--corner-size);
-			height: var(--handle-thickness);
+			left: var(--styleshift-corner-size);
+			right: var(--styleshift-corner-size);
+			height: var(--styleshift-handle-thickness);
 			cursor: ns-resize;
 		}
 		&.s {
 			bottom: -2px;
-			left: var(--corner-size);
-			right: var(--corner-size);
-			height: var(--handle-thickness);
+			left: var(--styleshift-corner-size);
+			right: var(--styleshift-corner-size);
+			height: var(--styleshift-handle-thickness);
 			cursor: ns-resize;
 		}
 		&.e {
 			right: -2px;
-			top: var(--corner-size);
-			bottom: var(--corner-size);
-			width: var(--handle-thickness);
+			top: var(--styleshift-corner-size);
+			bottom: var(--styleshift-corner-size);
+			width: var(--styleshift-handle-thickness);
 			cursor: ew-resize;
 		}
 		&.w {
 			left: -2px;
-			top: var(--corner-size);
-			bottom: var(--corner-size);
-			width: var(--handle-thickness);
+			top: var(--styleshift-corner-size);
+			bottom: var(--styleshift-corner-size);
+			width: var(--styleshift-handle-thickness);
 			cursor: ew-resize;
 		}
 
@@ -289,8 +289,8 @@
 		&.ne,
 		&.se,
 		&.sw {
-			width: var(--corner-size);
-			height: var(--corner-size);
+			width: var(--styleshift-corner-size);
+			height: var(--styleshift-corner-size);
 			z-index: 101;
 			background: transparent;
 
@@ -298,21 +298,21 @@
 			&.active {
 				background:
 					linear-gradient(
-							to var(--corner-h-dir),
-							var(--glow-color) 35%,
-							color-mix(in srgb, var(--glow-color) 45%, transparent) 70%,
+							to var(--styleshift-corner-h-dir),
+							var(--styleshift-glow-color) 35%,
+							color-mix(in srgb, var(--styleshift-glow-color) 45%, transparent) 70%,
 							transparent
 						)
-						var(--corner-h-pos) / 100% 5px no-repeat,
+						var(--styleshift-corner-h-pos) / 100% 5px no-repeat,
 					linear-gradient(
-							to var(--corner-v-dir),
-							var(--glow-color) 35%,
-							color-mix(in srgb, var(--glow-color) 45%, transparent) 70%,
+							to var(--styleshift-corner-v-dir),
+							var(--styleshift-glow-color) 35%,
+							color-mix(in srgb, var(--styleshift-glow-color) 45%, transparent) 70%,
 							transparent
 						)
-						var(--corner-v-pos) / 5px 100% no-repeat;
+						var(--styleshift-corner-v-pos) / 5px 100% no-repeat;
 				box-shadow: none;
-				filter: drop-shadow(0 0 6px var(--glow-color));
+				filter: drop-shadow(0 0 6px var(--styleshift-glow-color));
 				opacity: 1;
 				z-index: 102;
 			}
@@ -322,40 +322,40 @@
 			top: -2px;
 			left: -2px;
 			border-top-left-radius: inherit;
-			--corner-h-dir: right;
-			--corner-h-pos: top left;
-			--corner-v-dir: bottom;
-			--corner-v-pos: top left;
+			--styleshift-corner-h-dir: right;
+			--styleshift-corner-h-pos: top left;
+			--styleshift-corner-v-dir: bottom;
+			--styleshift-corner-v-pos: top left;
 			cursor: nwse-resize;
 		}
 		&.ne {
 			top: -2px;
 			right: -2px;
 			border-top-right-radius: inherit;
-			--corner-h-dir: left;
-			--corner-h-pos: top right;
-			--corner-v-dir: bottom;
-			--corner-v-pos: top right;
+			--styleshift-corner-h-dir: left;
+			--styleshift-corner-h-pos: top right;
+			--styleshift-corner-v-dir: bottom;
+			--styleshift-corner-v-pos: top right;
 			cursor: nesw-resize;
 		}
 		&.se {
 			bottom: -2px;
 			right: -2px;
 			border-bottom-right-radius: inherit;
-			--corner-h-dir: left;
-			--corner-h-pos: bottom right;
-			--corner-v-dir: top;
-			--corner-v-pos: bottom right;
+			--styleshift-corner-h-dir: left;
+			--styleshift-corner-h-pos: bottom right;
+			--styleshift-corner-v-dir: top;
+			--styleshift-corner-v-pos: bottom right;
 			cursor: nwse-resize;
 		}
 		&.sw {
 			bottom: -2px;
 			left: -2px;
 			border-bottom-left-radius: inherit;
-			--corner-h-dir: right;
-			--corner-h-pos: bottom left;
-			--corner-v-dir: top;
-			--corner-v-pos: bottom left;
+			--styleshift-corner-h-dir: right;
+			--styleshift-corner-h-pos: bottom left;
+			--styleshift-corner-v-dir: top;
+			--styleshift-corner-v-pos: bottom left;
 			cursor: nesw-resize;
 		}
 	}

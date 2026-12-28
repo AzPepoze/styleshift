@@ -59,14 +59,14 @@
 <style lang="scss">
 	.styleshift-window-topbar {
 		height: 40px;
-		background: var(--bg-overlay-20);
+		background: var(--styleshift-bg-overlay-20);
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
 		padding: 0 10px;
 		cursor: move;
 		user-select: none;
-		border-bottom: 1px solid var(--fg-opacity-05);
+		border-bottom: 1px solid var(--styleshift-fg-opacity-05);
 		flex-shrink: 0;
 		border-top-left-radius: 12px;
 		border-top-right-radius: 12px;
@@ -87,9 +87,9 @@
 		height: 26px;
 		padding: 0 10px;
 		border-radius: 999px;
-		border: 1px solid var(--fg-opacity-10);
-		background: var(--fg-opacity-05);
-		color: var(--font-color-dim);
+		border: 1px solid var(--styleshift-fg-opacity-10);
+		background: var(--styleshift-fg-opacity-05);
+		color: var(--styleshift-font-color-dim);
 		display: flex;
 		align-items: center;
 		gap: 6px;
@@ -99,21 +99,21 @@
 		transition: all 0.2s;
 
 		&:hover {
-			background: var(--fg-opacity-10);
-			color: var(--font-color);
+			background: var(--styleshift-fg-opacity-10);
+			color: var(--styleshift-font-color);
 		}
 
 		&.on {
-			background: color-mix(in srgb, var(--accent) 22%, transparent);
-			border-color: color-mix(in srgb, var(--accent) 50%, transparent);
-			color: var(--font-color);
+			background: color-mix(in srgb, var(--styleshift-accent) 22%, transparent);
+			border-color: color-mix(in srgb, var(--styleshift-accent) 50%, transparent);
+			color: var(--styleshift-font-color);
 		}
 	}
 
 	.topbar-divider {
 		width: 1px;
 		height: 18px;
-		background: var(--fg-opacity-15);
+		background: var(--styleshift-fg-opacity-15);
 	}
 
 	.topbar-extra {
@@ -128,7 +128,7 @@
 		gap: 10px;
 		font-size: 13px;
 		font-weight: 600;
-		color: var(--fg-opacity-80);
+		color: var(--styleshift-fg-opacity-80);
 		flex: 1;
 		min-width: 0;
 
@@ -166,7 +166,12 @@
 		top: 0;
 		left: 0;
 		right: 0;
-		background: linear-gradient(to bottom, var(--bg-overlay-60), var(--bg-overlay-30), transparent);
+		background: linear-gradient(
+			to bottom,
+			var(--styleshift-bg-overlay-60),
+			var(--styleshift-bg-overlay-30),
+			transparent
+		);
 		border-bottom: none;
 	}
 </style>

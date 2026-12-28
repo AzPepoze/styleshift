@@ -1,31 +1,17 @@
-import { STORE_TARGET_SITES } from "@extensions/youtube/constants";
-import { getCurrentDomain, getCurrentUrlParameters } from "./domHelpers";
+import { getPlatform } from "../../platform/platform";
+import { names } from "../names";
 
-export const IS_FIREFOX = navigator.userAgent.toLowerCase().includes("firefox");
-
-export const EXTENSION_BASE_URL = chrome.runtime.getURL("").slice(0, -1);
-
-export const IS_IN_EXTENSION_SETTINGS_PAGE = window.location.origin === EXTENSION_BASE_URL;
-
-export const IS_SANDBOX = IS_IN_EXTENSION_SETTINGS_PAGE && getCurrentUrlParameters().sandbox === "1";
-
-/** Storage domain; the settings page reads it from the URL or uses the default site. */
-export let currentContextDomain: string;
-if (IS_IN_EXTENSION_SETTINGS_PAGE) {
-	const params = getCurrentUrlParameters();
-	currentContextDomain = params.domain || STORE_TARGET_SITES[0];
-} else {
-	currentContextDomain = getCurrentDomain();
+/** True when the page runs in Firefox (keyboard shortcut help differs there). */
+export function isFirefox(): boolean {
+	return navigator.userAgent.toLowerCase().includes("firefox");
 }
 
-/**
- * Sets the current context domain.
- *
- * @param {string} domain - The domain to set as the current context.
- *
- * @example
- * setCurrentContextDomain("youtube.com");
- */
-export function setCurrentContextDomain(domain: string) {
-	currentContextDomain = domain;
+/** True on the extension's own settings page, where the UI is shown fullscreen. */
+export function isInSettingsPage(): boolean {
+	return getPlatform().isSettingsPage;
+}
+
+/** Storage key for this project's data. Every project id has its own key. */
+export function getStorageKey(): string {
+	return names.storageKey;
 }

@@ -66,7 +66,7 @@
 		transition: background 0.2s ease;
 
 		&:hover {
-			background: var(--fg-opacity-03);
+			background: var(--styleshift-fg-opacity-03);
 		}
 
 		.toggle-side {

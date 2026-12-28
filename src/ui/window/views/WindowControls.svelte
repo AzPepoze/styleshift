@@ -39,7 +39,7 @@
 		border-radius: 6px;
 		border: none;
 		background: transparent;
-		color: var(--fg-opacity-60);
+		color: var(--styleshift-fg-opacity-60);
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -47,7 +47,7 @@
 		transition: all 0.2s;
 
 		&:hover {
-			background: var(--fg-opacity-10);
+			background: var(--styleshift-fg-opacity-10);
 			color: white;
 		}
 

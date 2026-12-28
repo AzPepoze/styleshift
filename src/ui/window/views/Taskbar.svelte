@@ -33,16 +33,16 @@
 		height: 50px;
 		max-width: calc(100vw - 40px);
 		overflow-x: auto;
-		background: var(--bg-overlay-60);
+		background: var(--styleshift-bg-overlay-60);
 		backdrop-filter: blur(10px);
-		border: 1px solid var(--fg-opacity-10);
+		border: 1px solid var(--styleshift-fg-opacity-10);
 		border-radius: 15px;
 		padding: 5px;
 		display: flex;
 		align-items: center;
 		gap: 8px;
 		z-index: 10001;
-		box-shadow: 0 10px 30px var(--shadow-color);
+		box-shadow: 0 10px 30px var(--styleshift-shadow-color);
 		pointer-events: auto;
 	}
 
@@ -55,7 +55,7 @@
 		background: transparent;
 		border: none;
 		border-radius: 10px;
-		color: var(--text-primary);
+		color: var(--styleshift-text-primary);
 		cursor: pointer;
 		transition: all 0.2s;
 		pointer-events: auto;
@@ -63,7 +63,7 @@
 		flex-shrink: 0;
 
 		&:hover {
-			background: var(--fg-opacity-10);
+			background: var(--styleshift-fg-opacity-10);
 		}
 
 		img {

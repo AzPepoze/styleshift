@@ -1,5 +1,4 @@
 node_modules
-out
 dist
 .vscode
 package-lock.json
@@ -9,3 +8,7 @@ bun.lockb
 *.jpg
 *.zip
 .svelte-check
+out
+README.md
+.github
+**/out

@@ -87,7 +87,7 @@
 		text-wrap: wrap;
 		font-size: 17px;
 		white-space: break-spaces;
-		color: var(--font-color);
+		color: var(--styleshift-font-color);
 
 		&.no-description {
 			justify-content: center;
@@ -102,7 +102,7 @@
 		gap: 7px;
 
 		:global(.styleshift-description-icon) {
-			filter: var(--icon-filter);
+			filter: var(--styleshift-icon-filter);
 		}
 	}
 
@@ -117,7 +117,7 @@
 		border: 0;
 		border-radius: 3px;
 		background: transparent;
-		color: var(--text-disabled);
+		color: var(--styleshift-text-disabled);
 		opacity: 0.7;
 		cursor: pointer;
 		pointer-events: auto;

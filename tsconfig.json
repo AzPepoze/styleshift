@@ -9,28 +9,14 @@
 		"skipLibCheck": true,
 		"forceConsistentCasingInFileNames": true,
 		"rootDir": ".",
-		"types": [
-			"chrome",
-			"node"
-		],
-		"lib": [
-			"es2022",
-			"dom"
-		],
+		"types": ["chrome", "node", "bun"],
+		"lib": ["es2022", "dom"],
 		"verbatimModuleSyntax": true,
 		"strictNullChecks": false,
 		"noImplicitAny": false,
 		"noEmit": true,
 		"allowImportingTsExtensions": true
 	},
-	"include": [
-		"src/**/*.ts",
-		"src/**/*.svelte",
-		"src/**/*.svelte.ts",
-		"cli/**/*.ts",
-		"eslint.config.mts"
-	],
-	"exclude": [
-		"node_modules"
-	]
+	"include": ["src/**/*.ts", "src/**/*.svelte", "src/**/*.svelte.ts", "cli/**/*.ts", "eslint.config.mts"],
+	"exclude": ["node_modules"]
 }

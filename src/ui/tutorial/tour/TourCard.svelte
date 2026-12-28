@@ -89,7 +89,7 @@
 				</p>
 			{:else if step.try === "customize"}
 				<p class="step-text">
-					Hover over parts of YouTube to inspect them, and click one to edit. When you're done trying, click
+					Hover over parts of the page to inspect them, and click one to edit. When you're done trying, click
 					<strong>Done trial</strong> or <strong>Next</strong>.
 				</p>
 			{/if}
@@ -153,12 +153,17 @@
 			<Button
 				size="footer"
 				variant="ghost"
-				setting={{ type: "button", name: "Done trial", color: "var(--fg-opacity-20)", clickFunction: onStopTrial }}
+				setting={{
+					type: "button",
+					name: "Done trial",
+					color: "var(--styleshift-fg-opacity-20)",
+					clickFunction: onStopTrial,
+				}}
 			/>
 			<Button
 				size="footer"
 				variant="primary"
-				setting={{ type: "button", name: "Next", color: "var(--theme-0)", clickFunction: onNext }}
+				setting={{ type: "button", name: "Next", color: "var(--styleshift-theme-0)", clickFunction: onNext }}
 			/>
 		</footer>
 	{:else if step.choice}
@@ -167,7 +172,7 @@
 				size="footer"
 				variant="ghost"
 				disabled={isFirstStep}
-				setting={{ type: "button", name: "Back", color: "var(--fg-opacity-20)", clickFunction: onBack }}
+				setting={{ type: "button", name: "Back", color: "var(--styleshift-fg-opacity-20)", clickFunction: onBack }}
 			/>
 			<Button
 				size="footer"
@@ -175,7 +180,7 @@
 				setting={{
 					type: "button",
 					name: step.choice.declineLabel,
-					color: "var(--fg-opacity-20)",
+					color: "var(--styleshift-fg-opacity-20)",
 					clickFunction: () => onChoice(false),
 				}}
 			/>
@@ -185,7 +190,7 @@
 				setting={{
 					type: "button",
 					name: step.choice.acceptLabel,
-					color: "var(--theme-0)",
+					color: "var(--styleshift-theme-0)",
 					clickFunction: () => onChoice(true),
 				}}
 			/>
@@ -196,7 +201,7 @@
 				size="footer"
 				variant="ghost"
 				disabled={isFirstStep}
-				setting={{ type: "button", name: "Back", color: "var(--fg-opacity-20)", clickFunction: onBack }}
+				setting={{ type: "button", name: "Back", color: "var(--styleshift-fg-opacity-20)", clickFunction: onBack }}
 			/>
 
 			<div
@@ -217,7 +222,7 @@
 				setting={{
 					type: "button",
 					name: isLastStep ? "Done" : "Next",
-					color: "var(--theme-0)",
+					color: "var(--styleshift-theme-0)",
 					clickFunction: onNext,
 				}}
 			/>
@@ -232,11 +237,11 @@
 		width: 380px;
 		max-width: calc(100vw - 32px);
 		border-radius: 14px;
-		border: 1px solid var(--border-subtle);
-		background: var(--window-bg);
-		backdrop-filter: var(--window-blur) var(--window-saturate);
-		-webkit-backdrop-filter: var(--window-blur) var(--window-saturate);
-		box-shadow: 0 16px 48px var(--shadow-color);
+		border: 1px solid var(--styleshift-border-subtle);
+		background: var(--styleshift-window-bg);
+		backdrop-filter: var(--styleshift-window-blur) var(--styleshift-window-saturate);
+		-webkit-backdrop-filter: var(--styleshift-window-blur) var(--styleshift-window-saturate);
+		box-shadow: 0 16px 48px var(--styleshift-shadow-color);
 		display: flex;
 		flex-direction: column;
 		gap: 12px;
@@ -263,7 +268,7 @@
 
 		&.trial-mode {
 			width: 340px;
-			box-shadow: 0 12px 36px var(--shadow-color);
+			box-shadow: 0 12px 36px var(--styleshift-shadow-color);
 		}
 	}
 
@@ -283,24 +288,24 @@
 	.step-tier {
 		padding: 2px 8px;
 		border-radius: 999px;
-		background: color-mix(in srgb, var(--accent) 22%, transparent);
-		border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+		background: color-mix(in srgb, var(--styleshift-accent) 22%, transparent);
+		border: 1px solid color-mix(in srgb, var(--styleshift-accent) 45%, transparent);
 		font-size: 11px;
 		font-weight: 700;
 		letter-spacing: 0.04em;
 		text-transform: uppercase;
-		color: var(--font-color);
+		color: var(--styleshift-font-color);
 
 		&.trial {
-			background: color-mix(in srgb, var(--accent) 35%, transparent);
-			border-color: var(--accent);
+			background: color-mix(in srgb, var(--styleshift-accent) 35%, transparent);
+			border-color: var(--styleshift-accent);
 		}
 	}
 
 	.step-count {
 		font-size: 12px;
 		font-weight: 600;
-		color: var(--font-color-dim);
+		color: var(--styleshift-font-color-dim);
 	}
 
 	.card-close {
@@ -312,15 +317,15 @@
 		border: none;
 		border-radius: 8px;
 		background: transparent;
-		color: var(--font-color-dim);
+		color: var(--styleshift-font-color-dim);
 		cursor: pointer;
 		transition:
 			background 150ms ease,
 			color 150ms ease;
 
 		&:hover {
-			background: var(--fg-opacity-10);
-			color: var(--font-color);
+			background: var(--styleshift-fg-opacity-10);
+			color: var(--styleshift-font-color);
 		}
 	}
 
@@ -334,7 +339,7 @@
 		margin: 0;
 		font-size: 17px;
 		font-weight: 700;
-		color: var(--font-color);
+		color: var(--styleshift-font-color);
 		line-height: 1.3;
 	}
 
@@ -342,7 +347,7 @@
 		margin: 0;
 		font-size: 13px;
 		line-height: 1.5;
-		color: var(--font-color-dim);
+		color: var(--styleshift-font-color-dim);
 	}
 
 	.step-bullets {
@@ -353,7 +358,7 @@
 		flex-direction: column;
 		gap: 4px;
 		font-size: 12px;
-		color: var(--font-color-dim);
+		color: var(--styleshift-font-color-dim);
 
 		li {
 			position: relative;
@@ -367,7 +372,7 @@
 				width: 5px;
 				height: 5px;
 				border-radius: 50%;
-				background: var(--accent);
+				background: var(--styleshift-accent);
 			}
 		}
 	}
@@ -378,20 +383,20 @@
 		gap: 8px;
 		padding: 8px 10px;
 		border-radius: 8px;
-		border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
-		background: color-mix(in srgb, var(--accent) 12%, transparent);
+		border: 1px solid color-mix(in srgb, var(--styleshift-accent) 50%, transparent);
+		background: color-mix(in srgb, var(--styleshift-accent) 12%, transparent);
 		font-size: 12px;
 		font-weight: 600;
-		color: var(--font-color);
+		color: var(--styleshift-font-color);
 	}
 
 	.notice-btn {
 		margin-left: auto;
 		padding: 4px 10px;
 		border-radius: 999px;
-		border: 1px solid var(--accent);
-		background: var(--accent);
-		color: var(--fg-opacity-100);
+		border: 1px solid var(--styleshift-accent);
+		background: var(--styleshift-accent);
+		color: var(--styleshift-fg-opacity-100);
 		font-size: 11px;
 		font-weight: 700;
 		cursor: pointer;
@@ -427,29 +432,29 @@
 		}
 
 		&.show-btn {
-			background: color-mix(in srgb, var(--accent) 22%, transparent);
-			border-color: color-mix(in srgb, var(--accent) 50%, transparent);
-			color: var(--font-color);
+			background: color-mix(in srgb, var(--styleshift-accent) 22%, transparent);
+			border-color: color-mix(in srgb, var(--styleshift-accent) 50%, transparent);
+			color: var(--styleshift-font-color);
 
 			&:hover {
-				background: color-mix(in srgb, var(--accent) 35%, transparent);
+				background: color-mix(in srgb, var(--styleshift-accent) 35%, transparent);
 			}
 		}
 
 		&.secondary-btn {
-			background: var(--fg-opacity-05);
-			border-color: var(--fg-opacity-15);
-			color: var(--font-color);
+			background: var(--styleshift-fg-opacity-05);
+			border-color: var(--styleshift-fg-opacity-15);
+			color: var(--styleshift-font-color);
 
 			&:hover {
-				background: var(--fg-opacity-10);
+				background: var(--styleshift-fg-opacity-10);
 			}
 		}
 
 		&.try-btn {
-			background: var(--accent);
-			border-color: var(--accent);
-			color: var(--fg-opacity-100);
+			background: var(--styleshift-accent);
+			border-color: var(--styleshift-accent);
+			color: var(--styleshift-fg-opacity-100);
 
 			&:hover {
 				filter: brightness(1.1);
@@ -463,7 +468,7 @@
 		justify-content: space-between;
 		gap: 8px;
 		padding-top: 6px;
-		border-top: 1px solid var(--border-subtle);
+		border-top: 1px solid var(--styleshift-border-subtle);
 
 		&.trial-footer {
 			justify-content: flex-end;
@@ -474,14 +479,14 @@
 		flex: 1;
 		height: 6px;
 		border-radius: 999px;
-		background: var(--fg-opacity-15);
+		background: var(--styleshift-fg-opacity-15);
 		overflow: hidden;
 	}
 
 	.progress-fill {
 		height: 100%;
 		border-radius: inherit;
-		background: var(--accent);
+		background: var(--styleshift-accent);
 		transition: width 220ms cubic-bezier(0.2, 0, 0, 1);
 	}
 </style>

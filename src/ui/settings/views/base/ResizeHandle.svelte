@@ -68,7 +68,7 @@
 
 		&:hover,
 		&:active {
-			background: var(--fg-opacity-20);
+			background: var(--styleshift-fg-opacity-20);
 		}
 
 		&.pos-right,

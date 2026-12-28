@@ -99,7 +99,7 @@ export async function showThemeManager(tab: "installed" | "store" = "installed",
 }
 
 /**
- * Starts a non-persistent live preview mode on YouTube with a bottom cancel/keep bar.
+ * Starts a non-persistent live preview mode on the page with a bottom cancel/keep bar.
  */
 export async function startLivePreviewMode(theme: Theme, isStoreItem = false, closeCurrentWindow?: () => void) {
 	const backupSettings = JSON.parse(JSON.stringify((await getRootValue("currentSettings")) || {}));
@@ -154,9 +154,9 @@ export async function startLivePreviewMode(theme: Theme, isStoreItem = false, cl
 			await applying;
 			for (const window of hiddenWindows) window.classList.remove("minimized");
 			if (isStoreItem && theme.themeId) {
-				await saveThemeManager(themeName, theme, "EXTENSION", theme.themeId);
+				await saveThemeManager(themeName, theme, theme.themeId);
 			}
-			await applyThemeManager(theme.themeId || "custom", themeName, "EXTENSION");
+			await applyThemeManager(theme.themeId || "custom", themeName);
 		} finally {
 			setLivePreviewActive(false);
 		}

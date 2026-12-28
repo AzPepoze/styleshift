@@ -5,7 +5,7 @@ test("celebration options fall back to the cannon tutorial-end copy", () => {
 	expect(resolveCelebrationOptions()).toEqual({
 		accent: "#8b7cf6",
 		title: "You're all set!",
-		message: "Have fun making YouTube yours.",
+		message: "Have fun.",
 		yayLabel: "Yay!",
 		mode: "cannons",
 	});

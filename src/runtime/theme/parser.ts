@@ -66,9 +66,7 @@ export function normalizeStoreThemePayload(data: any, fallbackId = ""): Theme {
 
 	const rawSettings = data?.settings;
 	let currentSettings: Record<string, unknown> | undefined;
-	let addOnStyleShiftItems: Theme["addOnStyleShiftItems"] = Array.isArray(data?.addOnStyleShiftItems)
-		? data.addOnStyleShiftItems
-		: undefined;
+	let addOnItems: Theme["addOnItems"] = Array.isArray(data?.addOnItems) ? data.addOnItems : undefined;
 
 	if (rawSettings && typeof rawSettings === "object" && !Array.isArray(rawSettings)) {
 		if (
@@ -78,8 +76,8 @@ export function normalizeStoreThemePayload(data: any, fallbackId = ""): Theme {
 			!Array.isArray(rawSettings.currentSettings)
 		) {
 			currentSettings = rawSettings.currentSettings as Record<string, unknown>;
-			if (Array.isArray(rawSettings.addOnStyleShiftItems)) {
-				addOnStyleShiftItems = rawSettings.addOnStyleShiftItems;
+			if (Array.isArray(rawSettings.addOnItems)) {
+				addOnItems = rawSettings.addOnItems;
 			}
 		} else {
 			currentSettings = rawSettings as Record<string, unknown>;
@@ -107,7 +105,7 @@ export function normalizeStoreThemePayload(data: any, fallbackId = ""): Theme {
 		themeId,
 		themeName,
 		currentSettings: currentSettings as Theme["currentSettings"],
-		addOnStyleShiftItems,
+		addOnItems,
 		images,
 		coverImage,
 		ownerId,

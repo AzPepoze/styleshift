@@ -110,7 +110,7 @@
 	{title}
 	style:justify-content={justifyContent}
 	style:transform="scale({scale})"
-	style:--btn-color={color}
+	style:--styleshift-btn-color={color}
 	{style}
 	onclick={handleClick}
 	onkeydown={handleKeyDown}
@@ -158,9 +158,17 @@
 
 <style lang="scss">
 	.styleshift-button {
-		--btn-color-top: color-mix(in srgb, color-mix(in srgb, var(--btn-color) 85%, white) 50%, transparent);
-		--btn-color-bottom: color-mix(in srgb, color-mix(in srgb, var(--btn-color) 90%, white) 10%, transparent);
-		--btn-border-color: color-mix(in srgb, var(--btn-color) 40%, white);
+		--styleshift-btn-color-top: color-mix(
+			in srgb,
+			color-mix(in srgb, var(--styleshift-btn-color) 85%, white) 50%,
+			transparent
+		);
+		--styleshift-btn-color-bottom: color-mix(
+			in srgb,
+			color-mix(in srgb, var(--styleshift-btn-color) 90%, white) 10%,
+			transparent
+		);
+		--styleshift-btn-border-color: color-mix(in srgb, var(--styleshift-btn-color) 40%, white);
 
 		display: flex;
 		align-items: center;
@@ -175,10 +183,14 @@
 		position: relative;
 		box-sizing: border-box;
 
-		background-image: radial-gradient(at center top, var(--btn-color-top), var(--btn-color-bottom));
+		background-image: radial-gradient(
+			at center top,
+			var(--styleshift-btn-color-top),
+			var(--styleshift-btn-color-bottom)
+		);
 
-		border: 1px solid var(--btn-border-color);
-		color: var(--btn-border-color);
+		border: 1px solid var(--styleshift-btn-border-color);
+		color: var(--styleshift-btn-border-color);
 	}
 
 	.styleshift-button-body {
@@ -190,7 +202,7 @@
 
 	/* Light theme uses dark text, since its gradients are pale. */
 	:global(.styleshift-main[data-theme="light"]) .styleshift-button {
-		color: var(--font-color);
+		color: var(--styleshift-font-color);
 	}
 
 	:global(.styleshift-icon.styleshift-button-icon) {
@@ -283,13 +295,13 @@
 	}
 
 	.variant-subtle {
-		background: var(--fg-opacity-05);
-		border-color: var(--fg-opacity-10);
-		color: var(--fg-opacity-70);
+		background: var(--styleshift-fg-opacity-05);
+		border-color: var(--styleshift-fg-opacity-10);
+		color: var(--styleshift-fg-opacity-70);
 
 		&:hover {
-			background: var(--fg-opacity-10);
-			color: var(--font-color);
+			background: var(--styleshift-fg-opacity-10);
+			color: var(--styleshift-font-color);
 			filter: none;
 		}
 	}
@@ -297,22 +309,22 @@
 	.variant-ghost {
 		background: transparent;
 		border-color: transparent;
-		color: var(--fg-opacity-50);
+		color: var(--styleshift-fg-opacity-50);
 
 		&:hover {
-			background: var(--fg-opacity-05);
-			color: var(--font-color);
+			background: var(--styleshift-fg-opacity-05);
+			color: var(--styleshift-font-color);
 			filter: none;
 		}
 	}
 
 	.styleshift-button.variant-primary {
-		background: var(--theme-0);
-		border-color: var(--theme-0);
+		background: var(--styleshift-theme-0);
+		border-color: var(--styleshift-theme-0);
 		color: #fff;
 
 		&:not(.is-disabled):hover {
-			background: var(--theme-0-light);
+			background: var(--styleshift-theme-0-light);
 			filter: none;
 		}
 	}
@@ -346,7 +358,7 @@
 
 		&.variant-subtle:not(.is-disabled):hover,
 		&.variant-ghost:not(.is-disabled):hover {
-			background: var(--fg-opacity-08);
+			background: var(--styleshift-fg-opacity-08);
 		}
 	}
 
@@ -363,21 +375,21 @@
 
 		&:hover {
 			opacity: 1;
-			background: var(--surface-hover);
+			background: var(--styleshift-surface-hover);
 		}
 	}
 
 	.styleshift-tooltip {
 		position: absolute;
 		top: 50%;
-		background: var(--bg-main);
-		border: 1px solid var(--border-subtle);
+		background: var(--styleshift-bg-main);
+		border: 1px solid var(--styleshift-border-subtle);
 		padding: 8px 12px;
 		border-radius: 8px;
 		font-size: 12px;
-		color: var(--text-primary);
+		color: var(--styleshift-text-primary);
 		width: 200px;
-		box-shadow: 0 4px 15px var(--shadow-strong);
+		box-shadow: 0 4px 15px var(--styleshift-shadow-strong);
 		z-index: 100;
 		pointer-events: none;
 		animation: tooltipFadeIn 180ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -404,12 +416,12 @@
 
 		&.tooltip-left::after {
 			left: 100%;
-			border-left-color: var(--bg-main);
+			border-left-color: var(--styleshift-bg-main);
 		}
 
 		&.tooltip-right::after {
 			right: 100%;
-			border-right-color: var(--bg-main);
+			border-right-color: var(--styleshift-bg-main);
 		}
 	}
 

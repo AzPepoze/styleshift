@@ -1,4 +1,5 @@
 import { logger } from "#shared/logger";
+import { getPlatform } from "#platform/platform";
 
 /** Command names from `src/entrypoints/manifest.json`. */
 export const SHORTCUT_COMMANDS = ["toggle_enable", "toggle_settings", "toggle_customize", "toggle_dev_mode"] as const;
@@ -14,7 +15,7 @@ export async function loadShortcuts(): Promise<ShortcutMap> {
 		toggle_dev_mode: undefined,
 	};
 	try {
-		const response = await chrome.runtime.sendMessage({ Command: "getCommands" });
+		const response = await getPlatform().send<unknown>("getCommands");
 		if (!Array.isArray(response)) return shortcuts;
 		for (const command of response) {
 			if (isShortcutCommand(command.name) && command.shortcut) {

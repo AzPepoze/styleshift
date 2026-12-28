@@ -28,8 +28,8 @@
 		flex-direction: column;
 		gap: 16px;
 		padding-bottom: 32px;
-		border-bottom: 1px solid var(--fg-opacity-10);
-		color: var(--font-color);
+		border-bottom: 1px solid var(--styleshift-fg-opacity-10);
+		color: var(--styleshift-font-color);
 
 		&:last-child {
 			border-bottom: none;
@@ -38,10 +38,10 @@
 		:global(.doc-sub) {
 			margin: 8px 0 0;
 			padding-left: 10px;
-			border-left: 3px solid var(--accent);
+			border-left: 3px solid var(--styleshift-accent);
 			font-size: 15px;
 			font-weight: 800;
-			color: var(--font-color);
+			color: var(--styleshift-font-color);
 			text-transform: uppercase;
 			letter-spacing: 0.08em;
 		}
@@ -49,21 +49,21 @@
 		:global(.doc-hint) {
 			margin: 0;
 			font-size: 13px;
-			color: var(--font-color-dim);
+			color: var(--styleshift-font-color-dim);
 		}
 
 		:global(.doc-summary) {
 			margin: 0;
 			font-size: 15px;
 			line-height: 1.6;
-			color: var(--font-color-dim);
+			color: var(--styleshift-font-color-dim);
 		}
 
 		:global(.doc-preview) {
 			padding: 12px 14px;
 			border-radius: 8px;
-			border: 1px solid var(--fg-opacity-10);
-			background: var(--fg-opacity-03);
+			border: 1px solid var(--styleshift-fg-opacity-10);
+			background: var(--styleshift-fg-opacity-03);
 			pointer-events: none;
 		}
 	}
@@ -80,15 +80,15 @@
 		font-family: ui-monospace, monospace;
 		font-size: 22px;
 		font-weight: 700;
-		color: var(--font-color);
+		color: var(--styleshift-font-color);
 	}
 
 	.doc-entry-tag {
 		padding: 2px 8px;
 		border-radius: 6px;
-		background: var(--theme-0-15);
-		border: 1px solid var(--theme-0-30);
-		color: var(--theme-0-text);
+		background: var(--styleshift-theme-0-15);
+		border: 1px solid var(--styleshift-theme-0-30);
+		color: var(--styleshift-theme-0-text);
 		font-size: 12px;
 		white-space: nowrap;
 	}

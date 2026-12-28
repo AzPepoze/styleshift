@@ -1,3 +1,4 @@
+import { projectName } from "../names";
 import { mount, unmount } from "svelte";
 
 import { logger } from "#shared/logger";
@@ -20,7 +21,7 @@ import { globalNotificationContainer, playUiAnimation } from "#ui/window/windowF
 export async function createNotification({
 	icon = null,
 	iconColor = "",
-	title = "StyleShift",
+	title = projectName,
 	content = "",
 	timeout = 3000,
 	variant = "info",
@@ -117,7 +118,7 @@ export async function createError(content: any) {
 	return await createNotification({
 		icon: "error",
 		iconColor: "#f44336",
-		title: "StyleShift Error",
+		title: `${projectName} Error`,
 		content: typeof content === "object" ? content.message : String(content),
 		timeout: 10000,
 		variant: "error",
@@ -131,14 +132,14 @@ export async function createError(content: any) {
  * @returns {Promise<object>} Handle: setIcon, setIconColor, setContent, setTitle, close.
  *
  * @example
- * await createWarning("This theme needs YouTube's dark mode.");
+ * await createWarning("This theme needs a feature that is turned off.");
  * // result: an orange warning toast
  */
 export async function createWarning(content: string) {
 	return await createNotification({
 		icon: "warning",
 		iconColor: "#ff9800",
-		title: "StyleShift Warning",
+		title: `${projectName} Warning`,
 		content: content,
 		timeout: 5000,
 		variant: "warning",
@@ -159,7 +160,7 @@ export async function createSuccess(content: string) {
 	return await createNotification({
 		icon: "check_circle",
 		iconColor: "#4caf50",
-		title: "StyleShift",
+		title: projectName,
 		content: content,
 		timeout: 3000,
 		variant: "success",

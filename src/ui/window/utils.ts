@@ -1,3 +1,4 @@
+import { getPlatform } from "#platform/platform";
 import { type CategoryNameWithIcon } from "#runtime/settings/types/styleshiftTypes";
 
 /**
@@ -17,7 +18,7 @@ export function getAssetUrl(path: string): string {
 
 	for (const [prefix, replacement] of Object.entries(shortcuts)) {
 		if (cleanPath === prefix || cleanPath.startsWith(prefix)) {
-			return chrome.runtime.getURL(cleanPath.replace(prefix, replacement));
+			return getPlatform().assetUrl(cleanPath.replace(prefix, replacement));
 		}
 	}
 
@@ -28,7 +29,7 @@ export function getAssetUrl(path: string): string {
 		cleanPath = "assets/" + cleanPath;
 	}
 
-	return chrome.runtime.getURL(cleanPath);
+	return getPlatform().assetUrl(cleanPath);
 }
 
 /**

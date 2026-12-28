@@ -1,3 +1,4 @@
+import { projectName } from "#runtime/names";
 import { createUniqueId } from "#runtime/helpers/utilities";
 import { waitDocumentLoaded } from "#runtime/helpers/domHelpers";
 import { getStyleShiftItems } from "#runtime/settings/registry/items";
@@ -184,8 +185,7 @@ function addHighlight(targetElement: HTMLElement, selectorValue: Category) {
 	highlighter.style.borderColor = `${color},0.8)`;
 
 	const isBodyBackground = targetElement === document.body && categorySelector(selectorValue) === "body";
-	const getBoundsElement = () =>
-		isBodyBackground ? (document.querySelector<HTMLElement>("ytd-app") ?? targetElement) : targetElement;
+	const getBoundsElement = () => (isBodyBackground ? document.body : targetElement);
 
 	function updateBounds() {
 		const rect = getBoundsElement().getBoundingClientRect();
@@ -340,7 +340,7 @@ export async function startHighlighter() {
 		if (
 			selectorFound.length >= 1000 &&
 			!(await showUserConfirmation(
-				`StyleShift : I found ${selectorFound.length} elements on selector "${selector}"\n\nAre you wish to continue??`,
+				`${projectName} : I found ${selectorFound.length} elements on selector "${selector}"\n\nAre you wish to continue??`,
 			))
 		) {
 			ignoredSelectors.add(selector);

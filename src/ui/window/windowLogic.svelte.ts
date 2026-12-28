@@ -182,7 +182,7 @@ export class WindowLogic {
 	}
 
 	private getWindowElement() {
-		return document.querySelector(`[data-window-id="${this.windowId}"]`) as HTMLElement | null;
+		return document.querySelector(`[data-styleshift-window-id="${this.windowId}"]`) as HTMLElement | null;
 	}
 
 	private zoneAt(e: MouseEvent) {

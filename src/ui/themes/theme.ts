@@ -6,7 +6,7 @@ import { getFromStorage } from "#runtime/storage/manager";
  * so it still applies after the extension stylesheet is hidden.
  */
 function setBlurAmount(element: HTMLElement, amount: number) {
-	element.style.setProperty("--setting-bg-blur-amount", `${amount}px`);
+	element.style.setProperty("--styleshift-setting-bg-blur-amount", `${amount}px`);
 }
 
 export async function applyThemeToElement(element: HTMLElement) {

@@ -19,7 +19,7 @@ export interface ResolvedCelebrationOptions {
 const DEFAULT_CELEBRATION_OPTIONS: ResolvedCelebrationOptions = {
 	accent: "#8b7cf6",
 	title: "You're all set!",
-	message: "Have fun making YouTube yours.",
+	message: "Have fun.",
 	yayLabel: "Yay!",
 	mode: "cannons",
 };

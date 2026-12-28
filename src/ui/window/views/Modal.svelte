@@ -33,7 +33,7 @@
 			await applyThemeToElement(el);
 			if (cancelled) return;
 
-			const amount = parseFloat(getComputedStyle(el).getPropertyValue("--modal-blur")) || 0;
+			const amount = parseFloat(getComputedStyle(el).getPropertyValue("--styleshift-modal-blur")) || 0;
 			// A fullscreen window already blurs the page behind it, so a second full-viewport
 			// blur would only cost frames without changing what you see.
 			backdropBlur = amount > 0 && !document.querySelector(".styleshift-window-container.fullscreen");
@@ -92,9 +92,9 @@
 	.styleshift-modal-backdrop {
 		position: absolute;
 		inset: 0;
-		background: var(--bg-overlay-20);
-		backdrop-filter: blur(var(--modal-blur));
-		-webkit-backdrop-filter: blur(var(--modal-blur));
+		background: var(--styleshift-bg-overlay-20);
+		backdrop-filter: blur(var(--styleshift-modal-blur));
+		-webkit-backdrop-filter: blur(var(--styleshift-modal-blur));
 		will-change: opacity;
 
 		&.no-blur {
@@ -106,16 +106,16 @@
 	.styleshift-modal-content {
 		position: relative;
 		z-index: 1;
-		background: var(--window-bg);
-		backdrop-filter: var(--window-blur);
-		-webkit-backdrop-filter: var(--window-blur);
-		border: 1px solid var(--fg-opacity-10);
+		background: var(--styleshift-window-bg);
+		backdrop-filter: var(--styleshift-window-blur);
+		-webkit-backdrop-filter: var(--styleshift-window-blur);
+		border: 1px solid var(--styleshift-fg-opacity-10);
 		border-radius: 25px;
 		padding: 30px;
 		display: flex;
 		flex-direction: column;
 		gap: 20px;
-		box-shadow: 0 20px 50px var(--shadow-color);
+		box-shadow: 0 20px 50px var(--styleshift-shadow-color);
 		overflow: visible;
 	}
 </style>

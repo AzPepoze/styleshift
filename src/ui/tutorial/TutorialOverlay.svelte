@@ -20,7 +20,8 @@
 		toTargetRect,
 		TRIAL_DOCK_STYLE,
 	} from "./tour/tourPosition";
-	import { TUTORIAL_STEPS, hasSpotlight, needsDeveloperMode, requiresSettingsPanel } from "./tutorialSteps";
+	import { getTutorialSteps, hasSpotlight, needsDeveloperMode, requiresSettingsPanel } from "./tutorialSteps";
+	const TUTORIAL_STEPS = getTutorialSteps();
 	import { isThemeManagerOpen } from "../themes/themeManagerService";
 	import { markTutorialSeen } from "./tutorialStorage";
 	import type { ShortcutMap } from "./tutorialShortcuts";
@@ -331,7 +332,7 @@
 	});
 </script>
 
-<div class="tutorial-tour-container" style="--accent: {currentStep.accent}">
+<div class="tutorial-tour-container" style="--styleshift-accent: {currentStep.accent}">
 	<TourSpotlight visible={isSpotlightVisible} style={spotlightStyle} closing={isClosing} />
 
 	<TourCard
@@ -367,7 +368,7 @@
 		inset: 0;
 		z-index: 15000;
 		pointer-events: none;
-		color: var(--font-color);
+		color: var(--styleshift-font-color);
 	}
 
 	/* While the tour runs, keep hover-revealed tour targets opaque so

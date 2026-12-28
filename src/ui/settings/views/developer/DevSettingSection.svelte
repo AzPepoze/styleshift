@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { executeScriptString } from "#runtime/execution/controller";
+	import { runSettingCode } from "#runtime/execution/userCode";
 	import { openApiReference } from "../../../docs/apiReferenceService";
 	import CapsuleTabs from "../../../window/views/CapsuleTabs.svelte";
 	import { untrack } from "svelte";
@@ -54,11 +54,7 @@
 		const property = runType + activeExt;
 		const script = setting[property];
 		if (script) {
-			executeScriptString({
-				scriptContent: script,
-				shouldSanitize: true,
-				sourceIdentifier: `Manual Run: ${property}`,
-			});
+			void runSettingCode(script, setting.id);
 		}
 	}
 
@@ -148,7 +144,7 @@
 						}}
 						iconSize={14}
 						fontSize={12}
-						style="padding: 6px 14px; border-radius: 8px; white-space: nowrap; background: var(--theme-0); border-color: var(--theme-0); color: #fff;"
+						style="padding: 6px 14px; border-radius: 8px; white-space: nowrap; background: var(--styleshift-theme-0); border-color: var(--styleshift-theme-0); color: #fff;"
 					/>
 				{/if}
 			</div>
@@ -197,7 +193,7 @@
 	.section-title {
 		font-size: 14px;
 		font-weight: 600;
-		color: var(--font-color);
+		color: var(--styleshift-font-color);
 	}
 
 	.section-actions {
@@ -217,13 +213,13 @@
 	.section-lang-hint {
 		font-family: "Fira Code", monospace;
 		font-size: 12px;
-		color: var(--font-color-dim);
+		color: var(--styleshift-font-color-dim);
 	}
 
 	.section-hint {
 		margin: 0 0 8px;
 		font-size: 12px;
-		color: var(--font-color-dim);
+		color: var(--styleshift-font-color-dim);
 	}
 
 	.section-editor-area {
@@ -244,13 +240,13 @@
 			flex: 1;
 			display: flex;
 			flex-direction: column;
-			border: 1px solid var(--border-color) !important;
-			background: var(--bg-input) !important;
+			border: 1px solid var(--styleshift-border-color) !important;
+			background: var(--styleshift-bg-input) !important;
 			border-radius: 8px !important;
 			margin-top: 0 !important;
 
 			&:focus-within {
-				border-color: var(--fg-opacity-20) !important;
+				border-color: var(--styleshift-fg-opacity-20) !important;
 			}
 		}
 	}

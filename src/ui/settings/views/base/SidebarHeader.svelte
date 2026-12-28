@@ -29,21 +29,21 @@
 	.styleshift-sidebar-header {
 		padding: 12px 10px 8px;
 		font-size: 14px;
-		color: var(--text-muted);
+		color: var(--styleshift-text-muted);
 		text-transform: uppercase;
 		letter-spacing: 1px;
 		font-weight: 700;
 		margin-bottom: 4px;
-		border-top: 2px solid var(--fg-opacity-10);
+		border-top: 2px solid var(--styleshift-fg-opacity-10);
 		animation: sidebar-animation 1s both;
 
 		:global(.styleshift-main[data-theme="light"]) & {
-			color: var(--text-primary);
+			color: var(--styleshift-text-primary);
 		}
 
 		&.centered {
 			font-size: 18px;
-			color: var(--text-muted);
+			color: var(--styleshift-text-muted);
 			letter-spacing: 3px;
 			font-weight: 900;
 			display: flex;
@@ -59,15 +59,15 @@
 				content: "";
 				flex: 1;
 				height: 1px;
-				background: linear-gradient(to var(--direction), var(--fg-opacity-10), transparent);
+				background: linear-gradient(to var(--styleshift-direction), var(--styleshift-fg-opacity-10), transparent);
 			}
 
 			&::before {
-				--direction: left;
+				--styleshift-direction: left;
 			}
 
 			&::after {
-				--direction: right;
+				--styleshift-direction: right;
 			}
 		}
 
@@ -91,7 +91,7 @@
 			font-size: 0;
 			color: transparent;
 			border-top: none;
-			background: var(--fg-opacity-10);
+			background: var(--styleshift-fg-opacity-10);
 		}
 
 		.styleshift-sidebar-header.centered {

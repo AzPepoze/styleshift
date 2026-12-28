@@ -13,7 +13,7 @@
 	import { SvelteMap } from "svelte/reactivity";
 	import { setContext } from "svelte";
 
-	const PREVIEW_WIDTH_VAR = "--preview-card-width";
+	const PREVIEW_WIDTH_VAR = "--styleshift-preview-card-width";
 
 	let {
 		category,
@@ -37,7 +37,7 @@
 			aspect: PREVIEW_PLACEMENT.previewAspect,
 		}),
 	);
-	const previewStyle = $derived(`--preview-card-width: ${cardWidth}px;`);
+	const previewStyle = $derived(`--styleshift-preview-card-width: ${cardWidth}px;`);
 
 	/** A live preview: a previewImage, or a custom setting flagged preview. */
 	function isPreviewSetting(setting: Setting): boolean {
@@ -190,11 +190,12 @@
 		display: flex;
 		flex-direction: column;
 		box-sizing: border-box;
-		width: var(--preview-card-width);
+		width: var(--styleshift-preview-card-width);
 		min-width: 0;
 		max-width: 100%;
 		margin-inline: auto;
-		background: linear-gradient(var(--fg-opacity-05), var(--fg-opacity-05)), var(--window-bg);
+		background:
+			linear-gradient(var(--styleshift-fg-opacity-05), var(--styleshift-fg-opacity-05)), var(--styleshift-window-bg);
 		border-radius: 20px;
 		box-shadow: 0 6px 10px -6px rgb(0 0 0 / 0.4);
 		padding-bottom: 10px;

@@ -25,7 +25,7 @@
 		min-width: 0;
 		width: 100%;
 		box-sizing: border-box;
-		background: var(--fg-opacity-05);
+		background: var(--styleshift-fg-opacity-05);
 		border-radius: 20px;
 		container: settings-group / inline-size;
 	}

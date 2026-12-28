@@ -37,7 +37,7 @@
 		{#each kinds as kind, index (kind)}
 			<div
 				class="catalog-card"
-				style:--index={index}
+				style:--styleshift-index={index}
 				class:is-hidden={!matches(kind)}
 				role="button"
 				tabindex="0"
@@ -68,7 +68,7 @@
 		height: 100%;
 		padding: 16px;
 		box-sizing: border-box;
-		color: var(--font-color);
+		color: var(--styleshift-font-color);
 	}
 
 	.catalog-toolbar {
@@ -92,12 +92,12 @@
 	.catalog-card {
 		min-height: 280px;
 		animation: card-in 0.3s ease backwards;
-		animation-delay: calc(var(--index, 0) * 30ms);
+		animation-delay: calc(var(--styleshift-index, 0) * 30ms);
 		display: flex;
 		flex-direction: column;
-		background: var(--bg-surface);
-		border: 1px solid var(--border-color);
-		border-radius: var(--border-radius);
+		background: var(--styleshift-bg-surface);
+		border: 1px solid var(--styleshift-border-color);
+		border-radius: var(--styleshift-border-radius);
 		overflow: hidden;
 		cursor: pointer;
 		transition:
@@ -106,7 +106,7 @@
 
 		&:hover,
 		&:focus-visible {
-			border-color: var(--fg-opacity-20);
+			border-color: var(--styleshift-fg-opacity-20);
 			outline: none;
 			transform: translateY(-2px);
 		}
@@ -123,7 +123,7 @@
 		align-items: center;
 		justify-content: center;
 		padding: 12px;
-		border-bottom: 1px solid var(--border-color);
+		border-bottom: 1px solid var(--styleshift-border-color);
 		pointer-events: none;
 		user-select: none;
 	}
@@ -151,7 +151,7 @@
 	.catalog-desc {
 		font-size: 12px;
 		line-height: 1.4;
-		color: var(--font-color-dim);
+		color: var(--styleshift-font-color-dim);
 	}
 
 	@keyframes card-in {
@@ -174,6 +174,6 @@
 		padding: 32px 0;
 		text-align: center;
 		font-size: 13px;
-		color: var(--font-color-dim);
+		color: var(--styleshift-font-color-dim);
 	}
 </style>

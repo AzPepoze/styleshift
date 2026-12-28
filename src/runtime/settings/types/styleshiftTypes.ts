@@ -365,7 +365,7 @@ export type PersistedCategory = Omit<Category, "settings" | "editable" | "highli
 export type PersistedSettings = Record<string, JsonValue>;
 export type PersistedStyleShiftData = {
 	currentSettings?: PersistedSettings;
-	addOnStyleShiftItems?: PersistedCategory[];
+	addOnItems?: PersistedCategory[];
 };
 export type PersistedPreset = PersistedStyleShiftData & {
 	themeId?: string;

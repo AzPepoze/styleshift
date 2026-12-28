@@ -1,12 +1,15 @@
+import { names } from "#runtime/names";
 /**
  * Generates a list of potential CSS selectors for a given element.
  */
 export function generateSelectors(element: HTMLElement): string[] {
 	const selectors: string[] = [];
 
-	const classes = Array.from(element.classList).filter((c) => !c.startsWith("styleshift-") && !c.includes("svelte-"));
+	const classes = Array.from(element.classList).filter(
+		(c) => !c.startsWith(`${names.cssPrefix}-`) && !c.includes("svelte-"),
+	);
 
-	if (element.id && !element.id.startsWith("styleshift-")) {
+	if (element.id && !element.id.startsWith(`${names.cssPrefix}-`)) {
 		selectors.push(`#${element.id}`);
 	}
 
@@ -32,7 +35,7 @@ export function generateSelectors(element: HTMLElement): string[] {
 
 	const parent = element.parentElement;
 	if (parent && parent !== document.body) {
-		const parentClasses = Array.from(parent.classList).filter((c) => !c.startsWith("styleshift-"));
+		const parentClasses = Array.from(parent.classList).filter((c) => !c.startsWith(`${names.cssPrefix}-`));
 		const parentDesc = parent.id
 			? `#${parent.id}`
 			: parentClasses.length > 0

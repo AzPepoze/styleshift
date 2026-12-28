@@ -42,7 +42,7 @@
 			{#if isLocked}
 				<div class="warning-item">
 					<div class="icon-box">
-						<Icon name="lock" size={16} color="var(--callout-accent)" />
+						<Icon name="lock" size={16} color="var(--styleshift-callout-accent)" />
 					</div>
 					<span class="message">{lockMessage || "This setting is currently locked."}</span>
 				</div>
@@ -51,7 +51,7 @@
 			{#if !requirementsMet && controller.unmetRequirements.length > 0}
 				<div class="warning-item">
 					<div class="icon-box">
-						<Icon name="warning" size={18} color="var(--callout-accent)" />
+						<Icon name="warning" size={18} color="var(--styleshift-callout-accent)" />
 					</div>
 					<div class="requirement-content">
 						<span class="title">Missing Requirements:</span>
@@ -75,20 +75,20 @@
 
 <style lang="scss">
 	.styleshift-warning-section {
-		--callout-accent: var(--callout-warning);
-		--callout-bg: var(--callout-warning-bg);
-		--callout-border: var(--callout-warning-border);
+		--styleshift-callout-accent: var(--styleshift-callout-warning);
+		--styleshift-callout-bg: var(--styleshift-callout-warning-bg);
+		--styleshift-callout-border: var(--styleshift-callout-warning-border);
 		margin-top: 12px;
 		padding: 12px 16px;
-		background: var(--callout-bg);
-		border: 1px solid var(--callout-border);
+		background: var(--styleshift-callout-bg);
+		border: 1px solid var(--styleshift-callout-border);
 		border-radius: 12px;
 		animation: slideIn 0.3s ease-out;
 
 		&.is-locked {
-			--callout-accent: var(--callout-error);
-			--callout-bg: var(--callout-error-bg);
-			--callout-border: var(--callout-error-border);
+			--styleshift-callout-accent: var(--styleshift-callout-error);
+			--styleshift-callout-bg: var(--styleshift-callout-error-bg);
+			--styleshift-callout-border: var(--styleshift-callout-error-border);
 		}
 	}
 
@@ -114,7 +114,7 @@
 
 		.message {
 			font-size: 13px;
-			color: var(--fg-opacity-90);
+			color: var(--styleshift-fg-opacity-90);
 			line-height: 1.5;
 			padding-top: 2px;
 		}
@@ -130,7 +130,7 @@
 		.title {
 			font-size: 13px;
 			font-weight: 600;
-			color: var(--fg-opacity-100);
+			color: var(--styleshift-fg-opacity-100);
 		}
 	}
 
@@ -152,7 +152,7 @@
 
 			&::before {
 				content: "•";
-				color: var(--fg-opacity-30);
+				color: var(--styleshift-fg-opacity-30);
 			}
 		}
 	}
@@ -162,13 +162,13 @@
 		align-items: center;
 		gap: 4px;
 		max-width: 100%;
-		background: var(--fg-opacity-08);
-		border: 1px solid var(--fg-opacity-10);
+		background: var(--styleshift-fg-opacity-08);
+		border: 1px solid var(--styleshift-fg-opacity-10);
 		padding: 2px 8px;
 		border-radius: 6px;
 		cursor: pointer;
 		transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-		color: var(--fg-opacity-100);
+		color: var(--styleshift-fg-opacity-100);
 		font-weight: 500;
 		font-family: inherit;
 		font-size: 11px;
@@ -178,15 +178,15 @@
 		}
 
 		&:hover {
-			background: var(--fg-opacity-15);
-			border-color: var(--fg-opacity-20);
+			background: var(--styleshift-fg-opacity-15);
+			border-color: var(--styleshift-fg-opacity-20);
 			filter: brightness(1.2);
-			box-shadow: 0 2px 8px var(--shadow-subtle);
+			box-shadow: 0 2px 8px var(--styleshift-shadow-subtle);
 		}
 	}
 
 	.action-text {
-		color: var(--fg-opacity-50);
+		color: var(--styleshift-fg-opacity-50);
 		font-style: italic;
 		overflow-wrap: anywhere;
 	}
@@ -208,10 +208,10 @@
 
 	@keyframes flash-animation {
 		0% {
-			box-shadow: 0 0 0 0 var(--theme-0);
+			box-shadow: 0 0 0 0 var(--styleshift-theme-0);
 		}
 		20% {
-			box-shadow: 0 0 0 4px var(--theme-0);
+			box-shadow: 0 0 0 4px var(--styleshift-theme-0);
 		}
 		100% {
 			box-shadow: 0 0 0 0 transparent;

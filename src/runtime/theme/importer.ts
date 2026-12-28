@@ -8,7 +8,6 @@ import { performStorageGarbageCollection } from "../storage/maintenance";
 import {
 	getRootValue,
 	persistCachedDataToStorage,
-	saveAddOnStyleShiftItems,
 	saveRootValue,
 	saveUserSetting,
 	suppressStoragePersistence,
@@ -104,9 +103,9 @@ export async function importPresetToSettings(
 				await saveUserSetting(subKey, subValue, true);
 				changedKeys.push(subKey);
 			}
-		} else if (key === "addOnStyleShiftItems" && Array.isArray(value)) {
+		} else if (key === "addOnItems" && Array.isArray(value)) {
 			if (await validateAddOnItemsForJs(value)) {
-				await saveAddOnStyleShiftItems(value, true);
+				await saveRootValue("addOnItems", value, true);
 				changedKeys.push(key);
 			}
 		} else {
@@ -281,9 +280,9 @@ async function importThemeCandidates(candidates: ThemeCandidate[]): Promise<Them
 				data.currentSettings !== null &&
 				typeof data.currentSettings === "object" &&
 				!Array.isArray(data.currentSettings);
-			const hasAddOns = Array.isArray(data.addOnStyleShiftItems);
+			const hasAddOns = Array.isArray(data.addOnItems);
 			if (!hasSettings && !hasAddOns) {
-				throw new Error("Missing valid currentSettings and addOnStyleShiftItems");
+				throw new Error("Missing valid currentSettings and addOnItems");
 			}
 
 			let themeName = typeof data.themeName === "string" ? data.themeName.trim() : "";
@@ -301,7 +300,7 @@ async function importThemeCandidates(candidates: ThemeCandidate[]): Promise<Them
 			}
 
 			const themeId = typeof data.themeId === "string" && data.themeId.trim() ? data.themeId.trim() : themeName;
-			const success = await saveTheme(themeName, data as Theme, "EXTENSION", themeId, false);
+			const success = await saveTheme(themeName, data as Theme, themeId, false);
 			if (!success) {
 				result.failures.push({ source: candidate.source, reason: "Save failed or was canceled" });
 				continue;
@@ -310,7 +309,7 @@ async function importThemeCandidates(candidates: ThemeCandidate[]): Promise<Them
 				themeId,
 				themeName,
 				currentSettings: data.currentSettings as Theme["currentSettings"],
-				addOnStyleShiftItems: data.addOnStyleShiftItems as Theme["addOnStyleShiftItems"],
+				addOnItems: data.addOnItems as Theme["addOnItems"],
 			});
 		} catch (error) {
 			const reason = error instanceof Error ? error.message : String(error);
@@ -343,15 +342,15 @@ async function finishThemeBatchImport(result: ThemeBatchImportResult) {
 		title: "Apply Imported Theme",
 		message: "Choose an imported theme to apply, or keep your current theme.",
 		buttons: [
-			{ label: "Keep current", color: "var(--fg-opacity-20)" },
-			...applyChoices.map(({ label }) => ({ label, color: "var(--theme-0)" })),
+			{ label: "Keep current", color: "var(--styleshift-fg-opacity-20)" },
+			...applyChoices.map(({ label }) => ({ label, color: "var(--styleshift-theme-0)" })),
 		],
 		vertical: true,
 	});
 	if (choice !== null && choice !== "Keep current") {
 		const theme = applyChoices.find(({ label }) => label === choice)?.theme;
 		if (!theme) return;
-		await applyTheme(theme.themeId, theme.themeName, "EXTENSION");
+		await applyTheme(theme.themeId, theme.themeName);
 	}
 }
 
@@ -380,7 +379,7 @@ export async function importThemeZipWithWorkflow() {
 		for (const file of await getFiles(".zip,application/zip")) {
 			try {
 				const data = await parseStyleShiftZip(file);
-				if (!data.currentSettings && data.addOnStyleShiftItems?.length === 0) {
+				if (!data.currentSettings && data.addOnItems?.length === 0) {
 					throw new Error("Archive contains no importable theme content");
 				}
 				candidates.push({
@@ -425,9 +424,9 @@ export async function importThemeWorkflow() {
 		title: "Import Theme",
 		message: "How would you like to import this theme?",
 		buttons: [
-			{ label: "Paste", color: "var(--theme-0)" },
-			{ label: "JSON Files", color: "var(--theme-0)" },
-			{ label: "ZIP Files", color: "var(--theme-0)" },
+			{ label: "Paste", color: "var(--styleshift-theme-0)" },
+			{ label: "JSON Files", color: "var(--styleshift-theme-0)" },
+			{ label: "ZIP Files", color: "var(--styleshift-theme-0)" },
 		],
 		vertical: true,
 	});

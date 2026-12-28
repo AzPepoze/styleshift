@@ -238,17 +238,17 @@
 		max-width: 100%;
 		min-height: 100px;
 		max-height: 600px;
-		background: var(--bg-overlay-40);
+		background: var(--styleshift-bg-overlay-40);
 		border-radius: 12px;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
 		overflow: hidden;
-		border: 2px solid var(--fg-opacity-10);
+		border: 2px solid var(--styleshift-fg-opacity-10);
 		box-shadow:
-			0 10px 30px var(--bg-overlay-50),
-			0 0 0 1px var(--fg-opacity-05);
+			0 10px 30px var(--styleshift-bg-overlay-50),
+			0 0 0 1px var(--styleshift-fg-opacity-05);
 		transition: transform 0.3s;
 		padding: 10px;
 		box-sizing: border-box;
@@ -258,7 +258,7 @@
 		}
 
 		&:hover {
-			border-color: var(--theme-0);
+			border-color: var(--styleshift-theme-0);
 		}
 	}
 
@@ -274,20 +274,20 @@
 		font-weight: 600;
 		text-transform: uppercase;
 		letter-spacing: 0.5px;
-		color: var(--fg-opacity-60);
+		color: var(--styleshift-fg-opacity-60);
 	}
 
 	.styleshift-preview-stage {
 		position: relative;
 		width: 100%;
 		height: 56px;
-		background: var(--bg-overlay-50);
+		background: var(--styleshift-bg-overlay-50);
 		border-radius: 8px;
 		overflow: hidden;
 		display: flex;
 		align-items: center;
 		justify-content: flex-start;
-		border: 1px dashed var(--fg-opacity-20);
+		border: 1px dashed var(--styleshift-fg-opacity-20);
 	}
 
 	.preset-banner .styleshift-preview-stage {

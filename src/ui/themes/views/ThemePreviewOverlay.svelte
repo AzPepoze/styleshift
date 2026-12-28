@@ -1,7 +1,6 @@
 <script lang="ts">
-	import { STYLESHIFT_STORE_PREVIEW_URL } from "#runtime/theme/config";
+	import { storePreviewUrl, storeThemeUrl, storeUrl as storeBaseUrl } from "#runtime/theme/config";
 	import type { Theme } from "#runtime/theme/manager";
-	import { NEWTUBE_STORE_THEMES_URL } from "@extensions/youtube/constants";
 	import Button from "../../settings/views/controls/Button.svelte";
 	import Icon from "../../settings/views/base/Icon.svelte";
 	import { logger } from "#shared/logger";
@@ -65,14 +64,14 @@
 		{ id: "mockup", label: "Mockup Stage", icon: "palette" },
 	];
 
-	const baseUrl = STYLESHIFT_STORE_PREVIEW_URL || "https://newtube.azpepoze.com/themes/preview";
+	const baseUrl = storePreviewUrl();
 
 	let previewUrl = $derived.by(() => {
 		if (!theme) return `${baseUrl}?embedded=true`;
 
 		let url = "";
 		if (previewSource === "store" && theme.themeId) {
-			url = `${NEWTUBE_STORE_THEMES_URL}/${encodeURIComponent(theme.themeId)}`;
+			url = storeThemeUrl(theme.themeId);
 		} else if (isStoreItem && theme.themeId) {
 			url = `${baseUrl}?id=${encodeURIComponent(theme.themeId)}`;
 		} else {
@@ -81,7 +80,7 @@
 					themeId: theme.themeId || "local-preview",
 					themeName: theme.themeName || "Local Theme",
 					settings: theme.currentSettings || (theme as any).settings || {},
-					addOnStyleShiftItems: theme.addOnStyleShiftItems || [],
+					addOnItems: theme.addOnItems || [],
 				};
 				const jsonStr = JSON.stringify(payload);
 				const base64 = btoa(encodeURIComponent(jsonStr));
@@ -109,7 +108,7 @@
 				themeId: theme.themeId || "local-preview",
 				themeName: theme.themeName || "Local Theme",
 				settings: theme.currentSettings || (theme as any).settings || {},
-				addOnStyleShiftItems: theme.addOnStyleShiftItems || [],
+				addOnItems: theme.addOnItems || [],
 			};
 			iframeEl.contentWindow?.postMessage(
 				{
@@ -207,7 +206,7 @@
 								type: "button",
 								name: "Live preview",
 								icon: "visibility",
-								color: "var(--theme-0)",
+								color: "var(--styleshift-theme-0)",
 								clickFunction: () => onApplyLivePreview(theme),
 							}}
 						/>
@@ -220,7 +219,7 @@
 									type: "button",
 									name: "Save",
 									icon: "save",
-									color: "var(--font-color)",
+									color: "var(--styleshift-font-color)",
 									clickFunction: () => onSave(theme),
 								}}
 							/>
@@ -234,12 +233,10 @@
 									type: "button",
 									name: "Store",
 									icon: "open_in_new",
-									color: "var(--font-color-dim)",
+									color: "var(--styleshift-font-color-dim)",
 									clickFunction: () => {
 										const targetId = theme?.themeId;
-										const storeUrl = targetId
-											? `${NEWTUBE_STORE_THEMES_URL}/${encodeURIComponent(targetId)}`
-											: NEWTUBE_STORE_THEMES_URL;
+										const storeUrl = targetId ? storeThemeUrl(targetId) : storeBaseUrl();
 										window.open(storeUrl, "_blank");
 									},
 								}}
@@ -255,7 +252,7 @@
 								type: "button",
 								name: applyTitle,
 								icon: applyIcon,
-								color: "var(--theme-0)",
+								color: "var(--styleshift-theme-0)",
 								clickFunction: () => onApply(theme),
 							}}
 						/>
@@ -273,7 +270,7 @@
 		width: 100vw;
 		height: 100vh;
 		z-index: 900000;
-		background: var(--bg-overlay-60);
+		background: var(--styleshift-bg-overlay-60);
 		backdrop-filter: blur(16px);
 		display: flex;
 		align-items: center;
@@ -296,15 +293,15 @@
 	.preview-header-bar {
 		margin-bottom: 12px;
 		padding: 10px 20px;
-		background: var(--window-bg);
+		background: var(--styleshift-window-bg);
 		backdrop-filter: blur(20px);
-		border: 1px solid var(--fg-opacity-15);
+		border: 1px solid var(--styleshift-fg-opacity-15);
 		border-radius: 18px;
 		display: grid;
 		grid-template-columns: 1fr auto 1fr;
 		align-items: center;
 		gap: 16px;
-		box-shadow: 0 10px 30px var(--shadow-color);
+		box-shadow: 0 10px 30px var(--styleshift-shadow-color);
 
 		.header-left {
 			display: flex;
@@ -315,7 +312,7 @@
 			.theme-title {
 				font-size: 16px;
 				font-weight: 700;
-				color: var(--font-color);
+				color: var(--styleshift-font-color);
 				margin: 0;
 				max-width: 320px;
 				white-space: nowrap;
@@ -328,8 +325,8 @@
 				font-weight: 600;
 				padding: 3px 8px;
 				border-radius: 6px;
-				background: var(--fg-opacity-08);
-				color: var(--font-color-dim);
+				background: var(--styleshift-fg-opacity-08);
+				color: var(--styleshift-font-color-dim);
 				white-space: nowrap;
 			}
 		}
@@ -354,14 +351,14 @@
 			height: 40px !important;
 			padding: 0 !important;
 			border-radius: 50% !important;
-			background: var(--theme-error-10) !important;
-			border: 1px solid var(--theme-error-50) !important;
-			color: var(--theme-error) !important;
+			background: var(--styleshift-theme-error-10) !important;
+			border: 1px solid var(--styleshift-theme-error-50) !important;
+			color: var(--styleshift-theme-error) !important;
 			cursor: pointer;
-			box-shadow: 0 0 0 3px var(--theme-error-10) !important;
+			box-shadow: 0 0 0 3px var(--styleshift-theme-error-10) !important;
 
 			&:hover {
-				background: var(--theme-error) !important;
+				background: var(--styleshift-theme-error) !important;
 				color: #ffffff !important;
 				transform: scale(1.05);
 			}
@@ -373,11 +370,11 @@
 		flex: 1;
 		width: 100%;
 		height: 100%;
-		background: var(--bg-main);
-		border: 1px solid var(--fg-opacity-15);
+		background: var(--styleshift-bg-main);
+		border: 1px solid var(--styleshift-fg-opacity-15);
 		border-radius: 20px;
 		overflow: hidden;
-		box-shadow: 0 20px 50px var(--shadow-color);
+		box-shadow: 0 20px 50px var(--styleshift-shadow-color);
 
 		.preview-iframe {
 			width: 100%;
@@ -389,21 +386,21 @@
 		.stage-loading {
 			position: absolute;
 			inset: 0;
-			background: var(--bg-surface);
+			background: var(--styleshift-bg-surface);
 			z-index: 10;
 			display: flex;
 			flex-direction: column;
 			align-items: center;
 			justify-content: center;
 			gap: 12px;
-			color: var(--font-color-dim);
+			color: var(--styleshift-font-color-dim);
 			font-size: 13.5px;
 
 			.spinner {
 				width: 36px;
 				height: 36px;
-				border: 3px solid var(--fg-opacity-10);
-				border-top-color: var(--theme-0);
+				border: 3px solid var(--styleshift-fg-opacity-10);
+				border-top-color: var(--styleshift-theme-0);
 				border-radius: 50%;
 				animation: spin 0.8s linear infinite;
 			}
@@ -412,11 +409,11 @@
 
 	.floating-footer-bar {
 		margin-top: 14px;
-		background: var(--window-bg);
+		background: var(--styleshift-window-bg);
 		backdrop-filter: blur(20px);
-		border: 1px solid var(--fg-opacity-15);
+		border: 1px solid var(--styleshift-fg-opacity-15);
 		border-radius: 18px;
-		box-shadow: 0 10px 30px var(--shadow-color);
+		box-shadow: 0 10px 30px var(--styleshift-shadow-color);
 		overflow: hidden;
 	}
 

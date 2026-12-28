@@ -96,7 +96,7 @@
 		flex-direction: column;
 		height: 100%;
 		gap: 12px;
-		color: var(--font-color);
+		color: var(--styleshift-font-color);
 	}
 
 	.api-docs-header {
@@ -118,23 +118,23 @@
 		margin-left: auto;
 		padding: 0 12px;
 		border-radius: 999px;
-		border: 1px solid var(--fg-opacity-10);
-		background: var(--fg-opacity-05);
-		color: var(--font-color-dim);
+		border: 1px solid var(--styleshift-fg-opacity-10);
+		background: var(--styleshift-fg-opacity-05);
+		color: var(--styleshift-font-color-dim);
 		font-size: 12px;
 		font-weight: 600;
 		cursor: pointer;
 		transition: all 0.2s;
 
 		&:hover {
-			background: var(--fg-opacity-10);
-			color: var(--font-color);
+			background: var(--styleshift-fg-opacity-10);
+			color: var(--styleshift-font-color);
 		}
 
 		&.on {
-			background: color-mix(in srgb, var(--accent) 22%, transparent);
-			border-color: color-mix(in srgb, var(--accent) 50%, transparent);
-			color: var(--font-color);
+			background: color-mix(in srgb, var(--styleshift-accent) 22%, transparent);
+			border-color: color-mix(in srgb, var(--styleshift-accent) 50%, transparent);
+			color: var(--styleshift-font-color);
 		}
 	}
 
@@ -157,7 +157,7 @@
 
 	.api-docs-empty {
 		margin: 24px 0;
-		color: var(--font-color-dim);
+		color: var(--styleshift-font-color-dim);
 		font-size: 13px;
 		text-align: center;
 	}

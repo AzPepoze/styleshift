@@ -8,40 +8,40 @@ import {
 	checkAndUpdateTheme as themeManagerCheckAndUpdate,
 	validateOrigin,
 } from "./manager";
-import { ThemeStoreEvent } from "./events";
+import { storeEvents } from "./events";
 import { postReplyToStore } from "./storeProtocol";
 import { logger } from "#shared/logger";
-import { STYLESHIFT_STORE_SUBMIT_URL } from "./config";
+import { storeSubmitUrl } from "./config";
 
 async function handleInstallRequest(e: Event): Promise<void> {
 	const detail = (e as CustomEvent).detail;
-	if (!detail?.themeId || !detail?.targetDomains) {
-		logger.warn("themeStore", `${ThemeStoreEvent.INSTALL}: Missing required parameters`);
+	if (!detail?.themeId) {
+		logger.warn("themeStore", `${storeEvents.install}: Missing required parameters`);
 		return;
 	}
 
-	logger.info("themeStore", `Install event received: ${detail.themeId} to domains: ${detail.targetDomains.join(", ")}`);
-	const success = await installTheme(detail.themeId, detail.themeName || detail.themeId, detail.targetDomains);
+	logger.info("themeStore", `Install event received: ${detail.themeId}`);
+	const success = await installTheme(detail.themeId, detail.themeName || detail.themeId);
 
 	if (success) {
 		createNotification({
 			icon: "check_circle",
 			title: "Theme Installed",
-			content: `${detail.themeName || "Theme"} installed to ${detail.targetDomains.length} site(s).`,
+			content: `${detail.themeName || "Theme"} installed.`,
 		});
 	}
 
-	postReplyToStore(ThemeStoreEvent.INSTALL_STATUS, { themeId: detail.themeId, isInstalled: success });
+	postReplyToStore(storeEvents.installStatus, { themeId: detail.themeId, isInstalled: success });
 }
 
 async function handleSaveRequest(e: Event): Promise<void> {
 	const detail = (e as CustomEvent).detail;
-	if (!detail?.themeId || !detail?.targetDomain) {
-		logger.warn("themeStore", `${ThemeStoreEvent.SAVE}: Missing required parameters`);
+	if (!detail?.themeId) {
+		logger.warn("themeStore", `${storeEvents.save}: Missing required parameters`);
 		return;
 	}
 
-	logger.info("themeStore", `Save event received for theme: ${detail.themeId} to domain: ${detail.targetDomain}`);
+	logger.info("themeStore", `Save event received for theme: ${detail.themeId}`);
 
 	const themeData = await fetchThemeFromApi(detail.themeId);
 	if (!themeData) {
@@ -49,7 +49,7 @@ async function handleSaveRequest(e: Event): Promise<void> {
 		return;
 	}
 
-	const success = await saveTheme(detail.themeName || themeData.themeName, themeData, detail.targetDomain);
+	const success = await saveTheme(detail.themeName || themeData.themeName, themeData);
 
 	if (success) {
 		createNotification({
@@ -62,15 +62,15 @@ async function handleSaveRequest(e: Event): Promise<void> {
 
 async function handleCheckInstallRequest(e: Event): Promise<void> {
 	const detail = (e as CustomEvent).detail;
-	if (!detail?.themeId || !detail?.targetDomain) {
-		logger.warn("themeStore", `${ThemeStoreEvent.CHECK_INSTALL}: Missing required parameters`);
+	if (!detail?.themeId) {
+		logger.warn("themeStore", `${storeEvents.checkInstall}: Missing required parameters`);
 		return;
 	}
 
-	logger.info("themeStore", `Check install event: ${detail.themeId} in domain: ${detail.targetDomain}`);
-	const isInstalled = await isThemeInstalled(detail.themeId, detail.targetDomain);
+	logger.info("themeStore", `Check install event: ${detail.themeId}`);
+	const isInstalled = await isThemeInstalled(detail.themeId);
 
-	postReplyToStore(ThemeStoreEvent.INSTALL_STATUS, { themeId: detail.themeId, isInstalled });
+	postReplyToStore(storeEvents.installStatus, { themeId: detail.themeId, isInstalled });
 }
 
 export async function initWebsiteIntegration(): Promise<void> {
@@ -81,24 +81,24 @@ export async function initWebsiteIntegration(): Promise<void> {
 
 	logger.info("themeStore", `Website integration initialized for origin: ${window.location.origin}`);
 
-	window.addEventListener(ThemeStoreEvent.INSTALL, handleInstallRequest);
-	window.addEventListener(ThemeStoreEvent.SAVE, handleSaveRequest);
-	window.addEventListener(ThemeStoreEvent.CHECK_INSTALL, handleCheckInstallRequest);
+	window.addEventListener(storeEvents.install, handleInstallRequest);
+	window.addEventListener(storeEvents.save, handleSaveRequest);
+	window.addEventListener(storeEvents.checkInstall, handleCheckInstallRequest);
 
-	window.addEventListener(ThemeStoreEvent.CHECK_EXTENSION, () => {
-		postReplyToStore(ThemeStoreEvent.READY);
+	window.addEventListener(storeEvents.checkExtension, () => {
+		postReplyToStore(storeEvents.ready);
 	});
 
 	for (let i = 0; i < 10; i++) {
-		postReplyToStore(ThemeStoreEvent.READY);
+		postReplyToStore(storeEvents.ready);
 		await sleep(100);
 	}
 
 	logger.info("themeStore", "Website integration ready");
 }
 
-export async function checkAndUpdateTheme(manual: boolean = false, targetDomain?: string): Promise<void> {
-	await themeManagerCheckAndUpdate(manual, targetDomain);
+export async function checkAndUpdateTheme(manual: boolean = false): Promise<void> {
+	await themeManagerCheckAndUpdate(manual);
 }
 
 import { showThemeManager } from "#ui/themes/themeManagerService";
@@ -108,6 +108,7 @@ export function openThemeStore() {
 }
 
 export function openThemeSubmitPage() {
-	if (!STYLESHIFT_STORE_SUBMIT_URL) return;
-	window.open(STYLESHIFT_STORE_SUBMIT_URL, "_blank", "noopener");
+	const url = storeSubmitUrl();
+	if (!url) return;
+	window.open(url, "_blank", "noopener");
 }

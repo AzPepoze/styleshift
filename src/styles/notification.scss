@@ -51,9 +51,9 @@
 	}
 
 	.styleshift-notification {
-		background: var(--window-bg);
-		border: 1px solid var(--border-color);
-		box-shadow: 0px 4px 15px var(--shadow-color);
+		background: var(--styleshift-window-bg);
+		border: 1px solid var(--styleshift-border-color);
+		box-shadow: 0px 4px 15px var(--styleshift-shadow-color);
 		border-radius: 12px;
 		width: 100%;
 		gap: 15px;
@@ -66,8 +66,8 @@
 		height: max-content;
 		overflow: hidden;
 		min-height: fit-content;
-		color: var(--font-color);
-		backdrop-filter: var(--window-blur) var(--window-saturate);
+		color: var(--styleshift-font-color);
+		backdrop-filter: var(--styleshift-window-blur) var(--styleshift-window-saturate);
 		transition:
 			background-color 0.3s,
 			backdrop-filter 0.3s;
@@ -75,23 +75,23 @@
 		box-sizing: border-box;
 
 		&.styleshift-notification-success {
-			--noti-accent: var(--noti-success);
+			--styleshift-noti-accent: var(--styleshift-noti-success);
 		}
 		&.styleshift-notification-warning {
-			--noti-accent: var(--noti-warning);
+			--styleshift-noti-accent: var(--styleshift-noti-warning);
 		}
 		&.styleshift-notification-error {
-			--noti-accent: var(--noti-error);
+			--styleshift-noti-accent: var(--styleshift-noti-error);
 		}
 
 		&.styleshift-notification-success,
 		&.styleshift-notification-warning,
 		&.styleshift-notification-error {
-			border: 1px solid color-mix(in srgb, var(--noti-accent) 35%, transparent);
+			border: 1px solid color-mix(in srgb, var(--styleshift-noti-accent) 35%, transparent);
 			background: linear-gradient(
 				to right,
-				color-mix(in srgb, var(--noti-accent) 22%, var(--window-bg)),
-				var(--window-bg) 70%
+				color-mix(in srgb, var(--styleshift-noti-accent) 22%, var(--styleshift-window-bg)),
+				var(--styleshift-window-bg) 70%
 			);
 		}
 
@@ -116,7 +116,7 @@
 		.styleshift-notification-title {
 			font-size: 15px;
 			font-weight: 1000;
-			color: var(--font-color);
+			color: var(--styleshift-font-color);
 			padding: 0 !important;
 			text-align: left !important;
 			user-select: text;
@@ -124,7 +124,7 @@
 
 		.styleshift-notification-content {
 			font-size: 13px;
-			color: var(--font-color);
+			color: var(--styleshift-font-color);
 			padding: 0 !important;
 			text-align: left !important;
 			white-space: pre;
@@ -142,7 +142,7 @@
 			justify-content: center;
 			align-items: center;
 			border-radius: 8px;
-			color: var(--fg-opacity-60);
+			color: var(--styleshift-fg-opacity-60);
 			font-size: 14px;
 			line-height: 1;
 			user-select: none;
@@ -151,8 +151,8 @@
 				color 0.2s ease;
 
 			&:hover {
-				background: var(--fg-opacity-10);
-				color: var(--text-primary);
+				background: var(--styleshift-fg-opacity-10);
+				color: var(--styleshift-text-primary);
 			}
 		}
 	}

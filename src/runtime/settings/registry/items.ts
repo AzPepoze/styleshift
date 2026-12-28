@@ -1,10 +1,9 @@
 import { randomNumberInRange } from "../../helpers/utilities";
-import { refreshExtensionState } from "../../index";
+import { refreshExtensionState } from "../../lifecycle";
 import { saveAndRefreshAll } from "../../execution/controller";
 import { getRootValue, saveToStorage } from "../../storage/manager";
-import { getDefaultItems } from "@extensions/youtube/buildInItems";
-import { getStyleShiftAddOnItems } from "@extensions/youtube/addOnItems";
-import { getStyleShiftDefaultItems } from "./baseItems";
+import { getProject } from "../../project";
+import { getBaseItems } from "./baseItems";
 import { attachBehaviorToSetting } from "../engine/functions";
 import { type Category, type Setting } from "../types/styleshiftTypes";
 import { logger } from "#shared/logger";
@@ -84,20 +83,20 @@ function autoAddHightlight(array: (Category | { isHeader: boolean; label: string
 }
 
 async function saveAddOnItemsAndRefreshExtensionState(addOnItems) {
-	await saveToStorage("addOnStyleShiftItems", addOnItems);
+	await saveToStorage("addOnItems", addOnItems);
 	await refreshExtensionState();
 }
 
 export async function updateStyleShiftItems() {
-	styleshiftItems.Default = [...getStyleShiftDefaultItems(), ...getDefaultItems()];
+	styleshiftItems.Default = [...getBaseItems(), ...getProject().items];
 
-	const storedAddOn = await getRootValue("addOnStyleShiftItems");
+	const storedAddOn = await getRootValue("addOnItems");
 	if (storedAddOn && Array.isArray(storedAddOn) && storedAddOn.length > 0) {
 		logger.debug("settings", "Loading add-on items from storage");
 		styleshiftItems.AddOn = storedAddOn;
 	} else {
 		logger.debug("settings", "No add-on items in storage, using defaults");
-		styleshiftItems.AddOn = getStyleShiftAddOnItems();
+		styleshiftItems.AddOn = getProject().addOnItems ?? [];
 	}
 
 	autoAddHightlight(getAllStyleShiftItems());
