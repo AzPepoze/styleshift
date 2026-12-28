@@ -38,6 +38,7 @@
 	// :where keeps this at class specificity, so the UI's own class rules still win; host element rules lose.
 	:where(button, input) {
 		font: inherit;
+		border-radius: revert;
 	}
 
 	@property --styleshift-angle {
