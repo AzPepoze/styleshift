@@ -6,7 +6,7 @@ const factoryCode = new Bun.Transpiler({ loader: "ts" }).transformSync(
 	source
 		.slice(
 			source.indexOf("export async function createStyleShiftWindow"),
-			source.indexOf("export let globalNotificationContainer"),
+			source.indexOf("/** The element notifications are added to."),
 		)
 		.replace("export ", ""),
 );
