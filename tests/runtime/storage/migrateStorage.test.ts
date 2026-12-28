@@ -45,6 +45,9 @@ test("a throwing migration leaves the stored data unchanged and logs the error",
 
 test("without a project migration only the version is set", async () => {
 	const persist = mock(async () => {});
-	expect(await migrateStorageIfNeeded({ a: 1 }, undefined, persist, onFailure)).toEqual({ a: 1, storageVersion: STORAGE_VERSION });
+	expect(await migrateStorageIfNeeded({ a: 1 }, undefined, persist, onFailure)).toEqual({
+		a: 1,
+		storageVersion: STORAGE_VERSION,
+	});
 	expect(persist).toHaveBeenCalledTimes(1);
 });
