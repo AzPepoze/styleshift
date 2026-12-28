@@ -1,7 +1,14 @@
 /// <reference types="bun" />
 import path from "path";
 import { REPO } from "./launch";
-import { BUTTON, type ScenarioContext, clickByTextScript, openSettings, scenarioContext } from "./scenarios";
+import {
+	BUTTON,
+	STEP_TIMEOUT_MS,
+	type ScenarioContext,
+	clickByTextScript,
+	openSettings,
+	scenarioContext,
+} from "./scenarios";
 import type { ExtensionInfo } from "./runner";
 
 // ============================
@@ -17,6 +24,9 @@ const FULL_SETTINGS_BUTTON = "Full Settings Page";
 const TEST_PAGE_MATCH = "http://127.0.0.1/*";
 const PACK_FILE = path.join("out", "pack", "styleshift.pack.json");
 const CLI_MAIN = path.join(REPO, "cli/main.ts");
+/** The background's answer while a pack has no port in the tab (the same words as src/platform/packs/managerCommands.ts). */
+const NOT_RUNNING_TEXT = "is not running in this tab";
+const RETRY_INTERVAL_MS = 50;
 
 // ============================
 // Types
@@ -90,10 +100,30 @@ export function installPack(ctx: ScenarioContext, pack: PackObject): Promise<{ i
 	return managerCommand(ctx, "installPack", { pack });
 }
 
-/** Sends one app command to one pack, in the test page's tab. */
+/** Sends one app command to one pack, in the test page's tab. Retries while the pack's port is not open yet. */
 export async function sendPackCommand(ctx: ScenarioContext, packId: string, command: string): Promise<void> {
 	const tabId = await pageTabId(ctx);
-	await managerCommand(ctx, "sendPackCommand", { id: packId, tabId, command });
+	const deadline = Date.now() + STEP_TIMEOUT_MS;
+	while (!(await trySendPackCommand(ctx, packId, tabId, command))) {
+		if (Date.now() >= deadline) throw new Error(`Timed out waiting for the pack "${packId}" to run in the test page`);
+		await Bun.sleep(RETRY_INTERVAL_MS);
+	}
+}
+
+/** One send. False when the pack has no port in the tab yet; any other failure is thrown. */
+async function trySendPackCommand(
+	ctx: ScenarioContext,
+	packId: string,
+	tabId: number,
+	command: string,
+): Promise<boolean> {
+	try {
+		await managerCommand(ctx, "sendPackCommand", { id: packId, tabId, command });
+		return true;
+	} catch (error) {
+		if (String(error).includes(NOT_RUNNING_TEXT)) return false;
+		throw error;
+	}
 }
 
 /** Everything in extension storage (chrome.storage.local), as one object. */

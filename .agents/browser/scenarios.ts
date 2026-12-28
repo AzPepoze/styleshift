@@ -7,12 +7,13 @@ import { SAVES_SCENARIOS } from "./scenarios-saves";
 import { EDITOR_SCENARIOS } from "./scenarios-editor";
 import { MULTI_SCENARIOS } from "./scenarios-multi";
 import { APP_SCENARIOS } from "./scenarios-app";
+import { PACK_SCENARIOS } from "./scenarios-packs";
 
 // ============================
 // Config
 // ============================
 
-const STEP_TIMEOUT_MS = 15000;
+export const STEP_TIMEOUT_MS = 15000;
 const LOGGER_ERROR_TAG = "[ERROR]";
 export const ENGINE_TOKEN = "styleshift-";
 const TUTORIAL_MAX_STEPS = 30;
@@ -479,6 +480,7 @@ export const SCENARIOS: Scenario[] = [
 	hostUntouched,
 	...MULTI_SCENARIOS,
 	...APP_SCENARIOS,
+	...PACK_SCENARIOS,
 ];
 
 // ============================

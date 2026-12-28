@@ -297,6 +297,8 @@ export async function connectChromium(port: number, extensionName: string | null
 			);
 			page.close();
 			page = await attachChromiumPage(target.webSocketDebuggerUrl!, lines);
+			// A hidden tab draws no frames, so windows and animations in it would never start.
+			await page.send("Page.bringToFront");
 			await waitLoaded();
 		},
 		async setFiles(open, files) {
