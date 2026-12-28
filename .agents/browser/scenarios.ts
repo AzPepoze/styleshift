@@ -2,7 +2,7 @@
 import path from "path";
 import type { ConsoleLine, Driver } from "./driver";
 import { OUT_DIR, type BrowserName } from "./launch";
-import { appCommandScript } from "./runner";
+import { appCommandScript, closeBrowser, openBrowser } from "./runner";
 
 // ============================
 // Config
@@ -343,6 +343,57 @@ const uiIsolated: Scenario = {
 	},
 };
 
+const HOST_PROBES = [
+	".cm-editor",
+	".material-icons",
+	".arrow-icon",
+	".fullscreen",
+	".mini",
+	".control-btn",
+	".below-tooltip",
+];
+const HOST_PROBE_PROPERTIES = ["color", "font-family", "font-size", "position", "padding", "background"];
+
+/** JS: computed values of the host probe properties for the first element of each probe selector. */
+function hostProbeStylesScript(): string {
+	return `(() => {
+		const probes = ${JSON.stringify(HOST_PROBES)};
+		const props = ${JSON.stringify(HOST_PROBE_PROPERTIES)};
+		return Object.fromEntries(probes.map((selector) => {
+			const el = document.querySelector(selector);
+			if (!el) return [selector, null];
+			const style = getComputedStyle(el);
+			return [selector, Object.fromEntries(props.map((name) => [name, style.getPropertyValue(name)]))];
+		}));
+	})()`;
+}
+
+/** Host probe styles on the test page in a fresh browser that has no extension. */
+async function hostProbeStylesWithoutExtension(ctx: ScenarioContext): Promise<unknown> {
+	const opened = await openBrowser(ctx.browser, []);
+	try {
+		await opened.driver.goto(ctx.pageUrl);
+		return await opened.driver.evaluate(hostProbeStylesScript());
+	} finally {
+		await closeBrowser(opened);
+	}
+}
+
+const hostUntouched: Scenario = {
+	name: "host-untouched",
+	description: "the test page's host probes keep their computed styles with the settings window open",
+	async run(ctx) {
+		const withoutExtension = await hostProbeStylesWithoutExtension(ctx);
+		await openSettings(ctx);
+		await ctx.until(shownScript(WINDOW), "the settings window");
+		const withExtension = await ctx.evaluate<unknown>(hostProbeStylesScript());
+		expect(
+			JSON.stringify(withoutExtension) === JSON.stringify(withExtension),
+			`probe styles differ: without ${JSON.stringify(withoutExtension)} with ${JSON.stringify(withExtension)}`,
+		);
+	},
+};
+
 export const SCENARIOS: Scenario[] = [
 	settingsOpen,
 	settingApplies,
@@ -352,6 +403,7 @@ export const SCENARIOS: Scenario[] = [
 	tutorial,
 	optionsPage,
 	uiIsolated,
+	hostUntouched,
 ];
 
 // ============================
