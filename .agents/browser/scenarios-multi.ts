@@ -109,7 +109,7 @@ const DEFAULT_COLOR = "#ff0000";
 
 /** JS: true when the demo color variable of the page is this hex color. */
 function demoVariableIs(hex: string): string {
-	return `/${hex}|${parseInt(hex.slice(1, 3), 16)}, ${parseInt(hex.slice(3, 5), 16)}, ${parseInt(hex.slice(5, 7), 16)}/i.test(getComputedStyle(document.documentElement).getPropertyValue("--demo-color"))`;
+	return `/${hex}|${parseInt(hex.slice(1, 3), 16)}, ${parseInt(hex.slice(3, 5), 16)}, ${parseInt(hex.slice(5, 7), 16)}/i.test(getComputedStyle(document.documentElement).getPropertyValue("--styleshift-DemoColor"))`;
 }
 
 const zoomIs150 = `parseFloat(getComputedStyle(document.documentElement).zoom) === 1.5`;

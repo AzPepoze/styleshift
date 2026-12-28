@@ -15,9 +15,8 @@ const lookCategory: Category = {
 			type: "color",
 			id: "DemoColor",
 			name: "Demo color",
-			description: "Sets the --demo-color variable.",
+			description: "Sets the --styleshift-test-DemoColor variable.",
 			value: "#ff0000",
-			varCss: "--demo-color",
 		},
 		{
 			type: "dropdown",

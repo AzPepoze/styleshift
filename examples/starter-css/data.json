@@ -15,9 +15,9 @@
 					"type": "color",
 					"id": "StarterColor",
 					"name": "Starter color",
-					"description": "Sets the --starter-color variable.",
+					"description": "Sets the --starter-css-color variable.",
 					"value": "#ff0000",
-					"varCss": "--starter-color"
+					"varCss": "--starter-css-color"
 				}
 			]
 		}

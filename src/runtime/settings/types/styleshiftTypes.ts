@@ -154,6 +154,7 @@ export type Setting = (
 			value: number;
 			unit?: string;
 
+			/** CSS variable this setting writes. Must start with `--<project id>-` or be listed in keepVariables. Without it, the setting writes `--<project id>-<setting id>`. */
 			varCss?: string;
 
 			constantCss?: string | SettingCssCallback;
@@ -191,6 +192,7 @@ export type Setting = (
 
 			value: string;
 
+			/** CSS variable this setting writes. Must start with `--<project id>-` or be listed in keepVariables. Without it, the setting writes `--<project id>-<setting id>`. */
 			varCss?: string;
 
 			constantCss?: string | SettingCssCallback;

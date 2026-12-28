@@ -195,15 +195,16 @@ const settingsOpen: Scenario = {
 
 const settingApplies: Scenario = {
 	name: "setting-applies",
-	description: "checkbox (enableCss), color (varCss) and dropdown change the page; the value survives a reload",
+	description:
+		"checkbox (enableCss), color (its default variable) and dropdown change the page; the value survives a reload",
 	async run(ctx) {
 		await openSettings(ctx);
 		await clickSettingCheckbox(ctx, DEMO_CSS_SETTING);
 		await ctx.until(BODY_OUTLINE_SOLID, "the body outline from enableCss");
 		await setSettingColor(ctx, DEMO_COLOR_SETTING, "#00ff00");
 		await ctx.until(
-			`/00ff00|0, 255, 0/i.test(getComputedStyle(document.documentElement).getPropertyValue("--demo-color"))`,
-			"the --demo-color variable",
+			`/00ff00|0, 255, 0/i.test(getComputedStyle(document.documentElement).getPropertyValue("--styleshift-DemoColor"))`,
+			"the --styleshift-DemoColor variable",
 		);
 		await pickDropdownItem(ctx, DEMO_MODE_SETTING, "Second");
 		await ctx.until(
@@ -213,7 +214,7 @@ const settingApplies: Scenario = {
 		await ctx.d.reload();
 		await ctx.until(BODY_OUTLINE_SOLID, "the body outline after reload");
 		await ctx.until(
-			`/00ff00|0, 255, 0/i.test(getComputedStyle(document.documentElement).getPropertyValue("--demo-color"))`,
+			`/00ff00|0, 255, 0/i.test(getComputedStyle(document.documentElement).getPropertyValue("--styleshift-DemoColor"))`,
 			"the color after reload",
 		);
 	},

@@ -28,7 +28,7 @@ const STORAGE_POLL_MS = 100;
 const STORAGE_POLL_COUNT = 100;
 const BODY_OUTLINE_SOLID = `getComputedStyle(document.body).outlineStyle === "solid"`;
 const DEMO_COLOR_IS = (hex: string) =>
-	`/${hex}|${parseInt(hex.slice(1, 3), 16)}, ${parseInt(hex.slice(3, 5), 16)}, ${parseInt(hex.slice(5, 7), 16)}/i.test(getComputedStyle(document.documentElement).getPropertyValue("--demo-color"))`;
+	`/${hex}|${parseInt(hex.slice(1, 3), 16)}, ${parseInt(hex.slice(3, 5), 16)}, ${parseInt(hex.slice(5, 7), 16)}/i.test(getComputedStyle(document.documentElement).getPropertyValue("--styleshift-DemoColor"))`;
 
 // ============================
 // Helpers

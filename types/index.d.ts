@@ -458,6 +458,7 @@ export type Setting = (
 			step?: number;
 			value: number;
 			unit?: string;
+			/** CSS variable this setting writes. Must start with `--<project id>-` or be listed in keepVariables. Without it, the setting writes `--<project id>-<setting id>`. */
 			varCss?: string;
 			constantCss?: string | SettingCssCallback;
 			setupFunction?: string | SettingAction;
@@ -483,6 +484,7 @@ export type Setting = (
 			description?: string;
 			showAlphaSlider?: boolean;
 			value: string;
+			/** CSS variable this setting writes. Must start with `--<project id>-` or be listed in keepVariables. Without it, the setting writes `--<project id>-<setting id>`. */
 			varCss?: string;
 			constantCss?: string | SettingCssCallback;
 			setupFunction?: string | SettingAction;
